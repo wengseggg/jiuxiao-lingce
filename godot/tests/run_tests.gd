@@ -25,6 +25,7 @@ func _init() -> void:
 	_test_jiuyou_batch(data)
 	_test_leibu_batch(data)
 	_test_sihai_batch(data)
+	_test_xuanmen_rest(data)
 	_test_card_effects(data)
 	_test_activated_effects(data)
 	if failures.is_empty():
@@ -185,6 +186,35 @@ func _test_neutral_batch(data: GameData) -> void:
 	dragon_trap._set_trap("player", "zhanlong_fu")
 	dragon_trap._summon("enemy", "bai_chi")
 	_check(dragon_trap.state["enemy"]["board"].is_empty() and dragon_trap.state["enemy"]["deck"].has("bai_chi"), "斩龙符 should return the dragon to deck")
+
+func _test_xuanmen_rest(data: GameData) -> void:
+	var fu := _fresh_engine(data)
+	fu.state["player"]["deck"] = ["qinglan_seal", "v4_0_15"]
+	fu._summon("player", "fu_lu")
+	_check(fu.state["player"]["hand"].has("qinglan_seal"), "符箓童子 should draw a random trap")
+
+	var bury := _fresh_engine(data)
+	bury.state["player"]["deck"] = ["v4_0_20"]
+	bury._summon("player", "v4_0_09")
+	_check(bury._side("player")["board"].size() == 2, "葬卷起符 should summon a spirit when a spell is milled")
+
+	var orbit := _fresh_engine(data)
+	var orbit_target := orbit._summon("enemy", "v4_0_15")
+	var orbit_hp := int(orbit_target["hp"])
+	orbit._resolve_spell("player", "v4_0_20", int(orbit_target["uid"]))
+	_check(int(orbit_target["hp"]) == orbit_hp - 2, "星陨定轨 should deal 2")
+
+	var return_trap := _fresh_engine(data)
+	return_trap._set_trap("player", "v4_0_27")
+	return_trap._summon("enemy", "bai_chi")
+	_check(return_trap._side("enemy")["board"].is_empty() and return_trap._side("enemy")["deck"].has("bai_chi"), "星轨遣返 should return a 4+ attack summon to deck")
+
+	var mirror := _fresh_engine(data)
+	mirror._set_trap("player", "v4_0_28")
+	var mirror_attacker := mirror._summon("enemy", "v4_0_15")
+	var mirror_hp := int(mirror.state["player"]["hp"])
+	mirror.attack("enemy", int(mirror_attacker["uid"]), "hero")
+	_check(int(mirror.state["player"]["hp"]) == mirror_hp, "镜星卸劲 should negate the attack")
 
 func _test_sihai_batch(data: GameData) -> void:
 	var soul := _fresh_engine(data)

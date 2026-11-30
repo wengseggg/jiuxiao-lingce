@@ -284,6 +284,43 @@ func _battlecry(side: String, unit: Dictionary) -> void:
 				_buff_unit(unit, bonus, bonus)
 			elif int(p["spells_cast_total"]) == 0:
 				_armor(side, 1)
+		"fu_lu": # 符箓童子
+			_search_to_hand(side, "trap", 99)
+		"v4_0_02": # 星台续卷
+			var chosen_02 := _discover(side, 1, [], "星台续卷")
+			if chosen_02 != "" and String(_card(chosen_02).get("type", "")) == "spell": _draw(side, 1)
+		"v4_0_04": # 观星真君
+			var chosen_04 := _discover(side, 1, [], "观星真君")
+			if chosen_04 != "" and String(_card(chosen_04).get("type", "")) == "spell": _armor(side, 1)
+		"v4_0_05": # 弃卷取星
+			if not p["hand"].is_empty():
+				var low_idx := 0
+				for i in range(1, p["hand"].size()):
+					if int(_card(String(p["hand"][i])).get("cost", 0)) < int(_card(String(p["hand"][low_idx])).get("cost", 0)): low_idx = i
+				var discarded_05 := String(p["hand"][low_idx])
+				p["hand"].remove_at(low_idx); p["grave"].append(discarded_05)
+				_draw(side, 1)
+				if String(_card(discarded_05).get("type", "")) == "spell": _armor(side, 1)
+		"v4_0_09": # 葬卷起符
+			var milled_09 := _mill(side, 1)
+			for id in milled_09:
+				if String(_card(String(id)).get("type", "")) == "spell":
+					_summon(side, "spirit_token", false); break
+		"v4_0_11": # 命卷回天
+			var returned_11 := false
+			for i in range(p["grave"].size()-1,-1,-1):
+				if String(_card(String(p["grave"][i])).get("type", "")) == "spell" and String(_card(String(p["grave"][i])).get("faction","")) == "玄门":
+					p["deck"].push_front(String(p["grave"][i])); p["grave"].remove_at(i); returned_11 = true; break
+			if returned_11: _draw(side, 1)
+			else: _armor(side, 1)
+		"v4_0_14": # 窥命断轨
+			if int(_side(_other(side))["cards_played_turn"]) >= 2: _damage_hero(_other(side), 3)
+			else:
+				var high_14 := _highest_enemy_unit(side)
+				if not high_14.is_empty(): _damage_unit(high_14, 2)
+		"v4_0_17": # 观星召符
+			var chosen_17 := _discover(side, 2, [], "观星召符")
+			if chosen_17 != "" and String(_card(chosen_17).get("type", "")) == "spell": _summon(side, "spirit_token", false)
 		"long_mai": # 龙脉术士
 			_mill_dragon(side)
 			if _has_card(p["board"], "bai_chi"): _draw(side, 1)
@@ -620,6 +657,38 @@ func _resolve_spell(side: String, card_id: String, target_uid: int = -1) -> void
 				var tide_damage := 3 if _is_dragon(tide_target) else 2
 				_damage_unit(tide_target, tide_damage)
 				_log("龙渊怒潮对「%s」造成 %d 点伤害。" % [String(tide_target.get("name", "")), tide_damage])
+		"v4_0_20": # 星陨定轨
+			var target_20 := _pick_enemy_minion(side, target_uid, -1)
+			if not target_20.is_empty():
+				_damage_unit(target_20, 2)
+				if int(target_20.get("atk", 0)) >= 4: _draw(side, 1)
+		"v4_0_21": # 符灵成阵
+			_summon(side, "spirit_token", false)
+			if prior > 0: _summon(side, "spirit_token", false)
+		"v4_0_23": # 换卷索术
+			var spells_23: Array = []
+			for id in p["hand"].duplicate():
+				if String(_card(String(id)).get("type", "")) == "spell":
+					spells_23.append(String(id)); p["hand"].erase(id)
+			for id in spells_23: p["deck"].push_back(id)
+			_draw(side, spells_23.size())
+			_search_to_hand(side, "spell", 99)
+		"v4_0_25": # 焚卷汲术
+			var milled_25 := _mill(side, 3)
+			var spell_25 := 0
+			for id in milled_25:
+				if String(_card(String(id)).get("type", "")) == "spell": spell_25 += 1
+			_draw(side, mini(2, spell_25))
+		"shufu_chengling": # 书符成灵
+			var chosen_sf := _discover(side, 3, ["spell"], "书符成灵")
+			_summon(side, "spirit_token", false)
+		"linghu_xifa": # 灵狐戏法
+			var trick := rng.randi_range(0, 2)
+			if trick == 0:
+				var allies: Array = p["board"]
+				if not allies.is_empty(): _buff_unit(allies[rng.randi_range(0, allies.size()-1)], 2, 0)
+			elif trick == 1: _draw(side, 1)
+			else: _armor(side, 2)
 		"chaosheng": # 潮生
 			var found_cs := false
 			for _i in range(3):
@@ -1216,6 +1285,20 @@ func _trigger_summon_traps(owner: String, unit: Dictionary) -> void:
 	for trap in traps:
 		if bool(unit.get("dead", false)):
 			return
+		if String(trap.get("card_id", "")) == "v4_0_27" and int(unit.get("atk", 0)) >= 4:
+			_remove_trap(trap_owner, trap)
+			_side(owner)["board"].erase(unit)
+			_side(owner)["deck"].push_back(String(unit.get("card_id", "")))
+			return
+		if String(trap.get("card_id", "")) == "v4_0_29":
+			_remove_trap(trap_owner, trap)
+			_damage_hero(owner, 3 if int(unit.get("atk", 0)) >= 5 else 1)
+			return
+		if String(trap.get("card_id", "")) == "yixing_fuzhen":
+			_remove_trap(trap_owner, trap)
+			_side(owner)["board"].erase(unit)
+			_side(owner)["deck"].push_back(String(unit.get("card_id", "")))
+			return
 		if String(trap.get("card_id", "")) == "v4_4_27" and int(unit.get("atk", 0)) >= 4:
 			_remove_trap(trap_owner, trap)
 			_destroy(unit, true)
@@ -1272,6 +1355,10 @@ func _trigger_attack_traps(attacker_side: String, attacker: Dictionary, target: 
 			_log("玄光宝镜：反射「%s」的攻击。" % String(attacker.get("name", "")))
 			_destroy(attacker)
 			_damage_hero(attacker_side, power)
+			return true
+		if trap_id == "v4_0_28":
+			_remove_trap(defender, trap)
+			if int(attacker.get("atk", 0)) >= 5: _draw(defender, 1)
 			return true
 		if trap_id == "v4_4_28":
 			_remove_trap(defender, trap)
@@ -1507,6 +1594,12 @@ func _mill_dragon(side: String) -> bool:
 			p["grave"].append(String(p["deck"][i])); p["deck"].remove_at(i); return true
 	return false
 
+func _grave_spells(side: String) -> int:
+	var count := 0
+	for id in _side(side)["grave"]:
+		if String(_card(String(id)).get("type", "")) == "spell": count += 1
+	return count
+
 func _grave_dragons(side: String) -> int:
 	var count := 0
 	for id in _side(side)["grave"]:
@@ -1576,7 +1669,22 @@ func _deathrattle(side: String, unit: Dictionary) -> void:
 		return
 	var card_id := String(unit.get("card_id", ""))
 	var p := _side(side)
-	if card_id == "you_jiao":
+	if card_id == "v4_0_06":
+		_draw(side, 2 if _grave_spells(side) >= 3 else 1)
+	elif card_id == "v4_0_12":
+		var got_trap := false
+		for i in range(p["grave"].size()-1,-1,-1):
+			if String(_card(String(p["grave"][i])).get("type", "")) == "trap":
+				p["hand"].append(String(p["grave"][i])); p["grave"].remove_at(i); got_trap = true; break
+		if not got_trap: _draw(side, 1)
+	elif card_id == "v4_0_18":
+		var moved := 0
+		for i in range(p["grave"].size()-1,-1,-1):
+			if moved >= 2: break
+			if String(_card(String(p["grave"][i])).get("type", "")) == "spell" and String(_card(String(p["grave"][i])).get("faction","")) == "玄门":
+				p["deck"].push_back(String(p["grave"][i])); p["grave"].remove_at(i); moved += 1
+		_draw(side, moved)
+	elif card_id == "you_jiao":
 		_summon_young(side)
 		if int(p.get("dragon_soul", 0)) > 0: _summon_young(side)
 	elif card_id == "v4_3_18":
