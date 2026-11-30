@@ -75,7 +75,7 @@ def main() -> None:
         return
     if "</head>" not in html or "</body>" not in html:
         raise SystemExit("unexpected Godot Web shell; cannot inject orientation guard")
-    html = html.replace("</head>", STYLE + "</head>", 1)
+    html = html.replace("</head>", STYLE + '<script src="coi-boot.js"></script>' + "</head>", 1)
     html = html.replace("</body>", BODY + "</body>", 1)
     HTML.write_text(html, encoding="utf-8")
     print(f"postprocess: phone guard added -> {HTML}")
