@@ -19,6 +19,9 @@ func setup(card_id: String, card_data: Dictionary, art: Texture2D, size: Vector2
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	tooltip_text = "%s\n%s" % [String(card_data.get("name", card_id)), String(card_data.get("text", ""))]
 	_apply_style(Color(0.06, 0.09, 0.12, 0.95), Color(0.20, 0.28, 0.26, 1.0), 1)
+	mouse_entered.connect(_on_hover.bind(true))
+	mouse_exited.connect(_on_hover.bind(false))
+	resized.connect(func(): pivot_offset = size * 0.5)
 
 	var bg := ColorRect.new()
 	bg.color = Color("#0e1820")
@@ -119,6 +122,14 @@ func setup(card_id: String, card_data: Dictionary, art: Texture2D, size: Vector2
 		stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(stats)
+
+func _on_hover(entered: bool) -> void:
+	if disabled:
+		return
+	z_index = 20 if entered else 0
+	var tween := create_tween()
+	tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(self, "scale", Vector2(1.06, 1.06) if entered else Vector2.ONE, 0.10)
 
 func set_selected(value: bool) -> void:
 	_selected = value

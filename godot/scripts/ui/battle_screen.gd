@@ -126,6 +126,9 @@ func _build_ui() -> void:
 	end_button = Button.new()
 	end_button.text = "结束回合"
 	end_button.custom_minimum_size = Vector2(120, 38)
+	end_button.add_theme_stylebox_override("normal", _action_style(Color("#6d4a16"), Color("#e8c574")))
+	end_button.add_theme_stylebox_override("hover", _action_style(Color("#8a5f1d"), Color("#ffe2a1")))
+	end_button.add_theme_stylebox_override("pressed", _action_style(Color("#4c330f"), Color("#f3dfb0")))
 	end_button.pressed.connect(_on_end_turn)
 	header.add_child(end_button)
 
@@ -160,7 +163,9 @@ func _build_ui() -> void:
 	enemy_hp_bar.max_value = 30
 	enemy_hp_bar.value = 30
 	enemy_hp_bar.show_percentage = false
-	enemy_hp_bar.custom_minimum_size = Vector2(0, 8)
+	enemy_hp_bar.custom_minimum_size = Vector2(0, 10)
+	enemy_hp_bar.add_theme_stylebox_override("background", _bar_style(Color("#241315")))
+	enemy_hp_bar.add_theme_stylebox_override("fill", _bar_style(Color("#d9534f")))
 	enemy_box.add_child(enemy_hp_bar)
 	enemy_hero_button = Button.new()
 	enemy_hero_button.text = "攻击敌方命火"
@@ -200,7 +205,9 @@ func _build_ui() -> void:
 	player_hp_bar.max_value = 30
 	player_hp_bar.value = 30
 	player_hp_bar.show_percentage = false
-	player_hp_bar.custom_minimum_size = Vector2(0, 8)
+	player_hp_bar.custom_minimum_size = Vector2(0, 10)
+	player_hp_bar.add_theme_stylebox_override("background", _bar_style(Color("#0f241b")))
+	player_hp_bar.add_theme_stylebox_override("fill", _bar_style(Color("#4f9a72")))
 	player_box.add_child(player_hp_bar)
 	ability_row = HBoxContainer.new()
 	ability_row.add_theme_constant_override("separation", 4)
@@ -271,6 +278,8 @@ func _build_ui() -> void:
 	var hero_attack_button := Button.new()
 	hero_attack_button.text = "法宝攻击"
 	hero_attack_button.custom_minimum_size = Vector2(0, 42)
+	hero_attack_button.add_theme_stylebox_override("normal", _action_style(Color("#12352c"), Color("#4f9a72")))
+	hero_attack_button.add_theme_stylebox_override("hover", _action_style(Color("#1a4a3d"), Color("#8fe2a8")))
 	hero_attack_button.pressed.connect(_on_hero_attack)
 	right.add_child(hero_attack_button)
 
@@ -561,6 +570,22 @@ func confirm_mulligan() -> void:
 	mulligan_selected.clear()
 	mulligan_layer.visible = false
 	_refresh()
+
+func _action_style(fill: Color, border: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = border
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(6)
+	style.content_margin_left = 12
+	style.content_margin_right = 12
+	return style
+
+func _bar_style(color: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_corner_radius_all(3)
+	return style
 
 func _board_style(fill: Color, border: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
