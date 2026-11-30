@@ -61,12 +61,12 @@ func _build_ui() -> void:
 	root.add_child(top)
 	var title := Label.new()
 	title.text = "九霄灵策  ·  战斗测试 V0"
-	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_font_size_override("font_size", 26)
 	title.add_theme_color_override("font_color", Color("#f3dfb0"))
 	top.add_child(title)
 	var note := Label.new()
 	note.text = "术法/符阵/遗响/连锁尚未移植；当前只验证召唤、攻击、守御、疲劳与 AI。"
-	note.add_theme_font_size_override("font_size", 12)
+	note.add_theme_font_size_override("font_size", 14)
 	note.add_theme_color_override("font_color", Color("#9fb1ad"))
 	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(note)
@@ -80,17 +80,17 @@ func _build_ui() -> void:
 	status_row.add_theme_constant_override("separation", 24)
 	root.add_child(status_row)
 	enemy_status = Label.new()
-	enemy_status.add_theme_font_size_override("font_size", 18)
+	enemy_status.add_theme_font_size_override("font_size", 22)
 	enemy_status.add_theme_color_override("font_color", Color("#ff9f9f"))
 	status_row.add_child(enemy_status)
 	turn_label = Label.new()
-	turn_label.add_theme_font_size_override("font_size", 18)
+	turn_label.add_theme_font_size_override("font_size", 22)
 	turn_label.add_theme_color_override("font_color", Color("#ffe2a1"))
 	turn_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_row.add_child(turn_label)
 	player_status = Label.new()
-	player_status.add_theme_font_size_override("font_size", 18)
+	player_status.add_theme_font_size_override("font_size", 22)
 	player_status.add_theme_color_override("font_color", Color("#8fe2a8"))
 	status_row.add_child(player_status)
 
@@ -123,7 +123,7 @@ func _build_ui() -> void:
 	log_view.custom_minimum_size = Vector2(0, 150)
 	log_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	log_view.scroll_following = true
-	log_view.add_theme_font_size_override("normal_font_size", 13)
+	log_view.add_theme_font_size_override("normal_font_size", 16)
 	root.add_child(log_view)
 
 	message_label = Label.new()

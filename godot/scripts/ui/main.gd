@@ -15,7 +15,7 @@ func _ready() -> void:
 	if font != null:
 		var ui_theme := Theme.new()
 		ui_theme.default_font = font
-		ui_theme.default_font_size = 16
+		ui_theme.default_font_size = 20
 		theme = ui_theme
 
 	home = HomeScreenScript.new()

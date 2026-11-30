@@ -54,10 +54,10 @@ func _build_ui() -> void:
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 92)
-	margin.add_theme_constant_override("margin_right", 92)
-	margin.add_theme_constant_override("margin_top", 64)
-	margin.add_theme_constant_override("margin_bottom", 56)
+	margin.add_theme_constant_override("margin_left", 64)
+	margin.add_theme_constant_override("margin_right", 64)
+	margin.add_theme_constant_override("margin_top", 48)
+	margin.add_theme_constant_override("margin_bottom", 36)
 	add_child(margin)
 
 	var columns := HBoxContainer.new()
@@ -71,13 +71,13 @@ func _build_ui() -> void:
 
 	var kicker := Label.new()
 	kicker.text = "东方神话 · 卡牌对战"
-	kicker.add_theme_font_size_override("font_size", 18)
+	kicker.add_theme_font_size_override("font_size", 20)
 	kicker.add_theme_color_override("font_color", Color("#c9973d"))
 	left.add_child(kicker)
 
 	var title := Label.new()
 	title.text = "九霄灵策"
-	title.add_theme_font_size_override("font_size", 72)
+	title.add_theme_font_size_override("font_size", 64)
 	title.add_theme_color_override("font_color", Color("#f3dfb0"))
 	left.add_child(title)
 
@@ -93,10 +93,10 @@ func _build_ui() -> void:
 
 	var intro := Label.new()
 	intro.text = "本命牌 + 任选单门派 + 中立牌。\n以符阵、法宝与灵兽，争夺九霄命火。"
-	intro.add_theme_font_size_override("font_size", 18)
+	intro.add_theme_font_size_override("font_size", 22)
 	intro.add_theme_color_override("font_color", Color("#9fb1ad"))
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	intro.custom_minimum_size = Vector2(560, 70)
+	intro.custom_minimum_size = Vector2(500, 90)
 	left.add_child(intro)
 
 	var spacer := Control.new()
@@ -113,23 +113,23 @@ func _build_ui() -> void:
 
 	var footer := Label.new()
 	footer.text = "v%s  ·  Godot 单机原型" % str(ProjectSettings.get_setting("application/config/version", "1.0"))
-	footer.add_theme_font_size_override("font_size", 13)
+	footer.add_theme_font_size_override("font_size", 15)
 	footer.add_theme_color_override("font_color", Color("#63736f"))
 	left.add_child(footer)
 
 	var right := Control.new()
-	right.custom_minimum_size = Vector2(520, 0)
+	right.custom_minimum_size = Vector2(380, 0)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columns.add_child(right)
 
 	var quote := Label.new()
 	quote.text = "「卷中自有星河，\n  落笔即是天命。」"
-	quote.add_theme_font_size_override("font_size", 26)
+	quote.add_theme_font_size_override("font_size", 24)
 	quote.add_theme_color_override("font_color", Color("#e8d7ad"))
 	quote.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	quote.offset_left = 0
 	quote.offset_top = -160
-	quote.offset_right = 500
+	quote.offset_right = 390
 	quote.offset_bottom = -80
 	quote.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	right.add_child(quote)
@@ -137,9 +137,9 @@ func _build_ui() -> void:
 func _menu_button(title: String, subtitle: String) -> Button:
 	var button := Button.new()
 	button.text = "%s\n%s" % [title, subtitle]
-	button.custom_minimum_size = Vector2(480, 72)
+	button.custom_minimum_size = Vector2(440, 78)
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.add_theme_font_size_override("font_size", 20)
+	button.add_theme_font_size_override("font_size", 24)
 	button.add_theme_color_override("font_color", Color("#f3dfb0"))
 	button.add_theme_color_override("font_hover_color", Color("#fff1c9"))
 	button.add_theme_stylebox_override("normal", _style(Color("#111c23"), Color("#33463f")))

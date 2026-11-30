@@ -77,7 +77,7 @@ func _build_ui() -> void:
 	var rule := Label.new()
 	rule.text = "本命牌 + 任选单门派 + 中立牌  ·  主卡组 30  ·  同名上限按卡牌"
 	rule.add_theme_color_override("font_color", Color("#9fb1ad"))
-	rule.add_theme_font_size_override("font_size", 13)
+	rule.add_theme_font_size_override("font_size", 15)
 	rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_row.add_child(rule)
 
