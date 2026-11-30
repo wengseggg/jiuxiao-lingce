@@ -1,6 +1,8 @@
 class_name DeckEditor
 extends Control
 
+signal battle_requested(hero_id: String, faction: String, deck: Array, extra: Array)
+
 ## Prototype deck editor for the new rule:
 ## hero signature cards + one chosen non-neutral faction + neutral cards.
 ## Mobile/web first: big touch targets, one column pool, one column deck.
@@ -18,6 +20,7 @@ var extra: Array = []
 var search_text: String = ""
 var type_filter: String = "all"
 var editing_extra: bool = false
+var art_cache: Dictionary = {}
 
 var hero_option: OptionButton
 var faction_option: OptionButton
@@ -30,6 +33,7 @@ var count_label: Label
 var status_label: Label
 var pool_title: Label
 var extra_toggle: CheckButton
+var battle_button: Button
 
 func _ready() -> void:
 	if game_data == null:
@@ -115,6 +119,11 @@ func _build_ui() -> void:
 	save_button.custom_minimum_size = Vector2(80, 44)
 	save_button.pressed.connect(_save_deck)
 	top.add_child(save_button)
+	battle_button = Button.new()
+	battle_button.text = "用这套开战"
+	battle_button.custom_minimum_size = Vector2(132, 44)
+	battle_button.pressed.connect(_on_start_battle)
+	top.add_child(battle_button)
 
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -310,6 +319,8 @@ func _refresh() -> void:
 	_refresh_pool()
 	_refresh_deck()
 	var result := rules.validate(deck, extra, hero_id, faction)
+	if battle_button != null:
+		battle_button.disabled = not bool(result["ok"])
 	if result["ok"]:
 		_set_status("规则通过：%s + 中立 + %s本命牌。" % [faction, game_data.hero(hero_id).get("name", hero_id)], Color("#8fe2a8"))
 	elif not result["errors"].is_empty():
@@ -340,6 +351,10 @@ func _refresh_pool() -> void:
 		var limit := rules.max_copies(card_data, hero_id)
 		var tag := _card_tag(card_data)
 		var button := Button.new()
+		var art := _art_texture(card_id)
+		if art != null:
+			button.icon = art
+			button.add_theme_constant_override("icon_max_width", 38)
 		button.text = "%d费  %s  ·  %s  ·  %s   %d/%d" % [
 			int(card_data.get("cost", 0)),
 			String(card_data.get("name", card_id)),
@@ -375,6 +390,14 @@ func _deck_row(card_id: String, count: int, is_extra: bool) -> HBoxContainer:
 	var card_data := game_data.card(card_id)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
+	var art := _art_texture(card_id)
+	if art != null:
+		var icon := TextureRect.new()
+		icon.texture = art
+		icon.custom_minimum_size = Vector2(32, 32)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		row.add_child(icon)
 	var label := Label.new()
 	label.text = "%d× %s  ·  %s" % [count, String(card_data.get("name", card_id)), _card_tag(card_data)]
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -449,6 +472,24 @@ func _set_status(text: String, color: Color) -> void:
 		return
 	status_label.text = text
 	status_label.add_theme_color_override("font_color", color)
+
+func _art_texture(card_id: String) -> Texture2D:
+	if art_cache.has(card_id):
+		return art_cache[card_id]
+	var path := String(game_data.art.get(card_id, ""))
+	if path == "" or not ResourceLoader.exists(path):
+		art_cache[card_id] = null
+		return null
+	var tex := load(path) as Texture2D
+	art_cache[card_id] = tex
+	return tex
+
+func _on_start_battle() -> void:
+	var result := rules.validate(deck, extra, hero_id, faction)
+	if not bool(result["ok"]):
+		_set_status("卡组不合法，先修正：%s" % String(result["errors"][0]), Color("#ff9b9b"))
+		return
+	battle_requested.emit(hero_id, faction, deck.duplicate(), extra.duplicate())
 
 func get_deck() -> Array:
 	return deck.duplicate()

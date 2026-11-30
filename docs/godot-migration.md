@@ -15,7 +15,7 @@
 | 卡图导出（92 张 WebP） | ✅ | `godot/assets/cards/` |
 | 中文字体子集（716KB） | ✅ | `godot/assets/fonts/` |
 | 新卡组规则 | ✅ | `godot/scripts/core/deck_rules.gd` |
-| 卡组编辑器 | ✅ | `godot/scripts/ui/deck_editor.gd` |
+| 卡组编辑器 | ✅ | 规则校验、卡图缩略图、当前卡组直接开战 |
 | 战斗引擎 V1（玄门套部分效果/符阵/法宝/AI） | 🟡 | `godot/scripts/core/battle_engine.gd`；部分主动/反应效果待补 |
 | 战斗界面 V0 | ✅ | `godot/scripts/ui/battle_screen.gd` |
 | Headless 规则/效果测试（74 项） | ✅ | `godot/tests/run_tests.gd` |

@@ -19,3 +19,7 @@ func _ready() -> void:
 	var battle := BattleScreenScript.new()
 	battle.name = "战斗测试"
 	tabs.add_child(battle)
+	editor.battle_requested.connect(func(hero_id: String, faction: String, deck: Array, extra: Array):
+		battle.start_battle(hero_id, faction, deck, extra)
+		tabs.current_tab = 1
+	)

@@ -11,6 +11,11 @@ var game_data: GameData
 var rules: DeckRules
 var engine: BattleEngine
 var selected_unit: int = -1
+var loadout_hero: String = "qinglan"
+var loadout_faction: String = "玄门"
+var loadout_deck: Array = []
+var loadout_extra: Array = []
+var has_custom_loadout: bool = false
 
 var player_status: Label
 var enemy_status: Label
@@ -144,19 +149,54 @@ func _build_ui() -> void:
 	end_button.pressed.connect(_on_end_turn)
 	action_row.add_child(end_button)
 
+func start_battle(hero_id: String, faction: String, deck: Array, extra: Array) -> void:
+	var result := rules.validate(deck, extra, hero_id, faction)
+	if not bool(result["ok"]):
+		message_label.text = "卡组不合法：%s" % String(result["errors"][0])
+		return
+	loadout_hero = hero_id
+	loadout_faction = faction
+	loadout_deck = deck.duplicate()
+	loadout_extra = extra.duplicate()
+	has_custom_loadout = true
+	new_game()
+
 func new_game() -> void:
 	selected_unit = -1
-	var preset_data := rules.preset_for("qinglan", "玄门")
-	if preset_data.is_empty():
-		message_label.text = "找不到观星玄门预组。"
-		return
+	var hero_id := loadout_hero
+	var faction := loadout_faction
+	var deck: Array = loadout_deck
+	var extra: Array = loadout_extra
+	if not has_custom_loadout:
+		var preset_data := rules.preset_for("qinglan", "玄门")
+		if preset_data.is_empty():
+			message_label.text = "找不到观星玄门预组。"
+			return
+		hero_id = "qinglan"
+		faction = "玄门"
+		deck = Array(preset_data["deck"])
+		extra = Array(preset_data.get("extra", []))
+	var enemy_hero := "chixiao" if hero_id != "chixiao" else "qinglan"
+	var enemy_preset := rules.preset_for(enemy_hero, faction)
+	if enemy_preset.is_empty():
+		var candidates: Array = []
+		for p in game_data.presets:
+			if String(p.get("hero", "")) == enemy_hero:
+				candidates.append(p)
+		if candidates.is_empty():
+			message_label.text = "找不到对手预组。"
+			return
+		enemy_preset = candidates[0]
 	engine = BattleEngineScript.new(game_data)
 	engine.start(
-		"qinglan", Array(preset_data["deck"]),
-		"chixiao", Array(preset_data["deck"]),
-		randi(), Array(preset_data.get("extra", [])), Array(preset_data.get("extra", []))
+		hero_id, deck,
+		enemy_hero, Array(enemy_preset["deck"]),
+		randi(), extra, Array(enemy_preset.get("extra", []))
 	)
-	message_label.text = "已开局：观星玄门 vs 龙渊君·赤霄。"
+	message_label.text = "已开局：%s（%s） vs %s。" % [
+		String(game_data.hero(hero_id).get("name", hero_id)), faction,
+		String(game_data.hero(enemy_hero).get("name", enemy_hero)),
+	]
 	_refresh()
 
 func _refresh() -> void:
