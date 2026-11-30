@@ -27,6 +27,7 @@ func _init() -> void:
 	_test_sihai_batch(data)
 	_test_xuanmen_rest(data)
 	_test_sihai_rest(data)
+	_test_shanjiang_rest(data)
 	_test_card_effects(data)
 	_test_activated_effects(data)
 	if failures.is_empty():
@@ -187,6 +188,35 @@ func _test_neutral_batch(data: GameData) -> void:
 	dragon_trap._set_trap("player", "zhanlong_fu")
 	dragon_trap._summon("enemy", "bai_chi")
 	_check(dragon_trap.state["enemy"]["board"].is_empty() and dragon_trap.state["enemy"]["deck"].has("bai_chi"), "斩龙符 should return the dragon to deck")
+
+func _test_shanjiang_rest(data: GameData) -> void:
+	var ape := _fresh_engine(data)
+	ape._summon("player", "shan_token")
+	ape._summon("player", "shan_token")
+	ape.state["enemy"]["armor"] = 0
+	var ape_hp := int(ape.state["enemy"]["hp"])
+	ape._summon("player", "v4_2_17")
+	_check(int(ape.state["enemy"]["hp"]) == ape_hp - 3, "群岭猿君 should deal up to 3 face")
+
+	var deploy := _fresh_engine(data)
+	deploy.state["player"]["deck"] = ["v4_2_27", "v4_0_15"]
+	deploy._summon("player", "v4_2_10")
+	_check(deploy._side("player")["traps"].size() == 1, "布阵山童 should set a Shanjiang trap")
+
+	var guard_trap := _fresh_engine(data)
+	guard_trap._set_trap("player", "v4_2_28")
+	guard_trap._summon("player", "shan_token")
+	var guard_attacker := guard_trap._summon("enemy", "v4_0_15")
+	var guard_hp := int(guard_trap.state["player"]["hp"])
+	guard_trap.attack("enemy", int(guard_attacker["uid"]), "hero")
+	_check(int(guard_trap.state["player"]["hp"]) == guard_hp, "守山阵 should negate the attack")
+
+	var echo := _fresh_engine(data)
+	echo._set_trap("player", "v4_2_29")
+	echo._summon("player", "shan_token")
+	var echo_hp := int(echo.state["enemy"]["hp"])
+	echo._summon("enemy", "v4_0_15")
+	_check(int(echo.state["enemy"]["hp"]) == echo_hp - 1, "群岭回响 should damage face per Shanjiang")
 
 func _test_sihai_rest(data: GameData) -> void:
 	var seek := _fresh_engine(data)

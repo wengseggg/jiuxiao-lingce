@@ -499,6 +499,14 @@ func _battlecry(side: String, unit: Dictionary) -> void:
 		"v4_1_17": # 引魂夜叉
 			_mill(side, 3)
 			_revive(side, 2)
+		"v4_2_17": # 群岭猿君
+			_damage_hero(_other(side), mini(3, _count_shanjing(side)))
+		"v4_2_10": # 布阵山童
+			var got_trap_210 := false
+			for i in range(p["deck"].size()-1,-1,-1):
+				if String(_card(String(p["deck"][i])).get("type", "")) == "trap" and String(_card(String(p["deck"][i])).get("faction","")) == "山精":
+					var trap_id := String(p["deck"][i]); p["deck"].remove_at(i); _set_trap(side, trap_id); got_trap_210 = true; break
+			if not got_trap_210: _draw(side, 1)
 		"rong_tuan": # 绒团灵兽
 			_heal_hero(side, 2 if _count_shanjing(side) >= 2 else 1)
 		"shi_ling": # 石灵童子
@@ -822,6 +830,13 @@ func _resolve_spell(side: String, card_id: String, target_uid: int = -1) -> void
 			_damage_hero(side, 2)
 			_draw(side, 2)
 			_mill(side, 1)
+		"v4_2_20": # 翻山寻灵
+			_discover(side, 3, [], "翻山寻灵")
+			if _count_shanjing(side) >= 3: _summon_shan_token(side)
+		"v4_2_23": # 点将入山
+			var summoned_223 := _search_summon_shan(side)
+			if not summoned_223.is_empty() and _count_shanjing(side) >= 3:
+				summoned_223["exhausted"] = false
 		"baigui": # 百鬼夜行
 			var count_b := 3 if _count_shanjing(side) >= 3 else 2
 			for _i in range(count_b): _summon_shan_token(side)
@@ -1299,7 +1314,12 @@ func _set_field(side: String, card_id: String) -> void:
 	if p["field"] != null:
 		p["grave"].append(p["field"].get("card_id", ""))
 	p["field"] = {"card_id": card_id}
-	if card_id == "chixiao_court":
+	if card_id == "v4_2_30":
+		_summon_shan_token(side, true)
+		_buff_shanjing(side, 1, 1)
+	elif card_id == "v4_2_13":
+		_buff_shanjing(side, 1, 1)
+	elif card_id == "chixiao_court":
 		for unit in p["board"]:
 			if _is_dragon(unit):
 				_buff_unit(unit, 1, 0)
@@ -1310,6 +1330,15 @@ func _trigger_summon_traps(owner: String, unit: Dictionary) -> void:
 	var traps: Array = _side(trap_owner)["traps"].duplicate()
 	for trap in traps:
 		if bool(unit.get("dead", false)):
+			return
+		if String(trap.get("card_id", "")) == "v4_2_27":
+			_remove_trap(trap_owner, trap)
+			_summon_shan_token(trap_owner, true)
+			if _count_shanjing(trap_owner) >= 3: _buff_shanjing(trap_owner, 1, 1)
+			return
+		if String(trap.get("card_id", "")) == "v4_2_29":
+			_remove_trap(trap_owner, trap)
+			_damage_hero(owner, mini(3, _count_shanjing(trap_owner)))
 			return
 		if String(trap.get("card_id", "")) == "v4_3_27" and int(unit.get("atk", 0)) >= 4:
 			_remove_trap(trap_owner, trap)
@@ -1395,6 +1424,10 @@ func _trigger_attack_traps(attacker_side: String, attacker: Dictionary, target: 
 			_log("玄光宝镜：反射「%s」的攻击。" % String(attacker.get("name", "")))
 			_destroy(attacker)
 			_damage_hero(attacker_side, power)
+			return true
+		if trap_id == "v4_2_28":
+			_remove_trap(defender, trap)
+			_buff_shanjing(defender, 1, 1)
 			return true
 		if trap_id == "v4_3_28":
 			_remove_trap(defender, trap)
@@ -1545,6 +1578,15 @@ func _revive(side: String, max_cost: int, exhausted: bool = true) -> Dictionary:
 
 func _is_jiuyou(card_id: String) -> bool:
 	return String(_card(card_id).get("faction", "")) == "九幽"
+
+func _search_summon_shan(side: String) -> Dictionary:
+	var p := _side(side)
+	for i in range(p["deck"].size() - 1, -1, -1):
+		var id := String(p["deck"][i])
+		if String(_card(id).get("faction", "")) == "山精" and String(_card(id).get("type", "")) == "monster":
+			p["deck"].remove_at(i)
+			return _summon(side, id)
+	return {}
 
 func _search_summon(side: String, max_cost: int) -> Dictionary:
 	var p := _side(side)
