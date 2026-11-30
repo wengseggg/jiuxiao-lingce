@@ -11,7 +11,7 @@
 | 新卡组规则 | ✅ | 本命牌 + 任选单门派 + 中立牌 |
 | 卡组编辑器 | ✅ | 规则校验、卡图缩略图、保存/预组，可直接用当前卡组开战 |
 | 战斗引擎 V1 | ✅ | 抽牌/修为/召唤/战吼/术法/符阵/法宝/守御/疲劳/简单 AI |
-| 战斗界面 V1 | ✅ | 起手换牌、手动发现选择、编辑器传入卡组；法宝攻击、费用减免、特殊召唤、主动技、完整单局 |
+| 战斗界面 V1 | ✅ | 起手换牌、手动发现、赤霄/四海核心牌效、编辑器传入卡组；完整单局 |
 | 卡牌效果移植 | 🟡 | 守卷人/玄门套 V1 已覆盖抽牌/术法/符阵/法宝/融合；玄袍反应召唤、双卷特殊召唤、灵狐/阵师主动技、星轨/器灵待补 |
 | 联机 | ⏳ | 首版不做；先单机 |
 | Web 导出 | ✅ | `godot/build/web/`，手机横屏提示 + PWA |
@@ -65,7 +65,7 @@ godot/
   assets/cards/                 # 92 张 WebP
   assets/heroes/
   assets/fonts/NotoSansCJK-SC.otf
-  tests/run_tests.gd            # 90 项规则/引擎测试
+  tests/run_tests.gd            # 100 项规则/引擎测试
   tests/ui_smoke.gd             # 编辑器节点树 smoke
   tests/battle_ui_smoke.gd      # 战斗界面 smoke
   tools/export_web_data.mjs     # 从 Web 修复版重新导出
@@ -103,7 +103,7 @@ godot --headless --path godot --script res://tests/ui_smoke.gd
 当前结果：
 
 ```text
-GODOT TESTS PASS (90 checks)
+GODOT TESTS PASS (100 checks)
 UI deck size=30 extra=3 ok=true
 UI 雷部 deck size=30 ok=true has_signature=true
 BATTLE UI engine=true hand=4 turn=player

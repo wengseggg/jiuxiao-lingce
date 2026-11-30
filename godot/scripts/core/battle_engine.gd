@@ -282,6 +282,34 @@ func _battlecry(side: String, unit: Dictionary) -> void:
 				_buff_unit(unit, bonus, bonus)
 			elif int(p["spells_cast_total"]) == 0:
 				_armor(side, 1)
+		"xuan_jiao": # 赤瞳玄蛟
+			var xuan_dragons := 0
+			for other in p["board"]:
+				if other != unit and _is_dragon(other):
+					xuan_dragons += 1
+			if xuan_dragons >= 2:
+				unit["shield"] = true
+				_log("赤瞳玄蛟获得灵盾。")
+		"long_zun": # 云梦龙尊
+			var long_dragons := 0
+			for other in p["board"]:
+				if other != unit and _is_dragon(other):
+					long_dragons += 1
+			for foe_unit in _side(_other(side))["board"].duplicate():
+				_damage_unit(foe_unit, 2)
+			_draw(side, 1)
+			if long_dragons >= 2:
+				unit["shield"] = true
+			_log("云梦龙尊登场：敌方灵兽各受 2 点，抽 1。")
+		"bai_chi": # 云梦白螭
+			var has_dragon := false
+			for other in p["board"]:
+				if other != unit and _is_dragon(other):
+					has_dragon = true
+					break
+			if has_dragon:
+				unit["shield"] = true
+				_log("云梦白螭获得灵盾。")
 		"v4_0_10": # 双卷星临
 			var chosen := _discover(side, 2, [], "双卷星临")
 			if state.get("pending_choice", {}).is_empty():
@@ -345,6 +373,14 @@ func _resolve_spell(side: String, card_id: String, target_uid: int = -1) -> void
 					_draw(side, 1)
 			else:
 				_log("裂空符没有合法目标。")
+		"chixiao_tide": # 龙渊怒潮
+			var tide_target := _pick_enemy_minion(side, target_uid, -1)
+			if tide_target.is_empty():
+				_log("龙渊怒潮没有合法目标。")
+			else:
+				var tide_damage := 3 if _is_dragon(tide_target) else 2
+				_damage_unit(tide_target, tide_damage)
+				_log("龙渊怒潮对「%s」造成 %d 点伤害。" % [String(tide_target.get("name", "")), tide_damage])
 		"wan_xiang": # 万象秘境
 			_fusion(side)
 		"v4_0_22": # 周天共鸣
@@ -694,7 +730,8 @@ func _equip(side: String, card_id: String) -> void:
 	if p["weapon"] != null:
 		p["grave"].append(p["weapon"].get("card_id", ""))
 	var card_data := _card(card_id)
-	p["weapon"] = {"card_id": card_id, "atk": int(card_data.get("atk", 0)), "durability": int(card_data.get("durability", 3))}
+	var durability := 2 if card_id == "chixiao_sword" else int(card_data.get("durability", 3))
+	p["weapon"] = {"card_id": card_id, "atk": int(card_data.get("atk", 0)), "durability": durability}
 	_log("%s装备法宝「%s」。" % ["你" if side == "player" else "对手", _name(card_id)])
 
 func _set_field(side: String, card_id: String) -> void:
@@ -702,6 +739,10 @@ func _set_field(side: String, card_id: String) -> void:
 	if p["field"] != null:
 		p["grave"].append(p["field"].get("card_id", ""))
 	p["field"] = {"card_id": card_id}
+	if card_id == "chixiao_court":
+		for unit in p["board"]:
+			if _is_dragon(unit):
+				_buff_unit(unit, 1, 0)
 	_log("%s展开异象「%s」。" % ["你" if side == "player" else "对手", _name(card_id)])
 
 func _trigger_summon_traps(owner: String, unit: Dictionary) -> void:
@@ -730,6 +771,14 @@ func _trigger_attack_traps(attacker_side: String, attacker: Dictionary, target: 
 			_log("玄光宝镜：反射「%s」的攻击。" % String(attacker.get("name", "")))
 			_destroy(attacker)
 			_damage_hero(attacker_side, power)
+			return true
+		if trap_id == "chixiao_scale":
+			_remove_trap(defender, trap)
+			var scale_atk := int(attacker.get("atk", 0))
+			_log("逆鳞龙阵：无效「%s」的攻击并反击 2 点。" % String(attacker.get("name", "")))
+			_damage_unit(attacker, 2)
+			if scale_atk >= 5:
+				_draw(defender, 1)
 			return true
 		if trap_id == "hujuan_fuzhen" and target is int:
 			var unit := _find_unit(_side(defender)["board"], int(target))
@@ -856,6 +905,11 @@ func _buff_unit(unit: Dictionary, atk: int, hp: int) -> void:
 	unit["atk"] = int(unit.get("atk", 0)) + atk
 	unit["hp"] = int(unit.get("hp", 0)) + hp
 	unit["max_hp"] = int(unit.get("max_hp", 0)) + hp
+
+func _is_dragon(unit: Dictionary) -> bool:
+	if String(unit.get("tribe", "")).contains("龙"):
+		return true
+	return ["bai_chi", "xuan_jiao", "long_zun"].has(String(unit.get("card_id", "")))
 
 func _damage_unit(unit: Dictionary, amount: int) -> void:
 	if unit.is_empty() or bool(unit.get("dead", false)) or amount <= 0:

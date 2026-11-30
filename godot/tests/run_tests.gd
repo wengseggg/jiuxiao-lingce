@@ -19,6 +19,7 @@ func _init() -> void:
 	_test_battle(data)
 	_test_mulligan(data)
 	_test_manual_discover(data)
+	_test_chixiao_effects(data)
 	_test_card_effects(data)
 	_test_activated_effects(data)
 	if failures.is_empty():
@@ -131,6 +132,57 @@ func _test_mulligan(data: GameData) -> void:
 	_check(String(engine.state["phase"]) == "playing", "mulligan should enter playing phase")
 	_check(int(engine.state["player"]["hand"].size()) == 4, "after mulligan the player should have 4 cards")
 	_check(int(engine.state["player"]["max_mana"]) == 1, "first turn should have 1 mana")
+
+func _test_chixiao_effects(data: GameData) -> void:
+	var tide := _fresh_engine(data)
+	var dragon := tide._summon("enemy", "bai_chi")
+	var normal := tide._summon("enemy", "v4_0_15")
+	var dragon_hp := int(dragon.get("hp", 0))
+	var normal_hp := int(normal.get("hp", 0))
+	tide._resolve_spell("player", "chixiao_tide", int(dragon.get("uid", -1)))
+	_check(int(dragon.get("hp", 0)) == dragon_hp - 3, "龙渊怒潮 should deal 3 to a dragon")
+	tide._resolve_spell("player", "chixiao_tide", int(normal.get("uid", -1)))
+	_check(int(normal.get("hp", 0)) == normal_hp - 2, "龙渊怒潮 should deal 2 to a non-dragon")
+
+	var alone := _fresh_engine(data)
+	var white_alone := alone._summon("player", "bai_chi")
+	_check(not bool(white_alone.get("shield", false)), "云梦白螭 alone should not gain shield")
+	var shield := _fresh_engine(data)
+	shield._summon("player", "xuan_jiao")
+	var white := shield._summon("player", "bai_chi")
+	_check(bool(white.get("shield", false)), "云梦白螭 should gain shield when another dragon is already in play")
+
+	var sword := _fresh_engine(data)
+	sword._equip("player", "chixiao_sword")
+	_check(int(sword.state["player"]["weapon"]["durability"]) == 2, "龙渊赤霄剑 should equip with 2 durability")
+
+	var scale := _fresh_engine(data)
+	var attacker := scale._summon("player", "v4_0_15")
+	scale._set_trap("enemy", "chixiao_scale")
+	var attacker_hp := int(attacker.get("hp", 0))
+	scale.attack("player", int(attacker.get("uid", -1)), "hero")
+	_check(int(attacker.get("hp", 0)) == attacker_hp - 2, "逆鳞龙阵 should deal 2 to the attacker")
+	_check(scale._side("enemy")["traps"].is_empty(), "逆鳞龙阵 should be consumed")
+
+	var long_zun := _fresh_engine(data)
+	var victim_a := long_zun._summon("enemy", "v4_0_15")
+	var victim_b := long_zun._summon("enemy", "v4_0_15")
+	var victim_a_hp := int(victim_a.get("hp", 0))
+	var victim_b_hp := int(victim_b.get("hp", 0))
+	long_zun._summon("player", "long_zun")
+	_check(int(victim_a.get("hp", 0)) == victim_a_hp - 2 and int(victim_b.get("hp", 0)) == victim_b_hp - 2, "云梦龙尊 should deal 2 to all enemy minions")
+
+	var xuan := _fresh_engine(data)
+	xuan._summon("player", "bai_chi")
+	xuan._summon("player", "long_zun")
+	var xuan_unit := xuan._summon("player", "xuan_jiao")
+	_check(bool(xuan_unit.get("shield", false)), "赤瞳玄蛟 should gain shield with 2 other dragons")
+
+	var court := _fresh_engine(data)
+	var court_dragon := court._summon("player", "bai_chi")
+	var court_atk := int(court_dragon.get("atk", 0))
+	court._set_field("player", "chixiao_court")
+	_check(int(court_dragon.get("atk", 0)) == court_atk + 1, "四海龙庭 should buff a dragon by 1 attack")
 
 func _test_manual_discover(data: GameData) -> void:
 	var engine := _fresh_engine(data)
