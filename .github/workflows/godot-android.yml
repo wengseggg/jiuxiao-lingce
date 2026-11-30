@@ -21,10 +21,12 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools"
 
       - name: Install Android SDK packages
         run: |
-          sdkmanager --licenses >/dev/null || true
+          yes | sdkmanager --licenses >/dev/null || true
           sdkmanager "platform-tools" "build-tools;35.0.0" "platforms;android-35"
 
       - name: Install Godot 4.7.2 + Android templates
@@ -75,7 +77,7 @@ jobs:
         run: |
           mkdir -p godot/build/android
           /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 \
-            --headless --path godot --export-debug "Android" godot/build/android/jiuxiao-lingce.apk
+            --headless --path godot --export-debug "Android" build/android/jiuxiao-lingce.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
