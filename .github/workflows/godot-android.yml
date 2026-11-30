@@ -43,14 +43,10 @@ jobs:
             'templates/android_debug.apk' 'templates/android_release.apk' 'templates/version.txt' \
             -d "$HOME/.local/share/godot/export_templates/4.7.2.stable"
 
-      - name: Generate debug keystore
+      - name: Use fixed debug keystore
         run: |
           mkdir -p "$HOME/.android"
-          keytool -genkeypair -v \
-            -keystore "$HOME/.android/debug.keystore" \
-            -storepass android -keypass android \
-            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=Android Debug,O=Android,C=US"
+          cp godot/debug.keystore "$HOME/.android/debug.keystore"
 
       - name: Configure Godot Android SDK paths
         run: |
