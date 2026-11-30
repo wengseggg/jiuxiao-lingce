@@ -23,6 +23,7 @@ func _init() -> void:
 	_test_neutral_batch(data)
 	_test_shanjiang_batch(data)
 	_test_jiuyou_batch(data)
+	_test_leibu_batch(data)
 	_test_card_effects(data)
 	_test_activated_effects(data)
 	if failures.is_empty():
@@ -183,6 +184,45 @@ func _test_neutral_batch(data: GameData) -> void:
 	dragon_trap._set_trap("player", "zhanlong_fu")
 	dragon_trap._summon("enemy", "bai_chi")
 	_check(dragon_trap.state["enemy"]["board"].is_empty() and dragon_trap.state["enemy"]["deck"].has("bai_chi"), "斩龙符 should return the dragon to deck")
+
+func _test_leibu_batch(data: GameData) -> void:
+	var general := _fresh_engine(data)
+	general._summon("enemy", "v4_0_15")
+	general._summon("enemy", "v4_0_15")
+	general._summon("enemy", "v4_0_15")
+	general.state["enemy"]["armor"] = 0
+	var enemy_hp_lj := int(general.state["enemy"]["hp"])
+	general._summon("player", "lei_jiang")
+	_check(int(general.state["enemy"]["hp"]) == enemy_hp_lj - 1, "雷部天将 should deal 1 face with 3 enemy minions")
+
+	var marshal := _fresh_engine(data)
+	var marshal_unit := marshal._summon("player", "v4_4_05")
+	var other_lb := marshal._summon("player", "si_lei")
+	_check(int(marshal_unit.get("atk", 0)) == 6 or int(marshal_unit.get("atk", 0)) == 8, "贯雷雷帅 should gain stats with another Leibu minion")
+
+	var girl := _fresh_engine(data)
+	var before_girl := int(girl.state["enemy"]["hp"])
+	girl.state["player"]["cards_played_turn"] = 1
+	girl._summon("player", "v4_4_14")
+	_check(int(girl.state["enemy"]["hp"]) == before_girl - 3, "连霆雷女 with combo should deal 3 face")
+
+	var talisman := _fresh_engine(data)
+	var before_talisman := int(talisman.state["enemy"]["hp"])
+	talisman.state["player"]["spells_cast_turn"] = 1
+	talisman._resolve_spell("player", "v4_4_19")
+	_check(int(talisman.state["enemy"]["hp"]) == before_talisman - 2, "应雷符 with a prior spell should deal 2 face")
+
+	var bind := _fresh_engine(data)
+	bind._set_trap("player", "v4_4_27")
+	bind._summon("enemy", "bai_chi")
+	_check(bind._side("enemy")["board"].is_empty(), "雷缚符阵 should destroy a 4+ attack summon")
+
+	var pool := _fresh_engine(data)
+	pool._set_trap("player", "v4_4_28")
+	var attacker := pool._summon("enemy", "v4_0_15")
+	var player_hp_lb := int(pool.state["player"]["hp"])
+	pool.attack("enemy", int(attacker["uid"]), "hero")
+	_check(int(pool.state["player"]["hp"]) == player_hp_lb, "雷池雷君 should negate an attack")
 
 func _test_jiuyou_batch(data: GameData) -> void:
 	var revive := _fresh_engine(data)

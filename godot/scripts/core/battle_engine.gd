@@ -282,6 +282,75 @@ func _battlecry(side: String, unit: Dictionary) -> void:
 				_buff_unit(unit, bonus, bonus)
 			elif int(p["spells_cast_total"]) == 0:
 				_armor(side, 1)
+		"lei_jiang": # 雷部天将
+			var foe_lj := _side(_other(side))
+			if foe_lj["board"].size() >= 3:
+				for enemy_unit in foe_lj["board"].duplicate():
+					_damage_unit(enemy_unit, 1)
+				_damage_hero(_other(side), 1)
+			elif foe_lj["board"].is_empty():
+				_damage_hero(_other(side), 2)
+			else:
+				var highest_lj := _highest_enemy_unit(side)
+				_damage_unit(highest_lj, 2)
+				_damage_hero(_other(side), 1)
+		"v4_4_03": # 紫霄司雷
+			var foe_3 := _side(_other(side))
+			if not foe_3["traps"].is_empty() or foe_3["field"] != null:
+				var high_3 := _highest_enemy_unit(side)
+				if not high_3.is_empty(): _damage_unit(high_3, 2)
+		"v4_4_05": # 贯雷雷帅
+			var other_leibu := 0
+			for other in p["board"]:
+				if other != unit and _is_leibu(other): other_leibu += 1
+			if other_leibu > 0:
+				_buff_unit(unit, 2, 2)
+			else:
+				_damage_hero(_other(side), 2)
+		"v4_4_07": # 符雷霆卫
+			unit["shield"] = true
+		"v4_4_08": # 雷判雷君
+			var high_8 := _highest_enemy_unit(side)
+			if not high_8.is_empty():
+				_damage_unit(high_8, 2)
+				if int(high_8.get("atk", 0)) >= 5:
+					_damage_hero(_other(side), 2)
+		"v4_4_09": # 雷淬雷童
+			_damage_unit(unit, 2)
+			if not bool(unit.get("dead", false)):
+				_damage_hero(_other(side), 4)
+		"v4_4_10": # 引阵霆使
+			if _count_traps(side) > 0:
+				_draw(side, 1)
+				unit["shield"] = true
+			else:
+				_summon_token(side)
+		"v4_4_11": # 聚雷符将
+			var trap_count_11 := mini(2, _count_traps(side))
+			if trap_count_11 == 0:
+				_armor(side, 1)
+			else:
+				for _i in range(trap_count_11): _summon_token(side)
+		"v4_4_14": # 连霆雷女
+			_damage_hero(_other(side), 3 if int(p["cards_played_turn"]) > 0 else 1)
+		"v4_4_15": # 收阵雷帅
+			var returned_trap := false
+			for i in range(p["grave"].size() - 1, -1, -1):
+				if String(_card(String(p["grave"][i])).get("type", "")) == "trap":
+					p["hand"].append(String(p["grave"][i])); p["grave"].remove_at(i); returned_trap = true; break
+			if returned_trap: _draw(side, 1)
+			else: _armor(side, 2)
+		"v4_4_16": # 雷罚天将
+			if _side(_other(side))["board"].size() >= 3:
+				for enemy_unit in _side(_other(side))["board"].duplicate(): _damage_unit(enemy_unit, 2)
+			else:
+				_damage_hero(_other(side), 3)
+		"v4_4_17": # 破阵霆卫
+			var foe_17 := _side(_other(side))
+			if not foe_17["traps"].is_empty():
+				_remove_trap(_other(side), foe_17["traps"][0])
+			else:
+				_damage_hero(_other(side), 1)
 		"bai_du": # 黄泉摆渡人
 			_revive(side, 3)
 		"v4_1_01": # 冥河使者
@@ -498,6 +567,39 @@ func _resolve_spell(side: String, card_id: String, target_uid: int = -1) -> void
 				var tide_damage := 3 if _is_dragon(tide_target) else 2
 				_damage_unit(tide_target, tide_damage)
 				_log("龙渊怒潮对「%s」造成 %d 点伤害。" % [String(tide_target.get("name", "")), tide_damage])
+		"v4_4_19": # 应雷符
+			_damage_hero(_other(side), 2 if prior > 0 else 1)
+		"v4_4_20": # 雷策符
+			_draw(side, 1)
+			for id in p["hand"]:
+				if String(_card(String(id)).get("type", "")) == "trap":
+					_draw(side, 1); break
+		"v4_4_22": # 雷诏符
+			var buff_22 := 2 if _count_leibu(side) >= 3 else 1
+			_buff_leibu(side, buff_22, 0)
+			if buff_22 == 2: _draw(side, 1)
+		"v4_4_24": # 雷决符
+			var target_24 := _pick_enemy_minion(side, target_uid, -1)
+			if not target_24.is_empty():
+				_damage_unit(target_24, 4 if int(target_24.get("atk", 0)) >= 3 else 2)
+		"v4_4_25": # 雷济符
+			_damage_hero(_other(side), 2 if prior > 0 else 1)
+		"v4_4_26": # 连雷兵符
+			var before_26: int = p["board"].size()
+			_summon_token(side)
+			_summon_token(side)
+			if int(p["cards_played_turn"]) > 0:
+				for i in range(before_26, p["board"].size()):
+					_buff_unit(p["board"][i], 1, 0)
+					p["board"][i]["shield"] = true
+		"leichi_luanliu": # 雷池乱流
+			var foe_ll := _side(_other(side))
+			if foe_ll["board"].is_empty():
+				_damage_hero(_other(side), 2)
+			else:
+				for _i in range(2):
+					if not foe_ll["board"].is_empty():
+						_damage_unit(foe_ll["board"][rng.randi_range(0, foe_ll["board"].size() - 1)], 1)
 		"fan_hun": # 返魂灯
 			var revived := _revive(side, 3)
 			if not revived.is_empty() and _is_jiuyou(String(revived.get("card_id", ""))):
@@ -1019,6 +1121,15 @@ func _trigger_summon_traps(owner: String, unit: Dictionary) -> void:
 	for trap in traps:
 		if bool(unit.get("dead", false)):
 			return
+		if String(trap.get("card_id", "")) == "v4_4_27" and int(unit.get("atk", 0)) >= 4:
+			_remove_trap(trap_owner, trap)
+			_destroy(unit, true)
+			return
+		if String(trap.get("card_id", "")) == "v4_4_29":
+			_remove_trap(trap_owner, trap)
+			_damage_hero(owner, 2)
+			if _count_traps(trap_owner) > 0: _draw(trap_owner, 1)
+			return
 		if String(trap.get("card_id", "")) == "v4_1_27":
 			_remove_trap(trap_owner, trap)
 			var milled_27 := _mill(trap_owner, 2)
@@ -1066,6 +1177,10 @@ func _trigger_attack_traps(attacker_side: String, attacker: Dictionary, target: 
 			_log("玄光宝镜：反射「%s」的攻击。" % String(attacker.get("name", "")))
 			_destroy(attacker)
 			_damage_hero(attacker_side, power)
+			return true
+		if trap_id == "v4_4_28":
+			_remove_trap(defender, trap)
+			_log("雷池雷君：无效这次攻击。")
 			return true
 		if trap_id == "chixiao_scale":
 			_remove_trap(defender, trap)
@@ -1247,6 +1362,30 @@ func _buff_unit(unit: Dictionary, atk: int, hp: int) -> void:
 	unit["hp"] = int(unit.get("hp", 0)) + hp
 	unit["max_hp"] = int(unit.get("max_hp", 0)) + hp
 
+func _highest_enemy_unit(side: String) -> Dictionary:
+	var best: Dictionary = {}
+	for unit in _side(_other(side))["board"]:
+		if best.is_empty() or int(unit.get("atk", 0)) > int(best.get("atk", 0)):
+			best = unit
+	return best
+
+func _count_traps(side: String) -> int:
+	return _side(side)["traps"].size()
+
+func _count_leibu(side: String) -> int:
+	var count := 0
+	for unit in _side(side)["board"]:
+		if _is_leibu(unit): count += 1
+	return count
+
+func _is_leibu(unit: Dictionary) -> bool:
+	return String(_card(String(unit.get("card_id", ""))).get("faction", "")) == "雷部"
+
+func _buff_leibu(side: String, atk: int, hp: int) -> void:
+	for unit in _side(side)["board"]:
+		if _is_leibu(unit):
+			_buff_unit(unit, atk, hp)
+
 func _has_card(board: Array, card_id: String) -> bool:
 	for unit in board:
 		if String(unit.get("card_id", "")) == card_id:
@@ -1303,7 +1442,20 @@ func _deathrattle(side: String, unit: Dictionary) -> void:
 		return
 	var card_id := String(unit.get("card_id", ""))
 	var p := _side(side)
-	if card_id == "gou_hun":
+	if card_id == "v4_4_06":
+		var trap_n := _count_traps(side)
+		if trap_n >= 2:
+			_summon_token(side); _draw(side, 1)
+		elif trap_n == 1:
+			_draw(side, 1)
+		else:
+			_damage_hero(_other(side), 1)
+	elif card_id == "v4_4_12":
+		_summon_token(side)
+		if int(p.get("traps_triggered_turn", 0)) > 0: _summon_token(side)
+	elif card_id == "v4_4_18":
+		_damage_hero(_other(side), 2)
+	elif card_id == "gou_hun":
 		if not p["hand"].is_empty():
 			var idx := rng.randi_range(0, p["hand"].size() - 1)
 			p["grave"].append(String(p["hand"][idx]))
