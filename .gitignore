@@ -1,0 +1,6 @@
+node_modules/
+testenv/node_modules/
+*.html.bak
+*.html.tmp
+*.log
+.DS_Store

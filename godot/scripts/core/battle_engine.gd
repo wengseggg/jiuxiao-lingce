@@ -1,0 +1,870 @@
+class_name BattleEngine
+extends RefCounted
+
+## Godot battle slice V1 for the Qinglan / Xuamen / Neutral deck.
+## Implemented: draw, mana, summon, battlecry, spells, traps, weapon attack,
+## guard, shield, spell growth, fusion, fatigue and a simple AI.
+## Not yet: manual discover choice, full chain stack, reactive hand traps,
+## complete trial/deck-sideboard flow.
+
+const BOARD_MAX := 5
+const HAND_MAX := 8
+const HERO_HP := 30
+const MANA_MAX := 10
+const TRAP_MAX := 3
+
+var data: GameData
+var rng := RandomNumberGenerator.new()
+var state: Dictionary = {}
+var next_uid := 1
+
+func _init(game_data: GameData) -> void:
+	data = game_data
+
+func start(player_hero: String, player_deck: Array, enemy_hero: String, enemy_deck: Array, seed: int = 1, player_extra: Array = [], enemy_extra: Array = []) -> Dictionary:
+	rng.seed = seed
+	next_uid = 1
+	state = {
+		"turn": "player",
+		"turn_count": 0,
+		"game_over": false,
+		"winner": "",
+		"player": _make_side(player_hero, player_deck, player_extra),
+		"enemy": _make_side(enemy_hero, enemy_deck, enemy_extra),
+		"log": [],
+	}
+	_shuffle(state["player"]["deck"])
+	_shuffle(state["enemy"]["deck"])
+	_draw("player", 3)
+	_draw("enemy", 3)
+	_begin_turn("player")
+	_log("对局开始：%s vs %s" % [
+		String(state["player"]["hero"].get("name", "")),
+		String(state["enemy"]["hero"].get("name", "")),
+	])
+	return state
+
+func _make_side(hero_id: String, deck: Array, extra: Array) -> Dictionary:
+	var hero := data.hero(hero_id)
+	return {
+		"hero_id": hero_id,
+		"hero": hero,
+		"hp": int(hero.get("hp", HERO_HP)),
+		"max_hp": int(hero.get("hp", HERO_HP)),
+		"armor": 0,
+		"mana": 0,
+		"max_mana": 0,
+		"deck": deck.duplicate(),
+		"hand": [],
+		"board": [],
+		"traps": [],
+		"field": null,
+		"weapon": null,
+		"grave": [],
+		"extra": extra.duplicate(),
+		"fatigue": 0,
+		"spells_cast_turn": 0,
+		"spells_cast_total": 0,
+		"cards_played_turn": 0,
+		"hero_attacked": false,
+	}
+
+func _shuffle(arr: Array) -> void:
+	for i in range(arr.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp: Variant = arr[i]
+		arr[i] = arr[j]
+		arr[j] = tmp
+
+func _log(text: String) -> void:
+	state["log"].append(text)
+	if state["log"].size() > 160:
+		state["log"].pop_front()
+
+func _side(side: String) -> Dictionary:
+	return state[side]
+
+func _other(side: String) -> String:
+	return "enemy" if side == "player" else "player"
+
+func _card(card_id: String) -> Dictionary:
+	return data.card(card_id)
+
+func _name(card_id: String) -> String:
+	return String(_card(card_id).get("name", card_id))
+
+func _begin_turn(side: String) -> void:
+	if state.get("game_over", false):
+		return
+	state["turn"] = side
+	state["turn_count"] = int(state["turn_count"]) + 1
+	var p := _side(side)
+	p["max_mana"] = mini(MANA_MAX, int(p["max_mana"]) + 1)
+	p["mana"] = int(p["max_mana"])
+	p["spells_cast_turn"] = 0
+	p["cards_played_turn"] = 0
+	p["hero_attacked"] = false
+	for unit in p["board"]:
+		unit["exhausted"] = false
+		unit["trap_token_used"] = false
+		unit["used_ability_turn"] = false
+	_draw(side, 1)
+	_log("%s的回合 · 修为 %d/%d" % [
+		"你" if side == "player" else "对手",
+		int(p["mana"]), int(p["max_mana"]),
+	])
+
+func _draw(side: String, amount: int) -> Array:
+	var p := _side(side)
+	var drawn: Array = []
+	for _i in range(amount):
+		if p["deck"].is_empty():
+			p["fatigue"] = int(p["fatigue"]) + 1
+			_damage_hero(side, int(p["fatigue"]))
+			_log("%s受到 %d 点疲劳伤害。" % ["你" if side == "player" else "对手", int(p["fatigue"])])
+			continue
+		var card_id := String(p["deck"].pop_back())
+		if p["hand"].size() >= HAND_MAX:
+			p["grave"].append(card_id)
+			_log("%s手牌已满，「%s」被销毁。" % [
+				"你的" if side == "player" else "对手的", _name(card_id),
+			])
+		else:
+			p["hand"].append(card_id)
+			drawn.append(card_id)
+	return drawn
+
+func cost_of(side: String, card_id: String) -> int:
+	var card_data := _card(card_id)
+	var cost := int(card_data.get("cost", 0))
+	var p := _side(side)
+	if p["field"] != null and String(p["field"].get("card_id", "")) == "qinglan_night":
+		if String(card_data.get("faction", "")) == "玄门" and String(card_data.get("type", "")) in ["spell", "trap"]:
+			cost -= 1
+	return maxi(0, cost)
+
+func play_card(side: String, hand_index: int, target_uid: int = -1) -> bool:
+	if state.get("game_over", false) or state["turn"] != side:
+		return false
+	var p := _side(side)
+	if hand_index < 0 or hand_index >= p["hand"].size():
+		return false
+	var card_id := String(p["hand"][hand_index])
+	var card_data := _card(card_id)
+	if card_data.is_empty():
+		return false
+	var cost := cost_of(side, card_id)
+	if int(p["mana"]) < cost:
+		return false
+	var type := String(card_data.get("type", ""))
+	if type == "monster" and p["board"].size() >= BOARD_MAX:
+		return false
+	if type == "trap" and p["traps"].size() >= TRAP_MAX:
+		return false
+	p["mana"] = int(p["mana"]) - cost
+	p["hand"].remove_at(hand_index)
+	p["cards_played_turn"] = int(p["cards_played_turn"]) + 1
+	match type:
+		"monster":
+			_summon(side, card_id, true)
+		"spell":
+			_log("%s发动术法「%s」。" % ["你" if side == "player" else "对手", _name(card_id)])
+			_resolve_spell(side, card_id, target_uid)
+			_after_spell(side)
+		"trap":
+			_set_trap(side, card_id)
+		"artifact":
+			_equip(side, card_id)
+		"field":
+			_set_field(side, card_id)
+	return true
+
+func _summon(side: String, card_id: String, battlecry: bool = true) -> Dictionary:
+	var p := _side(side)
+	if p["board"].size() >= BOARD_MAX:
+		_log("%s灵兽区已满，「%s」无法登场。" % ["你的" if side == "player" else "对手的", _name(card_id)])
+		return {}
+	var card_data := _card(card_id)
+	var unit := {
+		"uid": next_uid,
+		"card_id": card_id,
+		"name": _name(card_id),
+		"atk": int(card_data.get("atk", 0)),
+		"hp": int(card_data.get("hp", 1)),
+		"max_hp": int(card_data.get("hp", 1)),
+		"exhausted": false,
+		"keywords": Array(card_data.get("keywords", [])),
+		"shield": Array(card_data.get("keywords", [])).has("shield"),
+		"dead": false,
+		"trap_token_used": false,
+		"used_ability_turn": false,
+	}
+	next_uid += 1
+	p["board"].append(unit)
+	_log("%s召唤了「%s」。" % ["你" if side == "player" else "对手", String(unit["name"])])
+	_trigger_summon_traps(side, unit)
+	if not bool(unit.get("dead", false)) and battlecry:
+		_battlecry(side, unit)
+	return unit
+
+func _battlecry(side: String, unit: Dictionary) -> void:
+	var card_id := String(unit.get("card_id", ""))
+	var p := _side(side)
+	match card_id:
+		"guanxing":
+			var count := 3 if int(p["spells_cast_turn"]) > 0 else 2
+			_discover(side, count, ["spell", "field"], "观星童子")
+		"v4_0_15": # 守星护卷
+			var has_spell := false
+			for id in p["hand"]:
+				if String(_card(String(id)).get("type", "")) == "spell":
+					has_spell = true
+					break
+			_armor(side, 2 if has_spell else 1)
+		"v4_0_08": # 逆势守卷
+			if _side(_other(side))["board"].size() >= 2:
+				_draw(side, 1)
+			else:
+				_armor(side, 1)
+		"v4_0_16": # 共鸣寻卷
+			_search_to_hand(side, "spell")
+			if int(p["spells_cast_turn"]) > 0:
+				_draw(side, 1)
+		"v4_0_13": # 三卷观星
+			_discover(side, 3, ["spell"], "三卷观星")
+		"v4_0_03": # 共鸣星君
+			if int(p["spells_cast_turn"]) > 0:
+				_buff_unit(unit, 2, 2)
+				unit["shield"] = true
+			else:
+				_draw(side, 1)
+		"v4_0_07": # 万卷星官
+			var bonus := mini(3, int(p["spells_cast_total"]) / 2)
+			if bonus > 0:
+				_buff_unit(unit, bonus, bonus)
+			elif int(p["spells_cast_total"]) == 0:
+				_armor(side, 1)
+		"v4_0_10": # 双卷星临
+			var chosen := _discover(side, 2, [], "双卷星临")
+			if chosen != "" and String(_card(chosen).get("type", "")) == "spell":
+				_armor(side, 1)
+		"res_neutral": # 器灵·万象
+			_discover(side, 1, [], "器灵·万象")
+			if p["hand"].size() >= 5:
+				_armor(side, 2)
+		"res_astral": # 星轨灵枢
+			_discover(side, 1, [], "星轨灵枢")
+			_draw(side, 1)
+			if int(p["spells_cast_turn"]) > 0:
+				_armor(side, 1)
+				_damage_hero(_other(side), 1)
+		"tian_shi":
+			_search_to_hand(side, "spell")
+
+func _resolve_spell(side: String, card_id: String, target_uid: int = -1) -> void:
+	var p := _side(side)
+	var prior := int(p["spells_cast_turn"])
+	match card_id:
+		"qinglan_astral": # 观星命轨
+			var drawn := _draw(side, 1)
+			for id in drawn:
+				if String(_card(String(id)).get("type", "")) == "spell":
+					_armor(side, 1)
+			if prior > 0:
+				_draw(side, 1)
+		"v4_0_19": # 乘术观星
+			if prior > 0:
+				_draw(side, 2)
+			else:
+				_discover(side, 1, [], "乘术观星")
+		"v4_0_24": # 星火问卜
+			var chosen := _discover(side, 1, [], "星火问卜")
+			if chosen != "" and String(_card(chosen).get("type", "")) == "spell":
+				_damage_hero(_other(side), 2)
+			else:
+				_draw(side, 1)
+		"yinling": # 引灵符
+			_discover_trap_and_set(side)
+		"v4_0_26": # 星陨落阵
+			var foe := _side(_other(side))
+			var count: int = foe["board"].size()
+			for unit in foe["board"].duplicate():
+				_damage_unit(unit, 1)
+			if count >= 3:
+				_draw(side, 1)
+		"lie_kong": # 裂空符
+			var target := _pick_enemy_minion(side, target_uid, 4)
+			if not target.is_empty():
+				var atk := int(target["atk"])
+				_destroy(target)
+				if atk <= 2:
+					_draw(side, 1)
+			else:
+				_log("裂空符没有合法目标。")
+		"wan_xiang": # 万象秘境
+			_fusion(side)
+		"v4_0_22": # 周天共鸣
+			var amount := 2 if prior > 0 else 1
+			for unit in p["board"]:
+				if String(_card(String(unit["card_id"])).get("faction", "")) == "玄门":
+					_buff_unit(unit, amount, amount)
+			_log("周天共鸣：玄门灵兽 +%d/+%d。" % [amount, amount])
+		_:
+			_log("「%s」的效果尚未移植。" % _name(card_id))
+
+func _after_spell(side: String) -> void:
+	var p := _side(side)
+	p["spells_cast_turn"] = int(p["spells_cast_turn"]) + 1
+	p["spells_cast_total"] = int(p["spells_cast_total"]) + 1
+	for unit in p["board"].duplicate():
+		if bool(unit.get("dead", false)):
+			continue
+		match String(unit.get("card_id", "")):
+			"ling_hu":
+				unit["atk"] = int(unit["atk"]) + 1
+				if int(p["spells_cast_turn"]) == 2:
+					_buff_unit(unit, 1, 1)
+					_draw(side, 1)
+			"tian_shi":
+				_buff_unit(unit, 1, 1)
+				var total := int(p["spells_cast_total"])
+				if total % 3 == 0 and total / 3 <= 2:
+					_damage_hero(_other(side), 2)
+					_log("玄门天师：每 3 张术法，对敌方命火造成 2。")
+			"guanxing", "v4_0_01":
+				unit["atk"] = int(unit["atk"]) + 1
+	var weapon: Variant = p["weapon"]
+	if weapon != null and String(weapon.get("card_id", "")) == "qinglan_lamp":
+		weapon["durability"] = mini(3, int(weapon.get("durability", 0)) + 1)
+	# 玄袍法师：对手回合发动术法时，可从手牌特殊召唤。
+	var foe := _side(_other(side))
+	for i in range(foe["hand"].size() - 1, -1, -1):
+		if String(foe["hand"][i]) == "xuan_pao" and foe["board"].size() < BOARD_MAX:
+			foe["hand"].remove_at(i)
+			_log("玄袍法师循术法降临。")
+			_summon(_other(side), "xuan_pao", false)
+			break
+
+func can_special_summon(side: String, hand_index: int) -> bool:
+	if state.get("game_over", false) or state["turn"] != side:
+		return false
+	var p := _side(side)
+	if hand_index < 0 or hand_index >= p["hand"].size() or p["board"].size() >= BOARD_MAX:
+		return false
+	var card_id := String(p["hand"][hand_index])
+	if card_id == "ling_hu":
+		return int(p["spells_cast_turn"]) > 0
+	if card_id == "v4_0_10":
+		return int(p["spells_cast_turn"]) >= 2
+	return false
+
+func special_summon(side: String, hand_index: int) -> bool:
+	if not can_special_summon(side, hand_index):
+		return false
+	var p := _side(side)
+	var card_id := String(p["hand"][hand_index])
+	p["hand"].remove_at(hand_index)
+	_log("%s特殊召唤「%s」。" % ["你" if side == "player" else "对手", _name(card_id)])
+	_summon(side, card_id, true)
+	return true
+
+func use_activated(side: String, uid: int) -> bool:
+	if state.get("game_over", false) or state["turn"] != side:
+		return false
+	var p := _side(side)
+	var unit := _find_unit(p["board"], uid)
+	if unit.is_empty() or bool(unit.get("used_ability_turn", false)):
+		return false
+	var card_id := String(unit.get("card_id", ""))
+	match card_id:
+		"ling_hu":
+			if int(p["spells_cast_turn"]) <= 0:
+				_log("灵狐少女需要本回合先发动过术法。")
+				return false
+			_buff_unit(unit, 1, 1)
+			_log("灵狐少女吞月：+1/+1。")
+		"zhen_shi":
+			if int(p["mana"]) < 2:
+				_log("玄门阵师需要 2 修为。")
+				return false
+			p["mana"] = int(p["mana"]) - 2
+			_summon_token(side)
+			_log("玄门阵师布阵：召唤 1/1 符灵。")
+		_:
+			return false
+	unit["used_ability_turn"] = true
+	return true
+
+func _discover(side: String, count: int, allowed_types: Array, source: String = "") -> String:
+	var p := _side(side)
+	var top: Array = []
+	for _i in range(mini(count, p["deck"].size())):
+		top.append(String(p["deck"].pop_back()))
+	var entries: Array = []
+	for id in top:
+		var card_data := _card(String(id))
+		if allowed_types.is_empty() or allowed_types.has(String(card_data.get("type", ""))):
+			entries.append(id)
+	if entries.is_empty():
+		for id in top:
+			p["deck"].push_front(id)
+		_log("%s没有发现符合条件的牌。" % (source if source != "" else "观星"))
+		return ""
+	entries.sort_custom(func(a, b): return int(_card(String(a)).get("cost", 0)) > int(_card(String(b)).get("cost", 0)))
+	var chosen := String(entries[0])
+	var rest: Array = []
+	for id in top:
+		if String(id) != chosen:
+			rest.append(id)
+	for id in rest:
+		p["deck"].push_front(id)
+	if p["hand"].size() >= HAND_MAX:
+		p["grave"].append(chosen)
+		_log("手牌已满，发现的「%s」进入冥府。" % _name(chosen))
+	else:
+		p["hand"].append(chosen)
+		_log("「%s」发现「%s」。" % [source if source != "" else "观星", _name(chosen)])
+	return chosen
+
+func _discover_trap_and_set(side: String) -> void:
+	var p := _side(side)
+	var top: Array = []
+	for _i in range(mini(3, p["deck"].size())):
+		top.append(String(p["deck"].pop_back()))
+	var entries: Array = []
+	for id in top:
+		if String(_card(String(id)).get("type", "")) == "trap":
+			entries.append(id)
+	if entries.is_empty():
+		for id in top:
+			p["deck"].push_front(id)
+		_log("引灵符没有找到符阵。")
+		return
+	var chosen := String(entries[0])
+	for id in top:
+		if String(id) != chosen:
+			p["deck"].push_front(id)
+	if p["traps"].size() < TRAP_MAX:
+		_set_trap(side, chosen)
+	else:
+		p["hand"].append(chosen)
+	_log("引灵符取回「%s」。" % _name(chosen))
+
+func _search_to_hand(side: String, type: String) -> String:
+	var p := _side(side)
+	for i in range(p["deck"].size() - 1, -1, -1):
+		var id := String(p["deck"][i])
+		if String(_card(id).get("type", "")) == type:
+			p["deck"].remove_at(i)
+			if p["hand"].size() < HAND_MAX:
+				p["hand"].append(id)
+				_log("%s检索「%s」。" % ["你" if side == "player" else "对手", _name(id)])
+			else:
+				p["grave"].append(id)
+				_log("手牌已满，检索的「%s」进入冥府。" % _name(id))
+			return id
+	_log("没有找到%s。" % ("术法" if type == "spell" else "卡牌"))
+	return ""
+
+func _search_specific(side: String, card_id: String) -> bool:
+	var p := _side(side)
+	var idx: int = p["deck"].find(card_id)
+	if idx < 0:
+		return false
+	p["deck"].remove_at(idx)
+	if p["hand"].size() < HAND_MAX:
+		p["hand"].append(card_id)
+	else:
+		p["grave"].append(card_id)
+	_log("%s检索「%s」。" % ["你" if side == "player" else "对手", _name(card_id)])
+	return true
+
+func _fusion(side: String) -> void:
+	var p := _side(side)
+	if p["board"].size() >= BOARD_MAX:
+		_log("万象秘境：灵兽区已满，无法请灵。")
+		return
+	var pool := _material_pool(side)
+	var plans: Array = [
+		{"id": "tian_shi", "kind": "specific", "mats": ["xuan_pao", "ling_hu"], "label": "玄门天师"},
+		{"id": "res_astral", "kind": "resonance", "count": 3, "label": "星轨灵枢"},
+		{"id": "res_neutral", "kind": "possession", "count": 2, "label": "器灵·万象"},
+	]
+	for plan in plans:
+		if not p["extra"].has(String(plan["id"])):
+			continue
+		var chosen := _choose_materials(pool, plan)
+		if chosen.is_empty():
+			continue
+		for entry in chosen:
+			if entry["kind"] == "hand":
+				var hand_index: int = p["hand"].find(String(entry["id"]))
+				if hand_index >= 0:
+					p["hand"].remove_at(hand_index)
+				p["grave"].append(entry["id"])
+			else:
+				var unit: Dictionary = entry["unit"]
+				p["board"].erase(unit)
+				p["grave"].append(unit["card_id"])
+		p["extra"].erase(String(plan["id"]))
+		_log("万象秘境：素材送入冥府，请灵「%s」。" % String(plan["label"]))
+		_summon(side, String(plan["id"]), true)
+		return
+	# No plan: search a 玄门天师 material, then draw.
+	var missing := "xuan_pao"
+	for mid in ["xuan_pao", "ling_hu"]:
+		if not _has_material(pool, mid):
+			missing = mid
+			break
+	_log("万象秘境：当前无法请灵，检索「%s」并抽 1。" % _name(missing))
+	_search_specific(side, missing)
+	_draw(side, 1)
+
+func _material_pool(side: String) -> Array:
+	var p := _side(side)
+	var out: Array = []
+	for id in p["hand"]:
+		var card_data := _card(String(id))
+		out.append({
+			"kind": "hand",
+			"id": String(id),
+			"unit": {},
+			"tuner": Array(card_data.get("keywords", [])).has("tuner"),
+		})
+	for unit in p["board"]:
+		var card_data := _card(String(unit["card_id"]))
+		out.append({
+			"kind": "board",
+			"id": String(unit["card_id"]),
+			"unit": unit,
+			"tuner": Array(card_data.get("keywords", [])).has("tuner"),
+		})
+	return out
+
+func _has_material(pool: Array, card_id: String) -> bool:
+	for entry in pool:
+		if String(entry["id"]) == card_id:
+			return true
+	return false
+
+func _choose_materials(pool: Array, plan: Dictionary) -> Array:
+	var kind := String(plan["kind"])
+	if kind == "specific":
+		var chosen: Array = []
+		for mid in plan["mats"]:
+			var found := {}
+			for entry in pool:
+				if String(entry["id"]) == String(mid) and not chosen.has(entry):
+					found = entry
+					break
+			if found.is_empty():
+				return []
+			chosen.append(found)
+		return chosen
+	var tuner := {}
+	for entry in pool:
+		if bool(entry["tuner"]):
+			tuner = entry
+			break
+	if tuner.is_empty():
+		return []
+	var others: Array = []
+	for entry in pool:
+		if entry == tuner:
+			continue
+		if kind == "possession" and bool(entry["tuner"]):
+			continue
+		others.append(entry)
+	if others.size() < int(plan["count"]) - 1:
+		return []
+	var chosen: Array = [tuner]
+	for i in range(int(plan["count"]) - 1):
+		chosen.append(others[i])
+	return chosen
+
+func _set_trap(side: String, card_id: String) -> void:
+	var p := _side(side)
+	if p["traps"].size() >= TRAP_MAX:
+		return
+	p["traps"].append({"card_id": card_id, "set_turn": int(state["turn_count"])})
+	_log("%s盖放符阵「%s」。" % ["你" if side == "player" else "对手", _name(card_id)])
+	for unit in p["board"]:
+		if String(unit.get("card_id", "")) == "zhen_shi" and not bool(unit.get("trap_token_used", false)):
+			unit["trap_token_used"] = true
+			_summon_token(side)
+			break
+
+func _equip(side: String, card_id: String) -> void:
+	var p := _side(side)
+	if p["weapon"] != null:
+		p["grave"].append(p["weapon"].get("card_id", ""))
+	var card_data := _card(card_id)
+	p["weapon"] = {"card_id": card_id, "atk": int(card_data.get("atk", 0)), "durability": int(card_data.get("durability", 3))}
+	_log("%s装备法宝「%s」。" % ["你" if side == "player" else "对手", _name(card_id)])
+
+func _set_field(side: String, card_id: String) -> void:
+	var p := _side(side)
+	if p["field"] != null:
+		p["grave"].append(p["field"].get("card_id", ""))
+	p["field"] = {"card_id": card_id}
+	_log("%s展开异象「%s」。" % ["你" if side == "player" else "对手", _name(card_id)])
+
+func _trigger_summon_traps(owner: String, unit: Dictionary) -> void:
+	var trap_owner := _other(owner)
+	var traps: Array = _side(trap_owner)["traps"].duplicate()
+	for trap in traps:
+		if bool(unit.get("dead", false)):
+			return
+		if String(trap.get("card_id", "")) == "qinglan_seal":
+			_remove_trap(trap_owner, trap)
+			var atk := int(unit.get("atk", 0))
+			_log("守夜禁制：破坏「%s」。" % String(unit.get("name", "")))
+			_destroy(unit)
+			if atk <= 2:
+				_draw(trap_owner, 1)
+			return
+
+func _trigger_attack_traps(attacker_side: String, attacker: Dictionary, target: Variant) -> bool:
+	var defender := _other(attacker_side)
+	var traps: Array = _side(defender)["traps"].duplicate()
+	for trap in traps:
+		var trap_id := String(trap.get("card_id", ""))
+		if trap_id == "xuan_guang":
+			_remove_trap(defender, trap)
+			var power := int(attacker.get("atk", 0))
+			_log("玄光宝镜：反射「%s」的攻击。" % String(attacker.get("name", "")))
+			_destroy(attacker)
+			_damage_hero(attacker_side, power)
+			return true
+		if trap_id == "hujuan_fuzhen" and target is int:
+			var unit := _find_unit(_side(defender)["board"], int(target))
+			if not unit.is_empty() and int(_card(String(unit["card_id"])).get("cost", 0)) <= 2:
+				_remove_trap(defender, trap)
+				unit["shield"] = true
+				_log("护卷符阵：无效攻击，「%s」获得灵盾。" % String(unit.get("name", "")))
+				return true
+	return false
+
+func _remove_trap(side: String, trap: Dictionary) -> void:
+	var p := _side(side)
+	p["traps"].erase(trap)
+	p["grave"].append(trap.get("card_id", ""))
+
+func attack(side: String, attacker_uid: int, target: Variant) -> bool:
+	if state.get("game_over", false) or state["turn"] != side:
+		return false
+	var p := _side(side)
+	var foe := _side(_other(side))
+	var attacker := _find_unit(p["board"], attacker_uid)
+	if attacker.is_empty() or bool(attacker.get("exhausted", false)):
+		return false
+	var guards := _guards(foe["board"])
+	if not guards.is_empty():
+		if target is String and target == "hero":
+			return false
+		if target is int and not guards.has(int(target)):
+			return false
+	if _trigger_attack_traps(side, attacker, target):
+		attacker["exhausted"] = true
+		return true
+	if target is String and target == "hero":
+		attacker["exhausted"] = true
+		_log("「%s」攻击了%s命火。" % [
+			String(attacker.get("name", "")),
+			"你的" if _other(side) == "player" else "对手的",
+		])
+		_damage_hero(_other(side), int(attacker.get("atk", 0)))
+		return true
+	if target is int:
+		var defender := _find_unit(foe["board"], int(target))
+		if defender.is_empty():
+			return false
+		attacker["exhausted"] = true
+		var atk := int(attacker.get("atk", 0))
+		var def_atk := int(defender.get("atk", 0))
+		_log("「%s」攻击了「%s」。" % [String(attacker.get("name", "")), String(defender.get("name", ""))])
+		_damage_unit(defender, atk)
+		_damage_unit(attacker, def_atk)
+		return true
+	return false
+
+func hero_attack(side: String, target: Variant = "hero") -> bool:
+	if state.get("game_over", false) or state["turn"] != side:
+		return false
+	var p := _side(side)
+	var weapon: Variant = p["weapon"]
+	if weapon == null or int(weapon.get("durability", 0)) <= 0 or int(weapon.get("atk", 0)) <= 0:
+		return false
+	if bool(p["hero_attacked"]):
+		return false
+	var foe := _side(_other(side))
+	var guards := _guards(foe["board"])
+	if not guards.is_empty():
+		if target is String and target == "hero":
+			return false
+		if target is int and not guards.has(int(target)):
+			return false
+	if target is String and target == "hero":
+		_damage_hero(_other(side), int(weapon["atk"]))
+		_log("你发动法宝「%s」攻击了敌方命火。" % _name(String(weapon["card_id"])))
+	elif target is int:
+		var unit := _find_unit(foe["board"], int(target))
+		if unit.is_empty():
+			return false
+		_damage_unit(unit, int(weapon["atk"]))
+		_log("你发动法宝「%s」攻击了「%s」。" % [_name(String(weapon["card_id"])), String(unit.get("name", ""))])
+	else:
+		return false
+	weapon["durability"] = int(weapon["durability"]) - 1
+	if String(weapon["card_id"]) == "qinglan_lamp" and int(p["spells_cast_turn"]) > 0:
+		_draw(side, 1)
+	if int(weapon["durability"]) <= 0:
+		p["grave"].append(weapon["card_id"])
+		p["weapon"] = null
+		_log("法宝耐久耗尽，进入冥府。")
+	p["hero_attacked"] = true
+	return true
+
+func _pick_enemy_minion(side: String, target_uid: int, max_atk: int = -1) -> Dictionary:
+	var board: Array = _side(_other(side))["board"]
+	if target_uid >= 0:
+		var direct := _find_unit(board, target_uid)
+		if not direct.is_empty() and (max_atk < 0 or int(direct.get("atk", 0)) <= max_atk):
+			return direct
+	var candidates: Array = []
+	for unit in board:
+		if max_atk < 0 or int(unit.get("atk", 0)) <= max_atk:
+			candidates.append(unit)
+	candidates.sort_custom(func(a, b): return int(a.get("atk", 0)) > int(b.get("atk", 0)))
+	return candidates[0] if not candidates.is_empty() else {}
+
+func _find_unit(board: Array, uid: int) -> Dictionary:
+	for unit in board:
+		if int(unit.get("uid", -1)) == uid:
+			return unit
+	return {}
+
+func _find_unit_by_card(board: Array, card_id: String) -> Dictionary:
+	for unit in board:
+		if String(unit.get("card_id", "")) == card_id:
+			return unit
+	return {}
+
+func _guards(board: Array) -> Array:
+	var out: Array = []
+	for unit in board:
+		if Array(unit.get("keywords", [])).has("guard"):
+			out.append(int(unit["uid"]))
+	return out
+
+func _buff_unit(unit: Dictionary, atk: int, hp: int) -> void:
+	unit["atk"] = int(unit.get("atk", 0)) + atk
+	unit["hp"] = int(unit.get("hp", 0)) + hp
+	unit["max_hp"] = int(unit.get("max_hp", 0)) + hp
+
+func _damage_unit(unit: Dictionary, amount: int) -> void:
+	if unit.is_empty() or bool(unit.get("dead", false)) or amount <= 0:
+		return
+	if bool(unit.get("shield", false)):
+		unit["shield"] = false
+		_log("「%s」的灵盾抵消了伤害。" % String(unit.get("name", "")))
+		return
+	unit["hp"] = int(unit.get("hp", 0)) - amount
+	if int(unit["hp"]) <= 0:
+		_destroy(unit)
+
+func _destroy(unit: Dictionary, ignore_shield: bool = false) -> bool:
+	if unit.is_empty() or bool(unit.get("dead", false)):
+		return false
+	if bool(unit.get("shield", false)) and not ignore_shield:
+		unit["shield"] = false
+		unit["hp"] = 1
+		_log("「%s」的灵盾挡下了破坏。" % String(unit.get("name", "")))
+		return false
+	unit["dead"] = true
+	var side := ""
+	for key in ["player", "enemy"]:
+		var board: Array = state[key]["board"]
+		if board.has(unit):
+			side = key
+			board.erase(unit)
+			break
+	if side != "":
+		_side(side)["grave"].append(unit.get("card_id", ""))
+	_log("「%s」退场。" % String(unit.get("name", "")))
+	return true
+
+func _damage_hero(side: String, amount: int) -> void:
+	if amount <= 0 or state.get("game_over", false):
+		return
+	var p := _side(side)
+	var remaining := amount
+	if int(p["armor"]) > 0:
+		var absorbed := mini(int(p["armor"]), remaining)
+		p["armor"] = int(p["armor"]) - absorbed
+		remaining -= absorbed
+		if absorbed > 0:
+			_log("%s护甲吸收了 %d 点伤害。" % ["你的" if side == "player" else "对手的", absorbed])
+	if remaining <= 0:
+		return
+	p["hp"] = maxi(0, int(p["hp"]) - remaining)
+	if int(p["hp"]) <= 0:
+		state["game_over"] = true
+		state["winner"] = _other(side)
+		_log("%s的命火归零。" % ["你" if side == "player" else "对手"])
+
+func _armor(side: String, amount: int) -> void:
+	_side(side)["armor"] = int(_side(side)["armor"]) + amount
+	_log("%s获得 %d 点护甲。" % ["你" if side == "player" else "对手", amount])
+
+func _summon_token(side: String) -> void:
+	if _side(side)["board"].size() >= BOARD_MAX:
+		return
+	_summon(side, "ling_mai_token", false)
+
+func end_turn(side: String) -> bool:
+	if state.get("game_over", false) or state["turn"] != side:
+		return false
+	_begin_turn(_other(side))
+	return true
+
+func ai_take_turn() -> void:
+	if state.get("game_over", false) or state["turn"] != "enemy":
+		return
+	var p := _side("enemy")
+	var safety := 0
+	while safety < 20 and not state.get("game_over", false):
+		safety += 1
+		var acted := false
+		for i in range(p["hand"].size() - 1, -1, -1):
+			var id := String(p["hand"][i])
+			var card_data := _card(id)
+			var type := String(card_data.get("type", ""))
+			if int(card_data.get("cost", 0)) > int(p["mana"]):
+				continue
+			if type == "monster" and p["board"].size() >= BOARD_MAX:
+				continue
+			if type == "trap" and p["traps"].size() >= TRAP_MAX:
+				continue
+			if play_card("enemy", i):
+				acted = true
+				break
+		if not acted:
+			break
+	if state.get("game_over", false):
+		return
+	hero_attack("enemy", _guards(_side("player")["board"])[0] if not _guards(_side("player")["board"]).is_empty() else "hero")
+	for unit in p["board"].duplicate():
+		if state.get("game_over", false):
+			break
+		if bool(unit.get("exhausted", false)):
+			continue
+		var guards := _guards(_side("player")["board"])
+		if not guards.is_empty():
+			attack("enemy", int(unit["uid"]), int(guards[0]))
+		else:
+			attack("enemy", int(unit["uid"]), "hero")
+	end_turn("enemy")
+
+func snapshot() -> Dictionary:
+	return state

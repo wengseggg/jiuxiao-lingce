@@ -1,0 +1,299 @@
+class_name BattleScreen
+extends Control
+
+## Thin UI over BattleEngine V0. It intentionally shows only what the engine
+## supports today: draw, mana, summon, attack, guard, fatigue, simple AI.
+
+const BattleEngineScript := preload("res://scripts/core/battle_engine.gd")
+const DeckRulesScript := preload("res://scripts/core/deck_rules.gd")
+
+var game_data: GameData
+var rules: DeckRules
+var engine: BattleEngine
+var selected_unit: int = -1
+
+var player_status: Label
+var enemy_status: Label
+var enemy_board: HBoxContainer
+var player_board: HBoxContainer
+var hand_box: HBoxContainer
+var ability_row: HBoxContainer
+var log_view: RichTextLabel
+var turn_label: Label
+var end_button: Button
+var message_label: Label
+
+func _ready() -> void:
+	if game_data == null:
+		game_data = GameData.load_default()
+	rules = DeckRulesScript.new(game_data)
+	_build_ui()
+	new_game()
+
+func _build_ui() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var bg := ColorRect.new()
+	bg.color = Color("#0b1018")
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 16)
+	add_child(margin)
+
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 8)
+	margin.add_child(root)
+
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 12)
+	root.add_child(top)
+	var title := Label.new()
+	title.text = "九霄灵策  ·  战斗测试 V0"
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", Color("#f3dfb0"))
+	top.add_child(title)
+	var note := Label.new()
+	note.text = "术法/符阵/遗响/连锁尚未移植；当前只验证召唤、攻击、守御、疲劳与 AI。"
+	note.add_theme_font_size_override("font_size", 12)
+	note.add_theme_color_override("font_color", Color("#9fb1ad"))
+	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(note)
+	var new_button := Button.new()
+	new_button.text = "新开一局"
+	new_button.custom_minimum_size = Vector2(110, 44)
+	new_button.pressed.connect(new_game)
+	top.add_child(new_button)
+
+	var status_row := HBoxContainer.new()
+	status_row.add_theme_constant_override("separation", 24)
+	root.add_child(status_row)
+	enemy_status = Label.new()
+	enemy_status.add_theme_font_size_override("font_size", 18)
+	enemy_status.add_theme_color_override("font_color", Color("#ff9f9f"))
+	status_row.add_child(enemy_status)
+	turn_label = Label.new()
+	turn_label.add_theme_font_size_override("font_size", 18)
+	turn_label.add_theme_color_override("font_color", Color("#ffe2a1"))
+	turn_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_row.add_child(turn_label)
+	player_status = Label.new()
+	player_status.add_theme_font_size_override("font_size", 18)
+	player_status.add_theme_color_override("font_color", Color("#8fe2a8"))
+	status_row.add_child(player_status)
+
+	var enemy_label := Label.new()
+	enemy_label.text = "对手场面"
+	enemy_label.add_theme_color_override("font_color", Color("#ff9f9f"))
+	root.add_child(enemy_label)
+	enemy_board = HBoxContainer.new()
+	enemy_board.custom_minimum_size = Vector2(0, 92)
+	enemy_board.add_theme_constant_override("separation", 8)
+	root.add_child(enemy_board)
+
+	var player_label := Label.new()
+	player_label.text = "你的场面  ·  点灵兽选中，再点敌方目标攻击"
+	player_label.add_theme_color_override("font_color", Color("#8fe2a8"))
+	root.add_child(player_label)
+	player_board = HBoxContainer.new()
+	player_board.custom_minimum_size = Vector2(0, 92)
+	player_board.add_theme_constant_override("separation", 8)
+	root.add_child(player_board)
+	ability_row = HBoxContainer.new()
+	ability_row.add_theme_constant_override("separation", 6)
+	root.add_child(ability_row)
+
+	var log_label := Label.new()
+	log_label.text = "对局记录"
+	log_label.add_theme_color_override("font_color", Color("#9fb1ad"))
+	root.add_child(log_label)
+	log_view = RichTextLabel.new()
+	log_view.custom_minimum_size = Vector2(0, 150)
+	log_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	log_view.scroll_following = true
+	log_view.add_theme_font_size_override("normal_font_size", 13)
+	root.add_child(log_view)
+
+	message_label = Label.new()
+	message_label.add_theme_color_override("font_color", Color("#ffd28a"))
+	message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	root.add_child(message_label)
+
+	var hand_label := Label.new()
+	hand_label.text = "手牌  ·  点击可出的灵兽"
+	hand_label.add_theme_color_override("font_color", Color("#c9d7d2"))
+	root.add_child(hand_label)
+	hand_box = HBoxContainer.new()
+	hand_box.add_theme_constant_override("separation", 6)
+	root.add_child(hand_box)
+
+	var action_row := HBoxContainer.new()
+	action_row.add_theme_constant_override("separation", 8)
+	root.add_child(action_row)
+	var hero_attack_button := Button.new()
+	hero_attack_button.text = "法宝攻击"
+	hero_attack_button.custom_minimum_size = Vector2(140, 48)
+	hero_attack_button.pressed.connect(_on_hero_attack)
+	action_row.add_child(hero_attack_button)
+	end_button = Button.new()
+	end_button.text = "结束回合"
+	end_button.custom_minimum_size = Vector2(160, 48)
+	end_button.pressed.connect(_on_end_turn)
+	action_row.add_child(end_button)
+
+func new_game() -> void:
+	selected_unit = -1
+	var preset_data := rules.preset_for("qinglan", "玄门")
+	if preset_data.is_empty():
+		message_label.text = "找不到观星玄门预组。"
+		return
+	engine = BattleEngineScript.new(game_data)
+	engine.start(
+		"qinglan", Array(preset_data["deck"]),
+		"chixiao", Array(preset_data["deck"]),
+		randi(), Array(preset_data.get("extra", [])), Array(preset_data.get("extra", []))
+	)
+	message_label.text = "已开局：观星玄门 vs 龙渊君·赤霄。"
+	_refresh()
+
+func _refresh() -> void:
+	if engine == null:
+		return
+	var s: Dictionary = engine.state
+	var p: Dictionary = s["player"]
+	var e: Dictionary = s["enemy"]
+	var weapon_text := "无"
+	if p["weapon"] != null:
+		weapon_text = "%s %d/%d" % [
+			game_data.card(String(p["weapon"]["card_id"])).get("name", ""),
+			int(p["weapon"]["atk"]), int(p["weapon"]["durability"]),
+		]
+	player_status.text = "你  %d 命火  ·  修为 %d/%d  ·  牌库 %d  ·  法宝 %s" % [
+		int(p["hp"]), int(p["mana"]), int(p["max_mana"]), p["deck"].size(), weapon_text,
+	]
+	enemy_status.text = "对手  %d 命火  ·  修为 %d/%d  ·  牌库 %d" % [
+		int(e["hp"]), int(e["mana"]), int(e["max_mana"]), e["deck"].size(),
+	]
+	turn_label.text = "你的回合" if s["turn"] == "player" else "对手回合"
+	turn_label.add_theme_color_override("font_color", Color("#8fe2a8") if s["turn"] == "player" else Color("#ff9f9f"))
+	end_button.disabled = s["turn"] != "player" or bool(s["game_over"])
+	_clear(enemy_board)
+	_clear(player_board)
+	_clear(hand_box)
+	_clear(ability_row)
+	for unit in e["board"]:
+		var button := Button.new()
+		button.text = "%s\n%d/%d" % [String(unit["name"]), int(unit["atk"]), int(unit["hp"])]
+		button.custom_minimum_size = Vector2(150, 80)
+		button.pressed.connect(_on_enemy_target.bind(int(unit["uid"])))
+		enemy_board.add_child(button)
+	var enemy_hero := Button.new()
+	enemy_hero.text = "敌方命火\n%d" % int(e["hp"])
+	enemy_hero.custom_minimum_size = Vector2(130, 80)
+	enemy_hero.pressed.connect(_on_enemy_target.bind(-1))
+	enemy_board.add_child(enemy_hero)
+	for unit in p["board"]:
+		var button := Button.new()
+		button.text = "%s\n%d/%d%s" % [
+			String(unit["name"]), int(unit["atk"]), int(unit["hp"]),
+			"  ★" if selected_unit == int(unit["uid"]) else "",
+		]
+		button.custom_minimum_size = Vector2(150, 80)
+		if bool(unit.get("exhausted", false)):
+			button.modulate = Color(0.55, 0.55, 0.55)
+		button.pressed.connect(_on_own_unit.bind(int(unit["uid"])))
+		player_board.add_child(button)
+		if String(unit.get("card_id", "")) in ["ling_hu", "zhen_shi"] and not bool(unit.get("used_ability_turn", false)):
+			var ability := Button.new()
+			ability.text = "主动技" if String(unit["card_id"]) == "zhen_shi" else "吞月"
+			ability.custom_minimum_size = Vector2(96, 38)
+			ability.pressed.connect(_on_activated.bind(int(unit["uid"])))
+			ability_row.add_child(ability)
+	for i in range(p["hand"].size()):
+		var card_id := String(p["hand"][i])
+		var card_data := game_data.card(card_id)
+		var wrap := VBoxContainer.new()
+		wrap.add_theme_constant_override("separation", 2)
+		var button := Button.new()
+		button.text = "%d费  %s" % [int(card_data.get("cost", 0)), String(card_data.get("name", card_id))]
+		button.custom_minimum_size = Vector2(140, 64)
+		button.disabled = s["turn"] != "player" or engine.cost_of("player", card_id) > int(p["mana"]) or bool(s["game_over"])
+		button.pressed.connect(_on_hand_card.bind(i))
+		wrap.add_child(button)
+		if engine.can_special_summon("player", i):
+			var special := Button.new()
+			special.text = "特殊召唤"
+			special.custom_minimum_size = Vector2(140, 30)
+			special.pressed.connect(_on_special_summon.bind(i))
+			wrap.add_child(special)
+		hand_box.add_child(wrap)
+	var lines: Array = []
+	for entry in s["log"].slice(maxi(0, s["log"].size() - 10)):
+		lines.append(String(entry))
+	log_view.text = "\n".join(lines)
+	if bool(s["game_over"]):
+		message_label.text = "对局结束：%s" % ("你赢了" if s["winner"] == "player" else "你输了")
+
+func _clear(node: Node) -> void:
+	for child in node.get_children():
+		child.queue_free()
+
+func _on_hand_card(index: int) -> void:
+	if engine == null:
+		return
+	engine.play_card("player", index)
+	_refresh()
+
+func _on_own_unit(uid: int) -> void:
+	selected_unit = -1 if selected_unit == uid else uid
+	message_label.text = "已选中灵兽，点敌方灵兽或命火攻击。" if selected_unit >= 0 else "已取消选中。"
+	_refresh()
+
+func _on_enemy_target(uid: int) -> void:
+	if engine == null or selected_unit < 0:
+		message_label.text = "先点一只己方灵兽。"
+		return
+	var target: Variant = "hero" if uid < 0 else uid
+	var ok := engine.attack("player", selected_unit, target)
+	message_label.text = "" if ok else "这个目标当前不能攻击。"
+	selected_unit = -1
+	_refresh()
+
+func _on_special_summon(index: int) -> void:
+	if engine == null:
+		return
+	engine.special_summon("player", index)
+	_refresh()
+
+func _on_activated(uid: int) -> void:
+	if engine == null:
+		return
+	engine.use_activated("player", uid)
+	_refresh()
+
+func _on_hero_attack() -> void:
+	if engine == null:
+		return
+	var guards: Array = []
+	for unit in engine.state["enemy"]["board"]:
+		if Array(unit.get("keywords", [])).has("guard"):
+			guards.append(unit)
+	if not guards.is_empty():
+		engine.hero_attack("player", int(guards[0]["uid"]))
+	else:
+		engine.hero_attack("player", "hero")
+	_refresh()
+
+func _on_end_turn() -> void:
+	if engine == null or engine.state["turn"] != "player" or bool(engine.state["game_over"]):
+		return
+	engine.end_turn("player")
+	_refresh()
+	await get_tree().create_timer(0.7).timeout
+	if engine == null or bool(engine.state["game_over"]):
+		return
+	engine.ai_take_turn()
+	_refresh()

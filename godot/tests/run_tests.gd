@@ -1,0 +1,312 @@
+extends SceneTree
+
+## Headless test runner:
+## godot --headless --path godot --script res://tests/run_tests.gd
+
+const GameDataScript := preload("res://scripts/core/game_data.gd")
+const DeckRulesScript := preload("res://scripts/core/deck_rules.gd")
+const BattleEngineScript := preload("res://scripts/core/battle_engine.gd")
+const DeckEditorScript := preload("res://scripts/ui/deck_editor.gd")
+
+var failures: Array = []
+var checks := 0
+
+func _init() -> void:
+	var data: GameData = GameDataScript.load_default()
+	_test_data(data)
+	_test_presets(data)
+	_test_new_deck_rule(data)
+	_test_battle(data)
+	_test_card_effects(data)
+	_test_activated_effects(data)
+	if failures.is_empty():
+		print("GODOT TESTS PASS  (%d checks)" % checks)
+		quit(0)
+	else:
+		for failure in failures:
+			printerr("FAIL: " + String(failure))
+		printerr("%d/%d checks failed" % [failures.size(), checks])
+		quit(1)
+
+func _check(condition: bool, message: String) -> void:
+	checks += 1
+	if not condition:
+		failures.append(message)
+
+func _test_data(data: GameData) -> void:
+	_check(data.card_count() == 249, "expected 249 cards, got %d" % data.card_count())
+	_check(data.heroes.size() == 2, "expected 2 heroes")
+	_check(data.presets.size() == 10, "expected 10 legal presets, got %d" % data.presets.size())
+	_check(data.trials.size() == 25, "expected 25 trials")
+	_check(data.faction_list().size() == 5, "expected 5 non-neutral factions")
+
+func _test_presets(data: GameData) -> void:
+	var rules: DeckRules = DeckRulesScript.new(data)
+	for preset_data in data.presets:
+		var result := rules.validate(
+			Array(preset_data.get("deck", [])),
+			Array(preset_data.get("extra", [])),
+			String(preset_data.get("hero", "")),
+			String(preset_data.get("faction", "")),
+		)
+		_check(bool(result["ok"]), "preset %s should be legal: %s" % [
+			String(preset_data.get("code", "")), str(result["errors"]),
+		])
+		_check(Array(preset_data.get("deck", [])).size() == 30, "preset main deck should be 30")
+
+func _test_new_deck_rule(data: GameData) -> void:
+	var rules: DeckRules = DeckRulesScript.new(data)
+	var preset_data := rules.preset_for("qinglan", "雷部")
+	_check(not preset_data.is_empty(), "qinglan + 雷部 preset should exist")
+	var deck := Array(preset_data.get("deck", []))
+	var extra := Array(preset_data.get("extra", []))
+
+	var good := rules.validate(deck, extra, "qinglan", "雷部")
+	_check(bool(good["ok"]), "signature + 雷部 + neutral should be legal: %s" % str(good["errors"]))
+	_check(deck.has("ling_hu"), "qinglan 雷部 deck should keep the signature 灵狐少女")
+
+	var neutral_card := ""
+	for card_data in data.cards.values():
+		if String(card_data.get("faction", "")) == "中立" and not bool(card_data.get("extra", false)) and not bool(card_data.get("token", false)):
+			neutral_card = String(card_data.get("id", ""))
+			break
+	_check(neutral_card != "", "expected at least one neutral card")
+	if neutral_card != "":
+		_check(rules.legal_for_faction(data.card(neutral_card), "qinglan", "雷部"), "neutral card should be legal")
+
+	var wrong_faction := deck.duplicate()
+	var shi_index := wrong_faction.find("ling_hu")
+	wrong_faction[shi_index] = "shi_ling" # 山精, chosen faction is 雷部
+	var bad := rules.validate(wrong_faction, extra, "qinglan", "雷部")
+	_check(not bool(bad["ok"]), "wrong faction card should fail")
+	_check(_contains_text(bad["errors"], "山精"), "wrong faction error should mention 山精")
+
+	var other_signature := deck.duplicate()
+	other_signature[0] = "bai_chi" # chixiao signature, not qinglan
+	var bad_sig := rules.validate(other_signature, extra, "qinglan", "雷部")
+	_check(not bool(bad_sig["ok"]), "other hero's signature should fail")
+
+	var too_many := deck.duplicate()
+	too_many.append("ling_hu")
+	var bad_size := rules.validate(too_many, extra, "qinglan", "雷部")
+	_check(not bool(bad_size["ok"]), "31 cards should fail size validation")
+
+	_check(rules.max_copies(data.card("ling_hu"), "qinglan") == 1, "normal signature max copies should be 1")
+	_check(rules.max_copies(data.card("bai_chi"), "chixiao") == 2, "explicit maxCopies should be respected")
+	_check(rules.max_copies(data.card("shi_ling"), "qinglan") == 2, "normal card max copies should be 2")
+
+func _test_editor(data: GameData) -> void:
+	var editor: DeckEditor = DeckEditorScript.new()
+	editor.game_data = data
+	get_root().add_child(editor)
+	_check(editor.get_deck().size() == 30, "deck editor should load a 30-card preset")
+	_check(bool(editor.validate_current()["ok"]), "deck editor default preset should validate")
+	editor.queue_free()
+
+func _test_battle(data: GameData) -> void:
+	var preset_data := DeckRulesScript.new(data).preset_for("qinglan", "玄门")
+	var engine: BattleEngine = BattleEngineScript.new(data)
+	engine.start("qinglan", Array(preset_data["deck"]), "chixiao", Array(preset_data["deck"]), 42)
+	_check(int(engine.state["player"]["max_mana"]) == 1, "turn 1 max mana should be 1")
+	_check(int(engine.state["player"]["hand"].size()) == 4, "opening hand should be 4 after draw")
+	_check(engine.state["turn"] == "player", "player should start")
+	engine.end_turn("player")
+	_check(engine.state["turn"] == "enemy", "turn should pass to enemy")
+	engine.ai_take_turn()
+	_check(engine.state["turn"] == "player", "AI turn should return to player")
+	_check(int(engine.state["player"]["max_mana"]) == 2, "turn 2 max mana should be 2")
+
+func _fresh_engine(data: GameData) -> BattleEngine:
+	var preset_data := DeckRulesScript.new(data).preset_for("qinglan", "玄门")
+	var engine: BattleEngine = BattleEngineScript.new(data)
+	engine.start(
+		"qinglan", Array(preset_data["deck"]), "chixiao", Array(preset_data["deck"]), 99,
+		Array(preset_data.get("extra", [])), Array(preset_data.get("extra", []))
+	)
+	engine.state["player"]["mana"] = 10
+	engine.state["player"]["max_mana"] = 10
+	engine.state["player"]["hand"] = []
+	engine.state["player"]["board"] = []
+	engine.state["player"]["traps"] = []
+	engine.state["player"]["field"] = null
+	engine.state["player"]["weapon"] = null
+	engine.state["enemy"]["board"] = []
+	engine.state["enemy"]["traps"] = []
+	engine.state["enemy"]["hp"] = 30
+	engine.state["enemy"]["armor"] = 0
+	return engine
+
+func _unit(data: GameData, card_id: String, uid: int, side: String = "enemy") -> Dictionary:
+	var card_data := data.card(card_id)
+	var keywords := Array(card_data.get("keywords", []))
+	return {
+		"uid": uid,
+		"card_id": card_id,
+		"name": String(card_data.get("name", card_id)),
+		"atk": int(card_data.get("atk", 0)),
+		"hp": int(card_data.get("hp", 1)),
+		"max_hp": int(card_data.get("hp", 1)),
+		"exhausted": false,
+		"keywords": keywords,
+		"shield": keywords.has("shield"),
+		"dead": false,
+		"trap_token_used": false,
+	}
+
+func _test_card_effects(data: GameData) -> void:
+	# 守星护卷：手牌有术法时获得 2 护甲
+	var e := _fresh_engine(data)
+	e.state["player"]["hand"] = ["v4_0_15", "qinglan_astral"]
+	e.play_card("player", 0)
+	_check(int(e.state["player"]["armor"]) == 2, "守星护卷 should grant 2 armor with a spell in hand")
+
+	# 天书夜穹：玄门术法费用 -1
+	e = _fresh_engine(data)
+	e.state["player"]["field"] = {"card_id": "qinglan_night"}
+	_check(e.cost_of("player", "yinling") == 1, "天书夜穹 should reduce 引灵符 to 1")
+	e.state["player"]["field"] = null
+	_check(e.cost_of("player", "yinling") == 2, "引灵符 should cost 2 without the field")
+
+	# 守夜禁制：敌方召唤时破坏
+	e = _fresh_engine(data)
+	e.state["enemy"]["traps"] = [{"card_id": "qinglan_seal", "set_turn": 0}]
+	e.state["player"]["hand"] = ["v4_0_15"]
+	e.play_card("player", 0)
+	_check(e.state["player"]["board"].is_empty(), "守夜禁制 should destroy the summoned minion")
+
+	# 灵狐少女：每张术法 +1 攻；第二张额外 +1/+1
+	e = _fresh_engine(data)
+	var fox := _unit(data, "ling_hu", 700, "player")
+	e.state["player"]["board"] = [fox]
+	e._after_spell("player")
+	e._after_spell("player")
+	_check(int(fox["atk"]) == 6, "灵狐少女 should be 6 atk after two spells (actual %d)" % int(fox["atk"]))
+	_check(int(fox["hp"]) == 6, "灵狐少女 should be 6 hp after its second-spell trigger (actual %d)" % int(fox["hp"]))
+
+	# 裂空符：破坏攻击力 4 以下灵兽
+	e = _fresh_engine(data)
+	var prey := _unit(data, "v4_0_15", 701, "enemy")
+	e.state["enemy"]["board"] = [prey]
+	e.state["player"]["hand"] = ["lie_kong"]
+	e.play_card("player", 0)
+	_check(e.state["enemy"]["board"].is_empty(), "裂空符 should kill the 2/1 minion")
+
+	# 星陨落阵：敌方全体 1 伤
+	e = _fresh_engine(data)
+	e.state["enemy"]["board"] = [
+		_unit(data, "v4_0_15", 710, "enemy"),
+		_unit(data, "v4_0_15", 711, "enemy"),
+		_unit(data, "v4_0_15", 712, "enemy"),
+	]
+	e.state["player"]["hand"] = ["v4_0_26"]
+	e.play_card("player", 0)
+	var all_one := true
+	for unit in e.state["enemy"]["board"]:
+		all_one = all_one and int(unit["hp"]) == 1
+	_check(all_one, "星陨落阵 should deal 1 to all enemy minions")
+
+	# 万象秘境：玄袍 + 灵狐 -> 玄门天师
+	e = _fresh_engine(data)
+	e.state["player"]["extra"] = ["tian_shi"]
+	e.state["player"]["hand"] = ["wan_xiang", "xuan_pao", "ling_hu"]
+	e.play_card("player", 0)
+	var has_tian_shi := false
+	for unit in e.state["player"]["board"]:
+		if String(unit["card_id"]) == "tian_shi":
+			has_tian_shi = true
+	_check(has_tian_shi, "万象秘境 should summon 玄门天师 from the extra deck")
+	_check(e.state["player"]["extra"].is_empty(), "玄门天师 should leave the extra deck")
+
+	# 法宝攻击：有守御时不能打脸
+	e = _fresh_engine(data)
+	var guard := _unit(data, "v4_0_15", 720, "enemy")
+	e.state["enemy"]["board"] = [guard]
+	e.state["player"]["weapon"] = {"card_id": "qinglan_lamp", "atk": 2, "durability": 3}
+	_check(not e.hero_attack("player", "hero"), "weapon attack must not bypass guard")
+	_check(e.hero_attack("player", 720), "weapon attack should hit the guard")
+	_check(int(guard["hp"]) == 0 or e.state["enemy"]["board"].is_empty(), "weapon should damage/kill the guard")
+
+	# 降临特殊召唤：灵狐少女 / 双卷星临
+	e = _fresh_engine(data)
+	e.state["player"]["hand"] = ["ling_hu"]
+	e.state["player"]["spells_cast_turn"] = 1
+	_check(e.can_special_summon("player", 0), "灵狐少女 should be special summonable after a spell")
+	_check(e.special_summon("player", 0), "灵狐少女 special summon should succeed")
+	_check(e.state["player"]["board"].size() == 1, "灵狐少女 special summon should create a body")
+
+	e = _fresh_engine(data)
+	e.state["player"]["hand"] = ["v4_0_10"]
+	e.state["player"]["spells_cast_turn"] = 2
+	_check(e.can_special_summon("player", 0), "双卷星临 should be special summonable after two spells")
+	_check(e.special_summon("player", 0), "双卷星临 special summon should succeed")
+
+	e = _fresh_engine(data)
+	e.state["player"]["hand"] = ["ling_hu"]
+	e.state["player"]["spells_cast_turn"] = 0
+	_check(not e.can_special_summon("player", 0), "灵狐少女 should not be special summonable without a spell")
+
+	# 额外卡：器灵·万象（引灵 + 非引灵）
+	e = _fresh_engine(data)
+	e.state["player"]["extra"] = ["res_neutral"]
+	e.state["player"]["hand"] = ["wan_xiang", "guanxing", "v4_0_15"]
+	e.play_card("player", 0)
+	var has_res_neutral := false
+	for unit in e.state["player"]["board"]:
+		if String(unit["card_id"]) == "res_neutral":
+			has_res_neutral = true
+	_check(has_res_neutral, "万象秘境 should summon 器灵·万象 with tuner + non-tuner")
+
+	# 额外卡：星轨灵枢（共鸣 3）
+	e = _fresh_engine(data)
+	e.state["player"]["extra"] = ["res_astral"]
+	e.state["player"]["hand"] = ["wan_xiang", "guanxing", "v4_0_15", "v4_0_08"]
+	e.play_card("player", 0)
+	var has_res_astral := false
+	for unit in e.state["player"]["board"]:
+		if String(unit["card_id"]) == "res_astral":
+			has_res_astral = true
+	_check(has_res_astral, "万象秘境 should summon 星轨灵枢 with resonance 3")
+
+	# 完整单局不崩溃
+	e = _fresh_engine(data)
+	for _i in range(30):
+		if bool(e.state["game_over"]):
+			break
+		e.end_turn("player")
+		e.ai_take_turn()
+	_check(not e.state["log"].is_empty(), "AI game should produce a log")
+	_check(int(e.state["turn_count"]) > 0, "AI game should advance turns")
+	_check(bool(e.state["game_over"]), "AI-only game should reach a winner")
+
+func _test_activated_effects(data: GameData) -> void:
+	var e := _fresh_engine(data)
+	var fox := _unit(data, "ling_hu", 800, "player")
+	e.state["player"]["board"] = [fox]
+	e.state["player"]["spells_cast_turn"] = 1
+	_check(e.use_activated("player", 800), "灵狐少女 active should be usable after a spell")
+	_check(int(fox["atk"]) == 4 and int(fox["hp"]) == 6, "灵狐少女 active should give +1/+1")
+	_check(not e.use_activated("player", 800), "灵狐少女 active should be once per turn")
+
+	e = _fresh_engine(data)
+	var master := _unit(data, "zhen_shi", 801, "player")
+	e.state["player"]["board"] = [master]
+	e.state["player"]["mana"] = 5
+	_check(e.use_activated("player", 801), "玄门阵师 active should summon a token")
+	_check(e.state["player"]["board"].size() == 2, "玄门阵师 should add one token")
+	_check(int(e.state["player"]["mana"]) == 3, "玄门阵师 should cost 2 mana")
+
+	e = _fresh_engine(data)
+	e.state["player"]["hand"] = ["qinglan_astral"]
+	e.state["enemy"]["hand"] = ["xuan_pao"]
+	e.play_card("player", 0)
+	var has_xuan_pao := false
+	for unit in e.state["enemy"]["board"]:
+		if String(unit["card_id"]) == "xuan_pao":
+			has_xuan_pao = true
+	_check(has_xuan_pao, "玄袍法师 should special summon when the opponent casts a spell")
+
+func _contains_text(items: Array, text: String) -> bool:
+	for item in items:
+		if String(item).contains(text):
+			return true
+	return false
