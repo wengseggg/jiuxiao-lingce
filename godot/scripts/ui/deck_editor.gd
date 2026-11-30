@@ -69,6 +69,9 @@ func _build_ui() -> void:
 	var title_row := HBoxContainer.new()
 	title_row.add_theme_constant_override("separation", 14)
 	root.add_child(title_row)
+	var title_pad := Control.new()
+	title_pad.custom_minimum_size = Vector2(42, 0)
+	title_row.add_child(title_pad)
 	var title := Label.new()
 	title.text = "九霄灵策  ·  卡组编成"
 	title.add_theme_font_size_override("font_size", 24)

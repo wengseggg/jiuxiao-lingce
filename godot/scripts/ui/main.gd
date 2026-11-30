@@ -29,9 +29,10 @@ func _ready() -> void:
 	add_child(battle)
 
 	back_button = Button.new()
-	back_button.text = "← 返回主页"
-	back_button.custom_minimum_size = Vector2(120, 40)
-	back_button.position = Vector2(18, 16)
+	back_button.text = "←"
+	back_button.tooltip_text = "返回主页"
+	back_button.custom_minimum_size = Vector2(44, 40)
+	back_button.position = Vector2(10, 8)
 	back_button.z_index = 500
 	back_button.add_theme_font_size_override("font_size", 14)
 	back_button.pressed.connect(func(): _show(home))

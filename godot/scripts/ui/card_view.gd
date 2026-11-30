@@ -76,12 +76,12 @@ func setup(card_id: String, card_data: Dictionary, art: Texture2D, size: Vector2
 
 	var name := Label.new()
 	name.text = String(card_data.get("name", card_id))
-	name.add_theme_font_size_override("font_size", 15)
+	name.add_theme_font_size_override("font_size", 14)
 	name.add_theme_color_override("font_color", Color("#f3dfb0"))
 	name.add_theme_color_override("font_outline_color", Color("#080b0e"))
 	name.add_theme_constant_override("outline_size", 4)
 	name.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	name.offset_left = 6
+	name.offset_left = 30
 	name.offset_right = -6
 	name.offset_top = -24
 	name.offset_bottom = -2

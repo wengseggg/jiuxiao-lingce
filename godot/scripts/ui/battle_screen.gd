@@ -87,7 +87,7 @@ func _build_ui() -> void:
 		hero_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		hero_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		hero_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		hero_bg.modulate = Color(0.5, 0.6, 0.65, 0.12)
+		hero_bg.modulate = Color(0.58, 0.70, 0.74, 0.30)
 		hero_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(hero_bg)
 
@@ -104,6 +104,9 @@ func _build_ui() -> void:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 10)
 	root.add_child(header)
+	var header_pad := Control.new()
+	header_pad.custom_minimum_size = Vector2(46, 0)
+	header.add_child(header_pad)
 	var title := Label.new()
 	title.text = "九霄灵策"
 	title.add_theme_font_size_override("font_size", 24)
@@ -177,7 +180,13 @@ func _build_ui() -> void:
 	player_box.add_theme_constant_override("separation", 2)
 	player_panel.add_child(player_box)
 	var player_portrait := TextureRect.new()
-	player_portrait.texture = load("res://assets/cards/ling_hu.webp")
+	var ling_tex := load("res://assets/cards/ling_hu.webp") as Texture2D
+	if ling_tex != null:
+		var atlas := AtlasTexture.new()
+		atlas.atlas = ling_tex
+		var tex_size := ling_tex.get_size()
+		atlas.region = Rect2(tex_size.x * 0.05, tex_size.y * 0.16, tex_size.x * 0.90, tex_size.y * 0.58)
+		player_portrait.texture = atlas
 	player_portrait.custom_minimum_size = Vector2(190, 135)
 	player_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	player_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -242,10 +251,13 @@ func _build_ui() -> void:
 	center.add_child(message_label)
 
 	# Right: log and weapon.
+	var right_panel := PanelContainer.new()
+	right_panel.custom_minimum_size = Vector2(280, 0)
+	right_panel.add_theme_stylebox_override("panel", _board_style(Color(0.03, 0.07, 0.08, 0.62), Color(0.24, 0.36, 0.33, 0.55)))
+	body.add_child(right_panel)
 	var right := VBoxContainer.new()
-	right.custom_minimum_size = Vector2(270, 0)
 	right.add_theme_constant_override("separation", 6)
-	body.add_child(right)
+	right_panel.add_child(right)
 	var log_label := Label.new()
 	log_label.text = "灵策记录"
 	log_label.add_theme_font_size_override("font_size", 18)
