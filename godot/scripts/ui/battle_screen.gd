@@ -688,6 +688,20 @@ func _spawn_float(text: String, color: Color) -> void:
 	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.55)
 	tween.tween_callback(label.queue_free)
 
+func _unhandled_input(event: InputEvent) -> void:
+	if engine == null or not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	if mulligan_layer != null and mulligan_layer.visible:
+		return
+	if detail_layer != null and detail_layer.visible:
+		return
+	if event.keycode == KEY_SPACE:
+		_on_end_turn()
+		get_viewport().set_input_as_handled()
+	elif event.keycode == KEY_H:
+		_on_hero_attack()
+		get_viewport().set_input_as_handled()
+
 func _refresh() -> void:
 	if engine == null:
 		return

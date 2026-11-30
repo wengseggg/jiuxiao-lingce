@@ -68,6 +68,12 @@ func _ready() -> void:
 	)
 	_show(home)
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE and current_screen != home:
+			_show(home)
+			get_viewport().set_input_as_handled()
+
 func _show(screen: Control) -> void:
 	current_screen = screen
 	for child in [home, editor, battle, gallery, rules, settings]:
