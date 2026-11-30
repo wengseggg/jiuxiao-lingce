@@ -321,6 +321,32 @@ func _battlecry(side: String, unit: Dictionary) -> void:
 		"v4_0_17": # 观星召符
 			var chosen_17 := _discover(side, 2, [], "观星召符")
 			if chosen_17 != "" and String(_card(chosen_17).get("type", "")) == "spell": _summon(side, "spirit_token", false)
+		"v4_3_01": # 祭龙取魂
+			var other_31 := 0
+			for other in p["board"]:
+				if other != unit and _is_dragon(other): other_31 += 1
+			if other_31 > 0:
+				_gain_soul(side, 1); _draw(side, 1)
+			else:
+				unit["shield"] = true
+		"v4_3_02": # 龙墓回潮
+			var revived_32 := _revive(side, 3)
+			if not revived_32.is_empty() and _is_dragon(revived_32): _gain_soul(side, 1)
+		"v4_3_09": # 龙子寻潮
+			_search_to_hand(side, "monster", 99)
+			_gain_soul(side, 1)
+			if _count_dragons(side) >= 2: _draw(side, 1)
+		"v4_3_13": # 万魂化蛟
+			_summon_young(side, mini(7, int(p.get("dragon_soul",0)) + 1))
+		"v4_3_16": # 祭海龙主
+			var other_316 := 0
+			for other in p["board"]:
+				if other != unit and _is_dragon(other): other_316 += 1
+			if other_316 > 0:
+				for enemy_unit in _side(_other(side))["board"].duplicate(): _damage_unit(enemy_unit, 1)
+				_draw(side, 1)
+			else:
+				_gain_soul(side, 2)
 		"long_mai": # 龙脉术士
 			_mill_dragon(side)
 			if _has_card(p["board"], "bai_chi"): _draw(side, 1)
@@ -1285,6 +1311,20 @@ func _trigger_summon_traps(owner: String, unit: Dictionary) -> void:
 	for trap in traps:
 		if bool(unit.get("dead", false)):
 			return
+		if String(trap.get("card_id", "")) == "v4_3_27" and int(unit.get("atk", 0)) >= 4:
+			_remove_trap(trap_owner, trap)
+			if _spend_soul(trap_owner, 1):
+				_destroy(unit, true)
+			else:
+				_damage_hero(owner, 2)
+			return
+		if String(trap.get("card_id", "")) == "v4_3_29":
+			_remove_trap(trap_owner, trap)
+			if _spend_soul(trap_owner, 1):
+				_damage_hero(owner, 2); _draw(trap_owner, 1)
+			else:
+				_gain_soul(trap_owner, 1)
+			return
 		if String(trap.get("card_id", "")) == "v4_0_27" and int(unit.get("atk", 0)) >= 4:
 			_remove_trap(trap_owner, trap)
 			_side(owner)["board"].erase(unit)
@@ -1356,6 +1396,15 @@ func _trigger_attack_traps(attacker_side: String, attacker: Dictionary, target: 
 			_destroy(attacker)
 			_damage_hero(attacker_side, power)
 			return true
+		if trap_id == "v4_3_28":
+			_remove_trap(defender, trap)
+			if _count_dragons(defender) > 0: _armor(defender, 2)
+			return true
+		if trap_id == "guilan_fu":
+			if _spend_soul(defender, 1):
+				_remove_trap(defender, trap)
+				_armor(defender, 2)
+				return true
 		if trap_id == "v4_0_28":
 			_remove_trap(defender, trap)
 			if int(attacker.get("atk", 0)) >= 5: _draw(defender, 1)
@@ -1669,7 +1718,14 @@ func _deathrattle(side: String, unit: Dictionary) -> void:
 		return
 	var card_id := String(unit.get("card_id", ""))
 	var p := _side(side)
-	if card_id == "v4_0_06":
+	if card_id == "v4_3_06":
+		_gain_soul(side, 1)
+		if int(p.get("dragon_soul", 0)) >= 3:
+			_summon_young(side); _summon_young(side)
+	elif card_id == "v4_3_12":
+		_mill_dragon(side)
+		_gain_soul(side, 1)
+	elif card_id == "v4_0_06":
 		_draw(side, 2 if _grave_spells(side) >= 3 else 1)
 	elif card_id == "v4_0_12":
 		var got_trap := false

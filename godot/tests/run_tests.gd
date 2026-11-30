@@ -26,6 +26,7 @@ func _init() -> void:
 	_test_leibu_batch(data)
 	_test_sihai_batch(data)
 	_test_xuanmen_rest(data)
+	_test_sihai_rest(data)
 	_test_card_effects(data)
 	_test_activated_effects(data)
 	if failures.is_empty():
@@ -186,6 +187,35 @@ func _test_neutral_batch(data: GameData) -> void:
 	dragon_trap._set_trap("player", "zhanlong_fu")
 	dragon_trap._summon("enemy", "bai_chi")
 	_check(dragon_trap.state["enemy"]["board"].is_empty() and dragon_trap.state["enemy"]["deck"].has("bai_chi"), "斩龙符 should return the dragon to deck")
+
+func _test_sihai_rest(data: GameData) -> void:
+	var seek := _fresh_engine(data)
+	seek._summon("player", "v4_3_09")
+	_check(int(seek.state["player"]["dragon_soul"]) == 1, "龙子寻潮 should gain 1 soul")
+
+	var flood := _fresh_engine(data)
+	flood.state["player"]["dragon_soul"] = 4
+	var young := flood._summon("player", "v4_3_13")
+	_check(int(young.get("atk", 0)) >= 6, "万魂化蛟 should scale with dragon soul")
+
+	var dead := _fresh_engine(data)
+	var dead_unit := dead._summon("player", "v4_3_06")
+	dead._destroy(dead_unit, true)
+	_check(int(dead.state["player"]["dragon_soul"]) == 1, "海主遗魂 should grant 1 soul")
+
+	var trap := _fresh_engine(data)
+	trap._set_trap("player", "v4_3_27")
+	trap.state["player"]["dragon_soul"] = 1
+	trap._summon("enemy", "bai_chi")
+	_check(trap._side("enemy")["board"].is_empty(), "逆鳞断潮 with soul should destroy the summon")
+
+	var wall := _fresh_engine(data)
+	wall._set_trap("player", "v4_3_28")
+	wall._summon("player", "bai_chi")
+	var attacker := wall._summon("enemy", "v4_0_15")
+	var hp_before := int(wall.state["player"]["hp"])
+	wall.attack("enemy", int(attacker["uid"]), "hero")
+	_check(int(wall.state["player"]["hp"]) == hp_before, "龙庭潮壁 should negate the attack")
 
 func _test_xuanmen_rest(data: GameData) -> void:
 	var fu := _fresh_engine(data)
