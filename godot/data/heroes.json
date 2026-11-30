@@ -1,0 +1,127 @@
+[
+  {
+    "id": "qinglan",
+    "name": "守卷人·青岚",
+    "title": "天书第九卷的守夜人",
+    "faction": "玄门",
+    "hp": 30,
+    "quote": "命火未尽，牌局就还没结束。",
+    "lore": [
+      "玄门藏经阁的最深处，有一卷从不合上的天书。青岚是第九卷的守夜人，白天不点灯，夜里不闭眼。",
+      "她看得到命火的明灭，也看得到每一张牌翻过时的星轨。观星不是占卜，是把对手还未落下的每一步，都提前写进自己的命簿。",
+      "「守夜不是等待天亮，是让天亮之前，没有一盏命火会熄灭。」"
+    ],
+    "power": {
+      "name": "观星",
+      "cost": 2,
+      "art": "draw",
+      "desc": "抽1张牌。若为术法，获得1点护甲。"
+    },
+    "deck": [
+      "rong_tuan",
+      "rong_tuan",
+      "shi_ling",
+      "shi_ling",
+      "san_mu",
+      "san_mu",
+      "guanxing",
+      "xuan_pao",
+      "ling_hu",
+      "fu_lu",
+      "fu_lu",
+      "zhen_shi",
+      "zhoutian",
+      "tan_lang",
+      "yinling",
+      "lie_kong",
+      "lie_kong",
+      "xian_di",
+      "xuan_guang",
+      "tian_fa",
+      "zu_miao",
+      "qinglan_lamp",
+      "qinglan_astral",
+      "qinglan_seal",
+      "qinglan_night",
+      "guanxing",
+      "yinling",
+      "tian_fa",
+      "wan_xiang",
+      "wan_xiang"
+    ],
+    "extraDeck": [
+      "tian_shi"
+    ],
+    "signature": [
+      "灵狐少女",
+      "玄门天师",
+      "守夜青灯",
+      "观星命轨",
+      "守夜禁制",
+      "天书夜穹"
+    ]
+  },
+  {
+    "id": "chixiao",
+    "name": "龙渊君·赤霄",
+    "title": "四海龙脉的执剑者",
+    "faction": "四海",
+    "hp": 30,
+    "quote": "龙渊之下，没有杂鱼的位置。",
+    "lore": [
+      "龙渊君·赤霄，四海龙脉的执剑者。传闻他腰间那把赤霄剑，能召来千里之外的雷。",
+      "他从不与败者多言，只把龙渊的规矩立得明白：有鳞，就亮出你的龙；没鳞，就退到雷光之后。",
+      "「龙渊之下，没有杂鱼的位置。」"
+    ],
+    "power": {
+      "name": "雷诏",
+      "cost": 2,
+      "art": "ping",
+      "desc": "造成1点伤害。"
+    },
+    "deck": [
+      "rong_tuan",
+      "rong_tuan",
+      "shi_ling",
+      "shi_ling",
+      "san_mu",
+      "san_mu",
+      "bai_chi",
+      "xuan_jiao",
+      "long_mai",
+      "long_mai",
+      "long_yuan",
+      "long_yuan",
+      "you_jiao",
+      "you_jiao",
+      "lei_jiang",
+      "longmai_juexing",
+      "wan_xiang",
+      "lie_kong",
+      "tian_fa",
+      "chaosheng",
+      "chixiao_sword",
+      "chixiao_tide",
+      "chixiao_scale",
+      "chixiao_court",
+      "si_lei",
+      "si_lei",
+      "xuan_guang",
+      "wan_xiang",
+      "bai_chi",
+      "xuan_jiao"
+    ],
+    "extraDeck": [
+      "long_zun"
+    ],
+    "signature": [
+      "云梦白螭",
+      "赤瞳玄蛟",
+      "云梦龙尊",
+      "龙渊赤霄剑",
+      "龙渊怒潮",
+      "逆鳞龙阵",
+      "四海龙庭"
+    ]
+  }
+]

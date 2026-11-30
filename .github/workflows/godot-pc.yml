@@ -1,0 +1,40 @@
+name: Godot PC (Windows)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "godot/**"
+      - ".github/workflows/godot-pc.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot 4.7.2 + Windows template
+        run: |
+          set -euo pipefail
+          curl -L --fail -o /tmp/godot.zip \
+            https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          curl -L --fail -o /tmp/templates.tpz \
+            https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          unzip -j /tmp/templates.tpz \
+            'templates/windows_release_x86_64.exe' 'templates/version.txt' \
+            -d "$HOME/.local/share/godot/export_templates/4.7.2.stable"
+      - name: Export Windows
+        run: |
+          mkdir -p godot/build/pc
+          /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path godot \
+            --export-release "Windows Desktop" build/pc/jiuxiao-lingce.exe
+          cp godot/build/pc/README-PC.txt godot/build/pc/ 2>/dev/null || true
+          cd godot/build/pc
+          zip -9 "/tmp/jiuxiao-lingce-win64.zip" jiuxiao-lingce.exe README-PC.txt 2>/dev/null || zip -9 "/tmp/jiuxiao-lingce-win64.zip" jiuxiao-lingce.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: godot-pc-windows
+          path: /tmp/jiuxiao-lingce-win64.zip
+          if-no-files-found: error

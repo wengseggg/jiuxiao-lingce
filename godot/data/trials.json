@@ -1,0 +1,497 @@
+[
+  {
+    "id": "qi-1",
+    "title": "修为与召唤",
+    "desc": "修为是每回合的行动预算。普通召唤不限次数，但每次仍要支付卡牌费用。",
+    "task": "召唤 2 只灵兽。",
+    "steps": "选中「绒团灵兽」→点击灵兽区；再召唤「石灵童子」。",
+    "mana": 3,
+    "hand": [
+      "rong_tuan",
+      "shi_ling",
+      "san_mu"
+    ],
+    "highlight": [
+      "rong_tuan",
+      "shi_ling"
+    ],
+    "reward": "qinglan_seal",
+    "tier": "qi",
+    "tierName": "炼气期"
+  },
+  {
+    "id": "qi-2",
+    "title": "符阵与时点",
+    "desc": "符阵先从手牌盖放到后场，在对手召唤、攻击或术法发动时进入连锁窗口。",
+    "task": "把「陷地符」盖到符阵区。",
+    "steps": "选中「陷地符」→点击己方后场的符阵空位。",
+    "mana": 2,
+    "hand": [
+      "xian_di"
+    ],
+    "enemyBoard": [
+      "shi_ling"
+    ],
+    "highlight": [
+      "xian_di"
+    ],
+    "reward": "xian_di",
+    "tier": "qi",
+    "tierName": "炼气期"
+  },
+  {
+    "id": "qi-3",
+    "title": "秘境融合",
+    "desc": "秘境里的融合灵兽不能直接召唤。需要「万象秘境」以及对应素材。",
+    "task": "发动「万象秘境」，召唤「云梦龙尊」。",
+    "steps": "选中「万象秘境」→点击任意空灵兽格发动。",
+    "mana": 4,
+    "hand": [
+      "wan_xiang",
+      "bai_chi",
+      "xuan_jiao"
+    ],
+    "extra": [
+      "long_zun"
+    ],
+    "highlight": [
+      "wan_xiang"
+    ],
+    "reward": "wan_xiang",
+    "tier": "qi",
+    "tierName": "炼气期"
+  },
+  {
+    "id": "qi-4",
+    "title": "攻击与交换",
+    "desc": "灵兽当回合召唤后会疲软，无法立即攻击。已站场的灵兽才能发起攻击。",
+    "task": "用「青竹剑客」击破敌方「石灵童子」。",
+    "steps": "选中己方「青竹剑客」→点击敌方灵兽。",
+    "mana": 4,
+    "hand": [],
+    "playerBoard": [
+      "qing_zhu"
+    ],
+    "enemyBoard": [
+      "shi_ling"
+    ],
+    "reward": "qing_zhu",
+    "tier": "qi",
+    "tierName": "炼气期"
+  },
+  {
+    "id": "qi-5",
+    "title": "职业技能",
+    "desc": "英雄技能每回合可以使用一次，消耗修为，升级后效果会增强。",
+    "task": "使用一次「观星」英雄技能。",
+    "steps": "点击头像旁的技能按钮。观星：抽 1 张牌。",
+    "mana": 2,
+    "hand": [
+      "rong_tuan",
+      "shi_ling"
+    ],
+    "reward": "qinglan_astral",
+    "tier": "qi",
+    "tierName": "炼气期"
+  },
+  {
+    "id": "zh-1",
+    "title": "特殊召唤",
+    "desc": "九幽鬼差在冥府有灵兽时可以特殊召唤。特殊召唤不消耗普通召唤次数。",
+    "task": "特殊召唤「九幽鬼差」。",
+    "steps": "选中「九幽鬼差」→点击空灵兽格。冥府里已经有一只灵兽。",
+    "mana": 2,
+    "hand": [
+      "gui_cha"
+    ],
+    "grave": [
+      "shi_ling"
+    ],
+    "highlight": [
+      "gui_cha"
+    ],
+    "reward": "gui_cha",
+    "tier": "zh",
+    "tierName": "筑基期"
+  },
+  {
+    "id": "zh-2",
+    "title": "指向术法",
+    "desc": "有些术法需要选择目标。破坏敌方灵兽，打开攻击路线。",
+    "task": "用「裂空符」破坏敌方「石灵童子」。",
+    "steps": "选中「裂空符」→点击敌方灵兽。",
+    "mana": 3,
+    "hand": [
+      "lie_kong"
+    ],
+    "enemyBoard": [
+      "shi_ling"
+    ],
+    "highlight": [
+      "lie_kong"
+    ],
+    "reward": "lie_kong",
+    "tier": "zh",
+    "tierName": "筑基期"
+  },
+  {
+    "id": "zh-3",
+    "title": "法宝装备",
+    "desc": "法宝进入独立的法宝区，为英雄提供攻击力与耐久，也可以被对手攻击。",
+    "task": "装备「守夜青灯」。",
+    "steps": "选中「守夜青灯」→点击己方法宝区。",
+    "mana": 2,
+    "hand": [
+      "qinglan_lamp"
+    ],
+    "highlight": [
+      "qinglan_lamp"
+    ],
+    "reward": "qinglan_lamp",
+    "tier": "zh",
+    "tierName": "筑基期"
+  },
+  {
+    "id": "zh-4",
+    "title": "术法联动",
+    "desc": "灵狐少女会在你发动术法时成长；术法不只是解场，也是资源。",
+    "task": "发动 1 张术法，触发灵狐成长。",
+    "steps": "场上有灵狐少女；选中「引灵符」并发动。",
+    "mana": 2,
+    "hand": [
+      "yinling"
+    ],
+    "playerBoard": [
+      "ling_hu"
+    ],
+    "highlight": [
+      "yinling"
+    ],
+    "reward": "yinling",
+    "tier": "zh",
+    "tierName": "筑基期"
+  },
+  {
+    "id": "zh-5",
+    "title": "多体铺场",
+    "desc": "普通召唤不限次数后，低费灵兽可以连续铺场，但要注意修为总量。",
+    "task": "召唤 3 只灵兽。",
+    "steps": "依次召唤绒团灵兽、石灵童子、三目灵猴。",
+    "mana": 5,
+    "hand": [
+      "rong_tuan",
+      "shi_ling",
+      "san_mu"
+    ],
+    "highlight": [
+      "rong_tuan",
+      "shi_ling",
+      "san_mu"
+    ],
+    "reward": "san_mu",
+    "tier": "zh",
+    "tierName": "筑基期"
+  },
+  {
+    "id": "yy-1",
+    "title": "玄门天师",
+    "desc": "玄门天师需要玄袍法师与灵狐少女。融合前先确认两张素材都在手牌或场上。",
+    "task": "融合召唤「玄门天师」。",
+    "steps": "选中「万象秘境」→点击空灵兽格。",
+    "mana": 4,
+    "hand": [
+      "wan_xiang",
+      "xuan_pao",
+      "ling_hu"
+    ],
+    "extra": [
+      "tian_shi"
+    ],
+    "highlight": [
+      "wan_xiang"
+    ],
+    "reward": "xuan_pao",
+    "tier": "yy",
+    "tierName": "元婴期"
+  },
+  {
+    "id": "yy-2",
+    "title": "黄泉帝",
+    "desc": "九幽的融合终端需要两只九幽灵兽，登场后还能复活低费灵兽。",
+    "task": "融合召唤「黄泉帝」。",
+    "steps": "选中「万象秘境」→点击空灵兽格。",
+    "mana": 4,
+    "hand": [
+      "wan_xiang",
+      "gui_cha",
+      "hai_gu"
+    ],
+    "extra": [
+      "huangquan_di"
+    ],
+    "highlight": [
+      "wan_xiang"
+    ],
+    "reward": "fan_hun",
+    "tier": "yy",
+    "tierName": "元婴期"
+  },
+  {
+    "id": "yy-3",
+    "title": "百鬼王",
+    "desc": "山精的融合需要三只素材，铺场与融合可以放在同一套节奏里。",
+    "task": "融合召唤「百鬼王」。",
+    "steps": "选中「万象秘境」→点击空灵兽格。",
+    "mana": 4,
+    "hand": [
+      "wan_xiang",
+      "shan_xiao",
+      "sen_luo",
+      "shanxiao_wang"
+    ],
+    "extra": [
+      "baigui_wang"
+    ],
+    "highlight": [
+      "wan_xiang"
+    ],
+    "reward": "baigui",
+    "tier": "yy",
+    "tierName": "元婴期"
+  },
+  {
+    "id": "yy-4",
+    "title": "精准清场",
+    "desc": "裂空符只能破坏攻击力 4 或以下的灵兽。看准目标再交。",
+    "task": "用「裂空符」破坏敌方「青竹剑客」。",
+    "steps": "选中「裂空符」→点击敌方青竹剑客。",
+    "mana": 3,
+    "hand": [
+      "lie_kong"
+    ],
+    "enemyBoard": [
+      "qing_zhu"
+    ],
+    "highlight": [
+      "lie_kong"
+    ],
+    "reward": "tian_fa",
+    "tier": "yy",
+    "tierName": "元婴期"
+  },
+  {
+    "id": "yy-5",
+    "title": "技能与铺场",
+    "desc": "英雄技能和召唤可以同回合使用。合理分配修为，别把预算全花在铺场上。",
+    "task": "使用「观星」，并召唤 2 只灵兽。",
+    "steps": "先使用技能，再召唤两只灵兽。",
+    "mana": 5,
+    "hand": [
+      "rong_tuan",
+      "shi_ling"
+    ],
+    "reward": "qinglan_night",
+    "tier": "yy",
+    "tierName": "元婴期"
+  },
+  {
+    "id": "hs-1",
+    "title": "返魂灯",
+    "desc": "返魂灯从冥府特殊召唤灵兽。先用堆墓或弃牌把目标送进冥府。",
+    "task": "用「返魂灯」复活「云梦白螭」。",
+    "steps": "选中「返魂灯」→点击空灵兽格。冥府已有白螭。",
+    "mana": 3,
+    "hand": [
+      "fan_hun"
+    ],
+    "grave": [
+      "bai_chi"
+    ],
+    "highlight": [
+      "fan_hun"
+    ],
+    "reward": "bai_chi",
+    "tier": "hs",
+    "tierName": "化身期"
+  },
+  {
+    "id": "hs-2",
+    "title": "冥府开局",
+    "desc": "九幽鬼差需要在冥府有灵兽。先建立墓地，再用零普通召唤次数的特殊召唤展开。",
+    "task": "特殊召唤「九幽鬼差」，再召唤 1 只灵兽。",
+    "steps": "特殊召唤鬼差，然后召唤任意低费灵兽。",
+    "mana": 3,
+    "hand": [
+      "gui_cha",
+      "rong_tuan"
+    ],
+    "grave": [
+      "shi_ling"
+    ],
+    "highlight": [
+      "gui_cha",
+      "rong_tuan"
+    ],
+    "reward": "gui_cha",
+    "tier": "hs",
+    "tierName": "化身期"
+  },
+  {
+    "id": "hs-3",
+    "title": "群聚铺场",
+    "desc": "山精的强度来自数量。百鬼夜行与山魈同时铺场，快速达到 3 只以上。",
+    "task": "让己方场上达到 3 只山精。",
+    "steps": "场上已有山魈；发动百鬼夜行。",
+    "mana": 3,
+    "hand": [
+      "baigui"
+    ],
+    "playerBoard": [
+      "shan_xiao"
+    ],
+    "highlight": [
+      "baigui"
+    ],
+    "reward": "sen_luo",
+    "tier": "hs",
+    "tierName": "化身期"
+  },
+  {
+    "id": "hs-4",
+    "title": "雷部连锁",
+    "desc": "雷部需要先铺好符阵，再让司雷童子站场。符阵和连锁才是雷部的伤害来源。",
+    "task": "召唤「司雷童子」，并盖放 2 张符阵。",
+    "steps": "召唤司雷童子，再分别盖放陷地符与玄光宝镜。",
+    "mana": 8,
+    "hand": [
+      "si_lei",
+      "xian_di",
+      "xuan_guang"
+    ],
+    "highlight": [
+      "si_lei",
+      "xian_di",
+      "xuan_guang"
+    ],
+    "reward": "si_lei",
+    "tier": "hs",
+    "tierName": "化身期"
+  },
+  {
+    "id": "hs-5",
+    "title": "法宝与术法",
+    "desc": "法宝和术法可以联动：装备青灯后发动术法，再用英雄或灵兽攻击扩大优势。",
+    "task": "装备「守夜青灯」，并发动 1 张术法。",
+    "steps": "装备青灯，再发动引灵符。",
+    "mana": 4,
+    "hand": [
+      "qinglan_lamp",
+      "yinling"
+    ],
+    "highlight": [
+      "qinglan_lamp",
+      "yinling"
+    ],
+    "reward": "qinglan_lamp",
+    "tier": "hs",
+    "tierName": "化身期"
+  },
+  {
+    "id": "dc-1",
+    "title": "一击破局",
+    "desc": "敌方命火只剩 1 点。找到能攻击命火的灵兽，结束对局。",
+    "task": "在本回合击破敌方命火。",
+    "steps": "敌方没有守御灵兽。选中己方灵兽，攻击敌方英雄。",
+    "mana": 2,
+    "playerBoard": [
+      "shi_ling"
+    ],
+    "enemyHp": 1,
+    "reward": "long_zun",
+    "tier": "dc",
+    "tierName": "大乘期"
+  },
+  {
+    "id": "dc-2",
+    "title": "归墟清场",
+    "desc": "敌方铺满灵兽，你手里有归墟之眼。清场之后，谁还能继续进攻？",
+    "task": "用「归墟之眼」清空敌方灵兽区。",
+    "steps": "选中归墟之眼→点击任意空灵兽格发动。",
+    "mana": 6,
+    "hand": [
+      "gui_xu"
+    ],
+    "enemyBoard": [
+      "shi_ling",
+      "shi_ling",
+      "qing_zhu"
+    ],
+    "highlight": [
+      "gui_xu"
+    ],
+    "reward": "gui_xu",
+    "tier": "dc",
+    "tierName": "大乘期"
+  },
+  {
+    "id": "dc-3",
+    "title": "双刃合击",
+    "desc": "你有两只站场灵兽，敌方命火只剩 6 点。计算攻击顺序，一次斩杀。",
+    "task": "用两只灵兽击杀敌方英雄。",
+    "steps": "分别选中两只灵兽，攻击敌方英雄。",
+    "mana": 0,
+    "playerBoard": [
+      "xuan_pao",
+      "long_yuan"
+    ],
+    "enemyHp": 6,
+    "reward": "long_yuan",
+    "tier": "dc",
+    "tierName": "大乘期"
+  },
+  {
+    "id": "dc-4",
+    "title": "龙尊破阵",
+    "desc": "敌方有两只小怪，云梦龙尊的登场效果会对所有敌方灵兽造成 2 点伤害。",
+    "task": "融合「云梦龙尊」，并清空敌方灵兽。",
+    "steps": "选中万象秘境→点击空灵兽格；龙尊登场后自动清场。",
+    "mana": 4,
+    "hand": [
+      "wan_xiang",
+      "bai_chi",
+      "xuan_jiao"
+    ],
+    "extra": [
+      "long_zun"
+    ],
+    "enemyBoard": [
+      "young_token",
+      "young_token"
+    ],
+    "highlight": [
+      "wan_xiang"
+    ],
+    "reward": "tian_shi",
+    "tier": "dc",
+    "tierName": "大乘期"
+  },
+  {
+    "id": "dc-5",
+    "title": "终局灵策",
+    "desc": "最后一局：组合你学到的召唤、技能与攻击，在有限修为内结束战斗。",
+    "task": "在本回合击败敌方英雄。",
+    "steps": "使用技能或召唤提升场面，再用灵兽完成最后一击。",
+    "mana": 4,
+    "hand": [
+      "rong_tuan"
+    ],
+    "playerBoard": [
+      "xuan_pao",
+      "shi_ling"
+    ],
+    "enemyHp": 5,
+    "reward": "huangquan_di",
+    "tier": "dc",
+    "tierName": "大乘期"
+  }
+]
