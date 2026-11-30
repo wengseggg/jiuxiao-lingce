@@ -465,6 +465,22 @@ func _resolve_spell(side: String, card_id: String, target_uid: int = -1) -> void
 				else:
 					_damage_unit(foe_board[rng.randi_range(0, foe_board.size() - 1)], 2)
 				_log("天机轮盘：降下天罚。")
+		"tianji_lunpan": # 天机轮盘
+			var tianji := rng.randi_range(0, 2)
+			if tianji == 0:
+				_draw(side, 2)
+				_log("天机轮盘：抽 2 张。")
+			elif tianji == 1:
+				_summon_token(side)
+				_summon_token(side)
+				_log("天机轮盘：召出 2 个符灵。")
+			else:
+				var foe_t := _side(_other(side))
+				if foe_t["board"].is_empty():
+					_damage_hero(_other(side), 2)
+				else:
+					_damage_unit(foe_t["board"][rng.randi_range(0, foe_t["board"].size() - 1)], 2)
+				_log("天机轮盘：降下天罚。")
 		"xiuwei_dan": # 修为丹
 			p["max_mana"] = mini(MANA_MAX, int(p["max_mana"]) + 1)
 			p["mana"] = mini(MANA_MAX, int(p["mana"]) + 1)
@@ -1076,6 +1092,13 @@ func _destroy(unit: Dictionary, ignore_shield: bool = false) -> bool:
 			break
 	if side != "":
 		_side(side)["grave"].append(unit.get("card_id", ""))
+		if _is_dragon(unit):
+			var p_side := _side(side)
+			if p_side["weapon"] != null and String(p_side["weapon"].get("card_id", "")) == "chixiao_sword":
+				p_side["dragon_deaths"] = int(p_side.get("dragon_deaths", 0)) + 1
+				if int(p_side["dragon_deaths"]) % 2 == 0:
+					p_side["weapon"]["durability"] = mini(3, int(p_side["weapon"]["durability"]) + 1)
+					_log("龙渊赤霄剑吸收龙魂，耐久 +1。")
 	_deathrattle(side, unit)
 	_log("「%s」退场。" % String(unit.get("name", "")))
 	return true
