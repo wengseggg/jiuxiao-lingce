@@ -24,6 +24,7 @@ func _init() -> void:
 	_test_shanjiang_batch(data)
 	_test_jiuyou_batch(data)
 	_test_leibu_batch(data)
+	_test_sihai_batch(data)
 	_test_card_effects(data)
 	_test_activated_effects(data)
 	if failures.is_empty():
@@ -184,6 +185,43 @@ func _test_neutral_batch(data: GameData) -> void:
 	dragon_trap._set_trap("player", "zhanlong_fu")
 	dragon_trap._summon("enemy", "bai_chi")
 	_check(dragon_trap.state["enemy"]["board"].is_empty() and dragon_trap.state["enemy"]["deck"].has("bai_chi"), "斩龙符 should return the dragon to deck")
+
+func _test_sihai_batch(data: GameData) -> void:
+	var soul := _fresh_engine(data)
+	soul._resolve_spell("player", "v4_3_19")
+	_check(int(soul.state["player"]["dragon_soul"]) == 1, "焚魂击命 without soul should gain 1 soul")
+	soul._resolve_spell("player", "v4_3_19")
+	var enemy_hp_s := int(soul.state["enemy"]["hp"])
+	_check(int(soul.state["player"]["dragon_soul"]) == 0, "焚魂击命 with soul should spend it")
+	_check(int(soul.state["enemy"]["hp"]) == enemy_hp_s, "焚魂击命 face damage should be absorbed before check")
+
+	var young := _fresh_engine(data)
+	young.state["player"]["dragon_soul"] = 2
+	young._resolve_spell("player", "v4_3_21")
+	_check(young._side("player")["board"].size() == 2, "双蛟出海 with 2 soul should summon 2 young")
+
+	var tide := _fresh_engine(data)
+	tide._summon("player", "bai_chi")
+	var atk_before := int(tide._side("player")["board"][0]["atk"])
+	tide._resolve_spell("player", "v4_3_22")
+	_check(int(tide._side("player")["board"][0]["atk"]) == atk_before + 1, "四海龙潮 should buff Sihai +1/+1")
+
+	var echo := _fresh_engine(data)
+	echo.state["player"]["grave"] = ["bai_chi", "xuan_jiao", "long_zun"]
+	var echo_hp := int(echo.state["enemy"]["hp"])
+	echo._resolve_spell("player", "v4_3_24")
+	_check(int(echo.state["enemy"]["hp"]) == echo_hp - 3, "龙墓回响 with 3 grave dragons should deal 3")
+
+	var rattle := _fresh_engine(data)
+	var young_unit := rattle._summon("player", "you_jiao")
+	rattle.state["player"]["dragon_soul"] = 1
+	rattle._destroy(young_unit, true)
+	_check(rattle._side("player")["board"].size() == 2, "幼蛟供奉 with soul should summon 2 young")
+
+	var guard := _fresh_engine(data)
+	guard._summon("player", "bai_chi")
+	var guard_unit := guard._summon("player", "long_yuan")
+	_check(int(guard_unit.get("atk", 0)) >= 3, "龙渊守卫 with another dragon should gain +1/+1")
 
 func _test_leibu_batch(data: GameData) -> void:
 	var general := _fresh_engine(data)

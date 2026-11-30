@@ -103,6 +103,8 @@ func _make_side(hero_id: String, deck: Array, extra: Array) -> Dictionary:
 		"spells_cast_turn": 0,
 		"spells_cast_total": 0,
 		"cards_played_turn": 0,
+		"dragon_soul": 0,
+		"traps_triggered_turn": 0,
 		"hero_attacked": false,
 	}
 
@@ -282,6 +284,57 @@ func _battlecry(side: String, unit: Dictionary) -> void:
 				_buff_unit(unit, bonus, bonus)
 			elif int(p["spells_cast_total"]) == 0:
 				_armor(side, 1)
+		"long_mai": # 龙脉术士
+			_mill_dragon(side)
+			if _has_card(p["board"], "bai_chi"): _draw(side, 1)
+		"long_yuan": # 龙渊守卫
+			var other_dragon := 0
+			for other in p["board"]:
+				if other != unit and _is_dragon(other): other_dragon += 1
+			if other_dragon > 0: _buff_unit(unit, 1, 1)
+		"v4_3_03": # 潮底沉龙
+			if _mill_dragon(side): _gain_soul(side, 1)
+		"v4_3_04": # 群龙聚魂
+			var other_34 := 0
+			for other in p["board"]:
+				if other != unit and _is_dragon(other): other_34 += 1
+			if other_34 > 0:
+				_gain_soul(side, 1); _draw(side, 1)
+			else:
+				_search_to_hand(side, "monster", 99)
+		"v4_3_05": # 焚魂龙潮
+			if _spend_soul(side, 1):
+				_buff_unit(unit, 2, 2); _draw(side, 1)
+		"v4_3_07": # 龙墓潜鳞
+			if _grave_dragons(side) >= 3: _buff_unit(unit, 2, 2)
+			else: _gain_soul(side, 1)
+		"v4_3_08": # 守墓鲸骑
+			var milled_38 := _mill(side, 2)
+			var dragon_milled := 0
+			for id in milled_38:
+				if _is_dragon({"card_id": String(id)}): dragon_milled += 1
+			_armor(side, dragon_milled)
+		"v4_3_10": # 沧海汐姬
+			_search_to_hand(side, "monster", 99)
+			if int(p["spells_cast_turn"]) > 0: _draw(side, 1)
+		"v4_3_11": # 幼蛟随潮
+			var young_11 := _summon_young(side, 1 if int(p.get("dragon_soul", 0)) > 0 else 0)
+		"v4_3_14": # 龙威压潮
+			var other_314 := 0
+			for other in p["board"]:
+				if other != unit and _is_dragon(other): other_314 += 1
+			_damage_hero(_other(side), 2 if other_314 > 0 else 1)
+		"v4_3_15": # 巡海拾鳞
+			var drawn_315 := _draw(side, 1)
+			for id in drawn_315:
+				if _is_dragon({"card_id": String(id)}): _gain_soul(side, 1); break
+		"v4_3_17": # 幼潮随行
+			var other_317 := 0
+			for other in p["board"]:
+				if other != unit and _is_dragon(other): other_317 += 1
+			if other_317 > 0:
+				_buff_unit(unit, 1, 0); unit["shield"] = true
+			else: _summon_young(side)
 		"lei_jiang": # 雷部天将
 			var foe_lj := _side(_other(side))
 			if foe_lj["board"].size() >= 3:
@@ -567,6 +620,48 @@ func _resolve_spell(side: String, card_id: String, target_uid: int = -1) -> void
 				var tide_damage := 3 if _is_dragon(tide_target) else 2
 				_damage_unit(tide_target, tide_damage)
 				_log("龙渊怒潮对「%s」造成 %d 点伤害。" % [String(tide_target.get("name", "")), tide_damage])
+		"chaosheng": # 潮生
+			var found_cs := false
+			for _i in range(3):
+				if _mill_dragon(side): found_cs = true; break
+			if found_cs:
+				var dragged := ""
+				for i in range(p["grave"].size()-1,-1,-1):
+					if _is_dragon({"card_id": String(p["grave"][i])}):
+						dragged = String(p["grave"][i]); p["grave"].remove_at(i); p["hand"].append(dragged); break
+				if _count_dragons(side) > 0: _gain_soul(side, 1)
+		"v4_3_19": # 焚魂击命
+			if _spend_soul(side, 1): _damage_hero(_other(side), 2)
+			else: _gain_soul(side, 1)
+		"v4_3_20": # 龙潮续引
+			_draw(side, 1)
+			if _count_dragons(side) > 0: _draw(side, 1)
+		"v4_3_21": # 双蛟出海
+			_summon_young(side)
+			if int(p.get("dragon_soul", 0)) >= 2: _summon_young(side)
+		"v4_3_22": # 四海龙潮
+			var buff_322 := 2 if int(p.get("dragon_soul", 0)) >= 3 else 1
+			for unit in p["board"]:
+				if String(_card(String(unit.get("card_id",""))).get("faction","")) == "四海": _buff_unit(unit, buff_322, buff_322)
+		"v4_3_23": # 龙墓还潮
+			for i in range(p["grave"].size()-1,-1,-1):
+				if _is_dragon({"card_id": String(p["grave"][i])}):
+					p["deck"].push_front(String(p["grave"][i])); p["grave"].remove_at(i); _draw(side,1); break
+		"v4_3_24": # 龙墓回响
+			_damage_hero(_other(side), 3 if _grave_dragons(side) >= 3 else 1)
+		"v4_3_25": # 怒潮拍岸
+			for unit in _side(_other(side))["board"].duplicate(): _damage_unit(unit, 1)
+			if _count_dragons(side) > 0: _draw(side, 1)
+		"v4_3_26": # 群蛟随魂
+			var soul_326 := mini(3, int(p.get("dragon_soul",0)))
+			_summon_young(side, soul_326)
+			_summon_young(side, soul_326)
+		"hunchao_huajiao": # 魂潮化蛟
+			if _spend_soul(side, 1):
+				_summon_young(side, 2)
+			else:
+				_gain_soul(side, 1)
+				_search_to_hand(side, "monster", 99)
 		"v4_4_19": # 应雷符
 			_damage_hero(_other(side), 2 if prior > 0 else 1)
 		"v4_4_20": # 雷策符
@@ -1372,6 +1467,12 @@ func _highest_enemy_unit(side: String) -> Dictionary:
 func _count_traps(side: String) -> int:
 	return _side(side)["traps"].size()
 
+func _count_dragons(side: String) -> int:
+	var count := 0
+	for unit in _side(side)["board"]:
+		if _is_dragon(unit): count += 1
+	return count
+
 func _count_leibu(side: String) -> int:
 	var count := 0
 	for unit in _side(side)["board"]:
@@ -1385,6 +1486,39 @@ func _buff_leibu(side: String, atk: int, hp: int) -> void:
 	for unit in _side(side)["board"]:
 		if _is_leibu(unit):
 			_buff_unit(unit, atk, hp)
+
+func _gain_soul(side: String, amount: int = 1) -> void:
+	var p := _side(side)
+	p["dragon_soul"] = int(p.get("dragon_soul", 0)) + amount
+	_log("%s获得 %d 层龙魂。" % ["你" if side == "player" else "对手", amount])
+
+func _spend_soul(side: String, amount: int = 1) -> bool:
+	var p := _side(side)
+	if int(p.get("dragon_soul", 0)) < amount:
+		return false
+	p["dragon_soul"] = int(p["dragon_soul"]) - amount
+	_log("%s消耗 %d 层龙魂。" % ["你" if side == "player" else "对手", amount])
+	return true
+
+func _mill_dragon(side: String) -> bool:
+	var p := _side(side)
+	for i in range(p["deck"].size() - 1, -1, -1):
+		if _is_dragon({"card_id": String(p["deck"][i])}):
+			p["grave"].append(String(p["deck"][i])); p["deck"].remove_at(i); return true
+	return false
+
+func _grave_dragons(side: String) -> int:
+	var count := 0
+	for id in _side(side)["grave"]:
+		if _is_dragon({"card_id": String(id)}): count += 1
+	return count
+
+func _summon_young(side: String, atk_bonus: int = 0) -> Dictionary:
+	if _side(side)["board"].size() >= BOARD_MAX: return {}
+	var unit := _summon(side, "young_token", false)
+	if not unit.is_empty() and atk_bonus > 0:
+		_buff_unit(unit, atk_bonus, atk_bonus)
+	return unit
 
 func _has_card(board: Array, card_id: String) -> bool:
 	for unit in board:
@@ -1442,7 +1576,13 @@ func _deathrattle(side: String, unit: Dictionary) -> void:
 		return
 	var card_id := String(unit.get("card_id", ""))
 	var p := _side(side)
-	if card_id == "v4_4_06":
+	if card_id == "you_jiao":
+		_summon_young(side)
+		if int(p.get("dragon_soul", 0)) > 0: _summon_young(side)
+	elif card_id == "v4_3_18":
+		_gain_soul(side, 1)
+		if _count_dragons(side) > 0: _draw(side, 1)
+	elif card_id == "v4_4_06":
 		var trap_n := _count_traps(side)
 		if trap_n >= 2:
 			_summon_token(side); _draw(side, 1)
