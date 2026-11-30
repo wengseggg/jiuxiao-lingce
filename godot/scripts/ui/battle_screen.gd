@@ -23,6 +23,8 @@ var mulligan_confirm: Button
 var choice_layer: Control
 var detail_layer: Control
 var art_cache: Dictionary = {}
+var enemy_hp_bar: ProgressBar
+var player_hp_bar: ProgressBar
 
 var player_status: Label
 var enemy_status: Label
@@ -45,12 +47,12 @@ func _ready() -> void:
 func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
-	bg.color = Color("#0b1018")
+	bg.color = Color("#071318")
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 
 	var grad := Gradient.new()
-	grad.colors = PackedColorArray([Color("#0a1a22"), Color("#11161a"), Color("#070b10")])
+	grad.colors = PackedColorArray([Color("#0a2025"), Color("#0b1519"), Color("#050a0e")])
 	grad.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
 	var grad_tex := GradientTexture2D.new()
 	grad_tex.gradient = grad
@@ -66,128 +68,193 @@ func _build_ui() -> void:
 	scene_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(scene_bg)
 
+	# Dotted battlefield grid, close to the HTML version.
+	var dot := Image.create(28, 28, false, Image.FORMAT_RGBA8)
+	dot.fill(Color(0, 0, 0, 0))
+	dot.set_pixel(14, 14, Color(0.30, 0.62, 0.55, 0.16))
+	var dot_tex := ImageTexture.create_from_image(dot)
+	var dots := TextureRect.new()
+	dots.texture = dot_tex
+	dots.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dots.stretch_mode = TextureRect.STRETCH_TILE
+	dots.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(dots)
+
 	if ResourceLoader.exists("res://assets/heroes/chixiao.webp"):
 		var hero_bg := TextureRect.new()
 		hero_bg.texture = load("res://assets/heroes/chixiao.webp")
 		hero_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		hero_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		hero_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		hero_bg.modulate = Color(0.55, 0.65, 0.70, 0.22)
+		hero_bg.modulate = Color(0.5, 0.6, 0.65, 0.12)
 		hero_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(hero_bg)
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 16)
+		margin.add_theme_constant_override("margin_" + side, 10)
 	add_child(margin)
 
 	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 8)
+	root.add_theme_constant_override("separation", 6)
 	margin.add_child(root)
 
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 12)
-	root.add_child(top)
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 10)
+	root.add_child(header)
 	var title := Label.new()
-	title.text = "九霄灵策  ·  战斗测试 V0"
-	title.add_theme_font_size_override("font_size", 26)
+	title.text = "九霄灵策"
+	title.add_theme_font_size_override("font_size", 24)
 	title.add_theme_color_override("font_color", Color("#f3dfb0"))
-	top.add_child(title)
-	var note := Label.new()
-	note.text = "术法/符阵/遗响/连锁尚未移植；当前只验证召唤、攻击、守御、疲劳与 AI。"
-	note.add_theme_font_size_override("font_size", 14)
-	note.add_theme_color_override("font_color", Color("#9fb1ad"))
-	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(note)
-	var new_button := Button.new()
-	new_button.text = "新开一局"
-	new_button.custom_minimum_size = Vector2(110, 44)
-	new_button.pressed.connect(new_game)
-	top.add_child(new_button)
-
-	var status_row := HBoxContainer.new()
-	status_row.add_theme_constant_override("separation", 24)
-	root.add_child(status_row)
-	enemy_status = Label.new()
-	enemy_status.add_theme_font_size_override("font_size", 22)
-	enemy_status.add_theme_color_override("font_color", Color("#ff9f9f"))
-	status_row.add_child(enemy_status)
+	header.add_child(title)
 	turn_label = Label.new()
-	turn_label.add_theme_font_size_override("font_size", 22)
+	turn_label.add_theme_font_size_override("font_size", 20)
 	turn_label.add_theme_color_override("font_color", Color("#ffe2a1"))
 	turn_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status_row.add_child(turn_label)
-	player_status = Label.new()
-	player_status.add_theme_font_size_override("font_size", 22)
-	player_status.add_theme_color_override("font_color", Color("#8fe2a8"))
-	status_row.add_child(player_status)
-
-	var enemy_label := Label.new()
-	enemy_label.text = "对手场面"
-	enemy_label.add_theme_color_override("font_color", Color("#ff9f9f"))
-	root.add_child(enemy_label)
-	enemy_board = HBoxContainer.new()
-	enemy_board.custom_minimum_size = Vector2(0, 112)
-	enemy_board.add_theme_constant_override("separation", 8)
-	var enemy_frame := PanelContainer.new()
-	enemy_frame.add_theme_stylebox_override("panel", _board_style(Color(0.18, 0.10, 0.10, 0.55), Color(0.55, 0.25, 0.22, 0.7)))
-	enemy_frame.add_child(enemy_board)
-	root.add_child(enemy_frame)
-
-	var player_label := Label.new()
-	player_label.text = "你的场面  ·  点灵兽选中，再点敌方目标攻击"
-	player_label.add_theme_color_override("font_color", Color("#8fe2a8"))
-	root.add_child(player_label)
-	player_board = HBoxContainer.new()
-	player_board.custom_minimum_size = Vector2(0, 112)
-	player_board.add_theme_constant_override("separation", 8)
-	var player_frame := PanelContainer.new()
-	player_frame.add_theme_stylebox_override("panel", _board_style(Color(0.08, 0.16, 0.13, 0.55), Color(0.25, 0.55, 0.38, 0.7)))
-	player_frame.add_child(player_board)
-	root.add_child(player_frame)
-	ability_row = HBoxContainer.new()
-	ability_row.add_theme_constant_override("separation", 6)
-	root.add_child(ability_row)
-
-	var log_label := Label.new()
-	log_label.text = "对局记录"
-	log_label.add_theme_color_override("font_color", Color("#9fb1ad"))
-	root.add_child(log_label)
-	log_view = RichTextLabel.new()
-	log_view.custom_minimum_size = Vector2(0, 70)
-	log_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	log_view.scroll_following = true
-	log_view.add_theme_font_size_override("normal_font_size", 16)
-	root.add_child(log_view)
-
-	message_label = Label.new()
-	message_label.add_theme_color_override("font_color", Color("#ffd28a"))
-	message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	root.add_child(message_label)
-
-	var hand_label := Label.new()
-	hand_label.text = "手牌  ·  点击可出的灵兽"
-	hand_label.add_theme_color_override("font_color", Color("#c9d7d2"))
-	root.add_child(hand_label)
-	hand_box = HBoxContainer.new()
-	hand_box.add_theme_constant_override("separation", 6)
-	root.add_child(hand_box)
-
-	var action_row := HBoxContainer.new()
-	action_row.add_theme_constant_override("separation", 8)
-	root.add_child(action_row)
-	var hero_attack_button := Button.new()
-	hero_attack_button.text = "法宝攻击"
-	hero_attack_button.custom_minimum_size = Vector2(140, 48)
-	hero_attack_button.pressed.connect(_on_hero_attack)
-	action_row.add_child(hero_attack_button)
+	header.add_child(turn_label)
+	var new_button := Button.new()
+	new_button.text = "新开一局"
+	new_button.custom_minimum_size = Vector2(96, 38)
+	new_button.pressed.connect(new_game)
+	header.add_child(new_button)
 	end_button = Button.new()
 	end_button.text = "结束回合"
-	end_button.custom_minimum_size = Vector2(160, 48)
+	end_button.custom_minimum_size = Vector2(120, 38)
 	end_button.pressed.connect(_on_end_turn)
-	action_row.add_child(end_button)
+	header.add_child(end_button)
+
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override("separation", 10)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(body)
+
+	# Left: both heroes.
+	var left := VBoxContainer.new()
+	left.custom_minimum_size = Vector2(210, 0)
+	left.add_theme_constant_override("separation", 6)
+	body.add_child(left)
+	var enemy_panel := PanelContainer.new()
+	enemy_panel.add_theme_stylebox_override("panel", _board_style(Color(0.10, 0.05, 0.06, 0.72), Color(0.55, 0.25, 0.22, 0.7)))
+	left.add_child(enemy_panel)
+	var enemy_box := VBoxContainer.new()
+	enemy_box.add_theme_constant_override("separation", 2)
+	enemy_panel.add_child(enemy_box)
+	var enemy_portrait := TextureRect.new()
+	enemy_portrait.texture = load("res://assets/heroes/chixiao.webp")
+	enemy_portrait.custom_minimum_size = Vector2(190, 135)
+	enemy_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	enemy_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	enemy_box.add_child(enemy_portrait)
+	enemy_status = Label.new()
+	enemy_status.add_theme_font_size_override("font_size", 13)
+	enemy_status.add_theme_color_override("font_color", Color("#ffb3b3"))
+	enemy_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	enemy_box.add_child(enemy_status)
+	enemy_hp_bar = ProgressBar.new()
+	enemy_hp_bar.max_value = 30
+	enemy_hp_bar.value = 30
+	enemy_hp_bar.show_percentage = false
+	enemy_hp_bar.custom_minimum_size = Vector2(0, 8)
+	enemy_box.add_child(enemy_hp_bar)
+
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left.add_child(spacer)
+
+	var player_panel := PanelContainer.new()
+	player_panel.add_theme_stylebox_override("panel", _board_style(Color(0.05, 0.12, 0.10, 0.72), Color(0.25, 0.55, 0.38, 0.7)))
+	left.add_child(player_panel)
+	var player_box := VBoxContainer.new()
+	player_box.add_theme_constant_override("separation", 2)
+	player_panel.add_child(player_box)
+	var player_portrait := TextureRect.new()
+	player_portrait.texture = load("res://assets/cards/ling_hu.webp")
+	player_portrait.custom_minimum_size = Vector2(190, 135)
+	player_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	player_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	player_box.add_child(player_portrait)
+	player_status = Label.new()
+	player_status.add_theme_font_size_override("font_size", 13)
+	player_status.add_theme_color_override("font_color", Color("#b9f0c9"))
+	player_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	player_box.add_child(player_status)
+	player_hp_bar = ProgressBar.new()
+	player_hp_bar.max_value = 30
+	player_hp_bar.value = 30
+	player_hp_bar.show_percentage = false
+	player_hp_bar.custom_minimum_size = Vector2(0, 8)
+	player_box.add_child(player_hp_bar)
+	ability_row = HBoxContainer.new()
+	ability_row.add_theme_constant_override("separation", 4)
+	left.add_child(ability_row)
+
+	# Center: board and hand.
+	var center := VBoxContainer.new()
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.add_theme_constant_override("separation", 3)
+	body.add_child(center)
+	var enemy_label := Label.new()
+	enemy_label.text = "对手场面"
+	enemy_label.add_theme_font_size_override("font_size", 13)
+	enemy_label.add_theme_color_override("font_color", Color("#ff9f9f"))
+	center.add_child(enemy_label)
+	enemy_board = HBoxContainer.new()
+	enemy_board.custom_minimum_size = Vector2(0, 112)
+	enemy_board.add_theme_constant_override("separation", 6)
+	var enemy_frame := PanelContainer.new()
+	enemy_frame.add_theme_stylebox_override("panel", _board_style(Color(0.18, 0.10, 0.10, 0.32), Color(0.55, 0.25, 0.22, 0.45)))
+	enemy_frame.add_child(enemy_board)
+	center.add_child(enemy_frame)
+	var player_label := Label.new()
+	player_label.text = "你的场面  ·  点灵兽选中，再点敌方目标攻击"
+	player_label.add_theme_font_size_override("font_size", 13)
+	player_label.add_theme_color_override("font_color", Color("#8fe2a8"))
+	center.add_child(player_label)
+	player_board = HBoxContainer.new()
+	player_board.custom_minimum_size = Vector2(0, 112)
+	player_board.add_theme_constant_override("separation", 6)
+	var player_frame := PanelContainer.new()
+	player_frame.add_theme_stylebox_override("panel", _board_style(Color(0.08, 0.16, 0.13, 0.32), Color(0.25, 0.55, 0.38, 0.45)))
+	player_frame.add_child(player_board)
+	center.add_child(player_frame)
+	var hand_label := Label.new()
+	hand_label.text = "手牌"
+	hand_label.add_theme_font_size_override("font_size", 13)
+	hand_label.add_theme_color_override("font_color", Color("#c9d7d2"))
+	center.add_child(hand_label)
+	hand_box = HBoxContainer.new()
+	hand_box.add_theme_constant_override("separation", 4)
+	hand_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	center.add_child(hand_box)
+	message_label = Label.new()
+	message_label.add_theme_font_size_override("font_size", 13)
+	message_label.add_theme_color_override("font_color", Color("#ffd28a"))
+	message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	center.add_child(message_label)
+
+	# Right: log and weapon.
+	var right := VBoxContainer.new()
+	right.custom_minimum_size = Vector2(270, 0)
+	right.add_theme_constant_override("separation", 6)
+	body.add_child(right)
+	var log_label := Label.new()
+	log_label.text = "灵策记录"
+	log_label.add_theme_font_size_override("font_size", 18)
+	log_label.add_theme_color_override("font_color", Color("#f3dfb0"))
+	right.add_child(log_label)
+	log_view = RichTextLabel.new()
+	log_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	log_view.scroll_following = true
+	log_view.add_theme_font_size_override("normal_font_size", 14)
+	right.add_child(log_view)
+	var hero_attack_button := Button.new()
+	hero_attack_button.text = "法宝攻击"
+	hero_attack_button.custom_minimum_size = Vector2(0, 42)
+	hero_attack_button.pressed.connect(_on_hero_attack)
+	right.add_child(hero_attack_button)
+
 	_build_mulligan_layer()
 	_build_choice_layer()
 	_build_detail_layer()
@@ -531,6 +598,12 @@ func _refresh() -> void:
 	enemy_status.text = "对手  %d 命火  ·  修为 %d/%d  ·  牌库 %d" % [
 		int(e["hp"]), int(e["mana"]), int(e["max_mana"]), e["deck"].size(),
 	]
+	if enemy_hp_bar != null:
+		enemy_hp_bar.max_value = 30
+		enemy_hp_bar.value = int(e["hp"])
+	if player_hp_bar != null:
+		player_hp_bar.max_value = 30
+		player_hp_bar.value = int(p["hp"])
 	turn_label.text = "你的回合" if s["turn"] == "player" else "对手回合"
 	turn_label.add_theme_color_override("font_color", Color("#8fe2a8") if s["turn"] == "player" else Color("#ff9f9f"))
 	end_button.disabled = s["turn"] != "player" or bool(s["game_over"])
