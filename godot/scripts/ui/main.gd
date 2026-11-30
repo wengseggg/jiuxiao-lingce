@@ -3,10 +3,12 @@ extends Control
 const HomeScreenScript := preload("res://scripts/ui/home_screen.gd")
 const DeckEditorScript := preload("res://scripts/ui/deck_editor.gd")
 const BattleScreenScript := preload("res://scripts/ui/battle_screen.gd")
+const GalleryScreenScript := preload("res://scripts/ui/gallery_screen.gd")
 
 var home: Control
 var editor: Control
 var battle: Control
+var gallery: Control
 var back_button: Button
 var current_screen: Control
 
@@ -27,6 +29,9 @@ func _ready() -> void:
 	battle = BattleScreenScript.new()
 	battle.name = "战斗"
 	add_child(battle)
+	gallery = GalleryScreenScript.new()
+	gallery.name = "图鉴"
+	add_child(gallery)
 
 	back_button = Button.new()
 	back_button.text = "←"
@@ -43,6 +48,7 @@ func _ready() -> void:
 		_show(battle)
 	)
 	home.deck_editor_requested.connect(func(): _show(editor))
+	home.gallery_requested.connect(func(): _show(gallery))
 	editor.battle_requested.connect(func(hero_id: String, faction: String, deck: Array, extra: Array):
 		battle.start_battle(hero_id, faction, deck, extra)
 		_show(battle)
@@ -51,7 +57,7 @@ func _ready() -> void:
 
 func _show(screen: Control) -> void:
 	current_screen = screen
-	for child in [home, editor, battle]:
+	for child in [home, editor, battle, gallery]:
 		if child != null:
 			child.visible = child == screen
 	back_button.visible = screen != home

@@ -3,6 +3,7 @@ extends Control
 
 signal quick_battle_requested
 signal deck_editor_requested
+signal gallery_requested
 
 const HERO_ART := "res://assets/heroes/chixiao.webp"
 
@@ -97,8 +98,8 @@ func _build_ui() -> void:
 	var deck_button := _menu_entry("卷", "灵策编辑", "30 张 · 本命 / 门派")
 	deck_button.pressed.connect(func(): deck_editor_requested.emit())
 	menu.add_child(deck_button)
-	var gallery := _menu_entry("鉴", "卡牌图鉴", "开发中")
-	gallery.disabled = true
+	var gallery := _menu_entry("鉴", "卡牌图鉴", "249 张 · 全卡收录")
+	gallery.pressed.connect(func(): gallery_requested.emit())
 	menu.add_child(gallery)
 	var trial := _menu_entry("炼", "上古试炼", "开发中")
 	trial.disabled = true
