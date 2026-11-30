@@ -12,7 +12,7 @@ const HAND_MAX := 8
 const HERO_HP := 30
 const MANA_MAX := 10
 const TRAP_MAX := 3
-const MANUAL_DISCOVER_SOURCES := ["观星童子", "三卷观星", "器灵·万象", "星轨灵枢", "乘术观星"]
+const MANUAL_DISCOVER_SOURCES := ["观星童子", "三卷观星", "器灵·万象", "星轨灵枢", "乘术观星", "星火问卜", "双卷星临"]
 
 var data: GameData
 var rng := RandomNumberGenerator.new()
@@ -284,8 +284,11 @@ func _battlecry(side: String, unit: Dictionary) -> void:
 				_armor(side, 1)
 		"v4_0_10": # 双卷星临
 			var chosen := _discover(side, 2, [], "双卷星临")
-			if chosen != "" and String(_card(chosen).get("type", "")) == "spell":
-				_armor(side, 1)
+			if state.get("pending_choice", {}).is_empty():
+				if chosen != "" and String(_card(chosen).get("type", "")) == "spell":
+					_armor(side, 1)
+			else:
+				state["pending_choice"]["effect"] = "shuangjuan"
 		"res_neutral": # 器灵·万象
 			_discover(side, 1, [], "器灵·万象")
 			if p["hand"].size() >= 5:
@@ -317,10 +320,13 @@ func _resolve_spell(side: String, card_id: String, target_uid: int = -1) -> void
 				_discover(side, 1, [], "乘术观星")
 		"v4_0_24": # 星火问卜
 			var chosen := _discover(side, 1, [], "星火问卜")
-			if chosen != "" and String(_card(chosen).get("type", "")) == "spell":
-				_damage_hero(_other(side), 2)
+			if state.get("pending_choice", {}).is_empty():
+				if chosen != "" and String(_card(chosen).get("type", "")) == "spell":
+					_damage_hero(_other(side), 2)
+				else:
+					_draw(side, 1)
 			else:
-				_draw(side, 1)
+				state["pending_choice"]["effect"] = "xinghuo"
 		"yinling": # 引灵符
 			_discover_trap_and_set(side)
 		"v4_0_26": # 星陨落阵
@@ -481,10 +487,13 @@ func resolve_choice(index: int) -> bool:
 		return false
 	var chosen := String(pending.get("chosen", ""))
 	var selected := String(entries[index])
-	if selected == chosen:
+	var p := _side("player")
+	if selected != chosen:
+		pass
+	else:
+		_apply_choice_effect(pending, selected)
 		state["pending_choice"] = {}
 		return true
-	var p := _side("player")
 	if p["hand"].has(chosen):
 		p["hand"].erase(chosen)
 	elif p["grave"].has(chosen):
@@ -496,9 +505,21 @@ func resolve_choice(index: int) -> bool:
 		p["grave"].append(selected)
 	else:
 		p["hand"].append(selected)
+	_apply_choice_effect(pending, selected)
 	state["pending_choice"] = {}
 	_log("你选择了「%s」。" % _name(selected))
 	return true
+
+func _apply_choice_effect(pending: Dictionary, selected: String) -> void:
+	var effect := String(pending.get("effect", ""))
+	if effect == "xinghuo":
+		if String(_card(selected).get("type", "")) == "spell":
+			_damage_hero(_other("player"), 2)
+		else:
+			_draw("player", 1)
+	elif effect == "shuangjuan":
+		if String(_card(selected).get("type", "")) == "spell":
+			_armor("player", 1)
 
 func _discover_trap_and_set(side: String) -> void:
 	var p := _side(side)

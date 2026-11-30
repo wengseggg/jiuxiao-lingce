@@ -147,6 +147,21 @@ func _test_manual_discover(data: GameData) -> void:
 	_check(engine.state["player"]["deck"].has(chosen), "the replaced card should return to the deck")
 	_check(Dictionary(engine.state["pending_choice"]).is_empty(), "pending choice should clear after resolving")
 
+	var wrap := _fresh_engine(data)
+	wrap.state["player"]["hand"].clear()
+	wrap.state["player"]["deck"] = ["v4_0_19", "v4_0_15"]
+	wrap._battlecry("player", {"card_id": "v4_0_10", "name": "双卷星临"})
+	_check(not Dictionary(wrap.state["pending_choice"]).is_empty(), "双卷星临 should wait for the player's choice")
+	_check(String(wrap.state["pending_choice"].get("effect", "")) == "shuangjuan", "双卷星临 should defer its armor effect")
+	var wrap_entries: Array = Array(wrap.state["pending_choice"]["entries"])
+	var spell_index := -1
+	for i in range(wrap_entries.size()):
+		if String(wrap_entries[i]) == "v4_0_19":
+			spell_index = i
+	_check(spell_index >= 0, "双卷星临 candidates should include the spell")
+	wrap.resolve_choice(spell_index)
+	_check(int(wrap.state["player"]["armor"]) == 1, "choosing a spell for 双卷星临 should grant 1 armor")
+
 func _fresh_engine(data: GameData) -> BattleEngine:
 	var preset_data := DeckRulesScript.new(data).preset_for("qinglan", "玄门")
 	var engine: BattleEngine = BattleEngineScript.new(data)

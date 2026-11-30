@@ -20,7 +20,7 @@
 ## 已打通的主循环
 
 0. 开局先看 3 张起手，点击换牌后进入第 1 回合。
-0. 观星/发现时从候选牌中手动选一张；AI 仍自动选。
+0. 观星/发现时从候选牌中手动选一张；双卷星临会在选牌后再结算护甲；AI 仍自动选。
 1. 在「卡组编辑」选角色/门派，增删卡牌，规则校验通过。
 2. 点「用这套开战」。
 3. 自动切到「战斗测试」，使用当前 30 张主卡组 + 额外卡区开局。
@@ -65,7 +65,7 @@ godot/
   assets/cards/                 # 92 张 WebP
   assets/heroes/
   assets/fonts/NotoSansCJK-SC.otf
-  tests/run_tests.gd            # 86 项规则/引擎测试
+  tests/run_tests.gd            # 90 项规则/引擎测试
   tests/ui_smoke.gd             # 编辑器节点树 smoke
   tests/battle_ui_smoke.gd      # 战斗界面 smoke
   tools/export_web_data.mjs     # 从 Web 修复版重新导出
@@ -103,7 +103,7 @@ godot --headless --path godot --script res://tests/ui_smoke.gd
 当前结果：
 
 ```text
-GODOT TESTS PASS (86 checks)
+GODOT TESTS PASS (90 checks)
 UI deck size=30 extra=3 ok=true
 UI 雷部 deck size=30 ok=true has_signature=true
 BATTLE UI engine=true hand=4 turn=player
