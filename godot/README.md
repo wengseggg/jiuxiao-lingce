@@ -65,7 +65,7 @@ godot/
   assets/cards/                 # 92 张 WebP
   assets/heroes/
   assets/fonts/NotoSansCJK-SC.otf
-  tests/run_tests.gd            # 109 项规则/引擎测试
+  tests/run_tests.gd            # 153 项规则/引擎测试
   tests/ui_smoke.gd             # 编辑器节点树 smoke
   tests/battle_ui_smoke.gd      # 战斗界面 smoke
   tools/export_web_data.mjs     # 从 Web 修复版重新导出
@@ -103,7 +103,7 @@ godot --headless --path godot --script res://tests/ui_smoke.gd
 当前结果：
 
 ```text
-GODOT TESTS PASS (109 checks)
+GODOT TESTS PASS (153 checks)
 UI deck size=30 extra=3 ok=true
 UI 雷部 deck size=30 ok=true has_signature=true
 BATTLE UI engine=true hand=4 turn=player
@@ -159,3 +159,12 @@ Web 构建约 84MB，已包含 `index.wasm` / `index.pck` / PWA manifest。
 
 - 中文字体：Noto Sans CJK SC 子集，SIL Open Font License。
 - 卡图：来自现有 Web 版导出，发布前请确认素材授权。
+
+
+## PC / Windows
+
+- 导出预设：`Windows Desktop`
+- 本地构建：`godot/build/pc/jiuxiao-lingce.exe`
+- 打包：`九霄灵策-PC-v3.1-win64.zip`
+- CI：`.github/workflows/godot-pc.yml`
+- 鼠标悬停卡牌查看效果；点「详」打开完整效果。
