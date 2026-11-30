@@ -28,6 +28,7 @@ func _init() -> void:
 	_test_xuanmen_rest(data)
 	_test_sihai_rest(data)
 	_test_shanjiang_rest(data)
+	_test_jiuyou_rest(data)
 	_test_card_effects(data)
 	_test_activated_effects(data)
 	if failures.is_empty():
@@ -188,6 +189,31 @@ func _test_neutral_batch(data: GameData) -> void:
 	dragon_trap._set_trap("player", "zhanlong_fu")
 	dragon_trap._summon("enemy", "bai_chi")
 	_check(dragon_trap.state["enemy"]["board"].is_empty() and dragon_trap.state["enemy"]["deck"].has("bai_chi"), "斩龙符 should return the dragon to deck")
+
+func _test_jiuyou_rest(data: GameData) -> void:
+	var swarm := _fresh_engine(data)
+	swarm.state["player"]["grave"] = ["v4_0_15", "v4_0_15", "v4_0_15"]
+	swarm._resolve_spell("player", "v4_1_21")
+	_check(swarm._side("player")["board"].size() == 2, "百魂出冢 at 3+ grave should summon 2 tokens")
+
+	var settle := _fresh_engine(data)
+	settle.state["player"]["grave"] = ["v4_1_01", "v4_1_03"]
+	var settle_hp := int(settle.state["enemy"]["hp"])
+	settle._resolve_spell("player", "v4_1_23")
+	_check(int(settle.state["enemy"]["hp"]) == settle_hp - 3, "冥府清算 with 2 Jiuyou cards should deal 3")
+
+	var court := _fresh_engine(data)
+	court._set_trap("player", "v4_1_28")
+	court.state["player"]["grave"] = ["v4_0_15", "v4_0_15", "v4_0_15"]
+	var court_attacker := court._summon("enemy", "v4_0_15")
+	var court_hp := int(court.state["player"]["hp"])
+	court.attack("enemy", int(court_attacker["uid"]), "hero")
+	_check(int(court.state["player"]["hp"]) == court_hp, "冥契断罪 at 3+ grave should negate the attack")
+
+	var judge := _fresh_engine(data)
+	judge._set_trap("player", "v4_1_29")
+	judge._summon("enemy", "bai_chi")
+	_check(judge._side("enemy")["board"].is_empty(), "择罪冥阵 should bounce a 4+ attack summon")
 
 func _test_shanjiang_rest(data: GameData) -> void:
 	var ape := _fresh_engine(data)

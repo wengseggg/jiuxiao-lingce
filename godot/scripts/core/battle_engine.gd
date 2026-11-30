@@ -467,6 +467,25 @@ func _battlecry(side: String, unit: Dictionary) -> void:
 				_remove_trap(_other(side), foe_17["traps"][0])
 			else:
 				_damage_hero(_other(side), 1)
+		"v4_1_03": # 弃魂鬼将
+			if p["hand"].is_empty():
+				_draw(side, 1)
+			else:
+				var idx_103 := rng.randi_range(0, p["hand"].size()-1)
+				var discarded_103 := String(p["hand"][idx_103])
+				p["hand"].remove_at(idx_103); p["grave"].append(discarded_103)
+				_draw(side, 2 if _is_jiuyou(discarded_103) else 1)
+		"v4_1_04": # 立契冥侯
+			if not p["hand"].is_empty():
+				var idx_104 := rng.randi_range(0, p["hand"].size()-1)
+				var discarded_104 := String(p["hand"][idx_104])
+				p["hand"].remove_at(idx_104); p["grave"].append(discarded_104)
+				_draw(side, 1); _buff_unit(unit, 2, 2)
+		"v4_1_09": # 翻簿灵童
+			if _side(side)["grave"].size() >= 4:
+				_buff_unit(unit, 1, 1); _draw(side, 1)
+			else:
+				_mill(side, 2)
 		"bai_du": # 黄泉摆渡人
 			_revive(side, 3)
 		"v4_1_01": # 冥河使者
@@ -798,6 +817,40 @@ func _resolve_spell(side: String, card_id: String, target_uid: int = -1) -> void
 				for _i in range(2):
 					if not foe_ll["board"].is_empty():
 						_damage_unit(foe_ll["board"][rng.randi_range(0, foe_ll["board"].size() - 1)], 1)
+		"v4_1_20": # 冥河捞魂
+			var top_120: Array = []
+			for _i in range(mini(3, p["deck"].size())): top_120.append(String(p["deck"].pop_back()))
+			var picked_120 := ""
+			for id in top_120:
+				if _is_jiuyou(String(id)): picked_120 = String(id); break
+			if picked_120 == "" and not top_120.is_empty(): picked_120 = String(top_120[0])
+			for id in top_120:
+				if String(id) != picked_120: p["grave"].append(String(id))
+			if picked_120 != "" and p["hand"].size() < HAND_MAX: p["hand"].append(picked_120)
+		"v4_1_21": # 百魂出冢
+			_summon_token(side)
+			if _side(side)["grave"].size() >= 3:
+				_summon_token(side)
+				for token in p["board"]:
+					if String(token.get("card_id", "")) == "ling_mai_token": _buff_unit(token, 1, 1)
+		"v4_1_23": # 冥府清算
+			var returned_123: Array = []
+			for _i in range(mini(2, p["grave"].size())): returned_123.append(String(p["grave"].pop_back()))
+			for id in returned_123: p["deck"].push_front(String(id))
+			var all_jiuyou := not returned_123.is_empty()
+			for id in returned_123:
+				if not _is_jiuyou(String(id)): all_jiuyou = false
+			if all_jiuyou:
+				_damage_hero(_other(side), 3); _draw(side, 1)
+		"v4_1_26": # 归卷冥牒
+			if _side(side)["grave"].size() >= 4:
+				var bounce_126 := _pick_enemy_minion(side, target_uid, -1)
+				if not bounce_126.is_empty():
+					_side(_other(side))["board"].erase(bounce_126)
+					_side(_other(side))["deck"].push_back(String(bounce_126.get("card_id", "")))
+			else:
+				var dmg_126 := _pick_enemy_minion(side, target_uid, -1)
+				if not dmg_126.is_empty(): _damage_unit(dmg_126, 2)
 		"fan_hun": # 返魂灯
 			var revived := _revive(side, 3)
 			if not revived.is_empty() and _is_jiuyou(String(revived.get("card_id", ""))):
@@ -1314,7 +1367,9 @@ func _set_field(side: String, card_id: String) -> void:
 	if p["field"] != null:
 		p["grave"].append(p["field"].get("card_id", ""))
 	p["field"] = {"card_id": card_id}
-	if card_id == "v4_2_30":
+	if card_id == "v4_1_30":
+		_mill(side, 1); _draw(side, 1)
+	elif card_id == "v4_2_30":
 		_summon_shan_token(side, true)
 		_buff_shanjing(side, 1, 1)
 	elif card_id == "v4_2_13":
@@ -1330,6 +1385,15 @@ func _trigger_summon_traps(owner: String, unit: Dictionary) -> void:
 	var traps: Array = _side(trap_owner)["traps"].duplicate()
 	for trap in traps:
 		if bool(unit.get("dead", false)):
+			return
+		if String(trap.get("card_id", "")) == "v4_1_29":
+			_remove_trap(trap_owner, trap)
+			if int(unit.get("atk", 0)) >= 4:
+				_side(owner)["board"].erase(unit)
+				_side(owner)["deck"].push_back(String(unit.get("card_id", "")))
+			else:
+				unit["atk"] = maxi(0, int(unit.get("atk", 0)) - 1)
+				_damage_hero(owner, 1)
 			return
 		if String(trap.get("card_id", "")) == "v4_2_27":
 			_remove_trap(trap_owner, trap)
@@ -1425,6 +1489,13 @@ func _trigger_attack_traps(attacker_side: String, attacker: Dictionary, target: 
 			_destroy(attacker)
 			_damage_hero(attacker_side, power)
 			return true
+		if trap_id == "v4_1_28":
+			if _side(defender)["grave"].size() >= 3:
+				_remove_trap(defender, trap)
+				if not _side(defender)["grave"].is_empty():
+					_side(defender)["deck"].push_front(String(_side(defender)["grave"].pop_back()))
+				_damage_unit(attacker, 2)
+				return true
 		if trap_id == "v4_2_28":
 			_remove_trap(defender, trap)
 			_buff_shanjing(defender, 1, 1)
@@ -1760,7 +1831,9 @@ func _deathrattle(side: String, unit: Dictionary) -> void:
 		return
 	var card_id := String(unit.get("card_id", ""))
 	var p := _side(side)
-	if card_id == "v4_3_06":
+	if card_id == "v4_1_06":
+		_mill(side, 2)
+	elif card_id == "v4_3_06":
 		_gain_soul(side, 1)
 		if int(p.get("dragon_soul", 0)) >= 3:
 			_summon_young(side); _summon_young(side)
