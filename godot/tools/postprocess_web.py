@@ -27,6 +27,12 @@ html, body { background:#0b1018; }
   #jx-rotate-hint b { font-size:22px; color:#ffe6a1; }
   #jx-rotate-hint span { font-size:13px; color:#9fb1ad; line-height:1.7; }
   #jx-rotate-hint i { font-style:normal; font-size:38px; color:#8fe2a8; }
+  #jx-rotate-hint button {
+    margin-top:6px; padding:12px 20px; min-height:46px;
+    border:1px solid #e8c574; border-radius:8px;
+    background:#c9973d; color:#180e05; font:inherit; font-weight:700;
+    letter-spacing:.06em;
+  }
   #canvas { visibility:hidden !important; }
 }
 </style>
@@ -37,7 +43,26 @@ BODY = """
   <i>↻</i>
   <b>请横屏游玩《九霄灵策》</b>
   <span>手机横屏后即可进入卡组编辑与战斗<br>桌面浏览器可直接使用</span>
+  <button id="jx-enter-anyway" type="button">全屏横屏进入</button>
 </div>
+<script>
+(function () {
+  const hint = document.getElementById('jx-rotate-hint');
+  const button = document.getElementById('jx-enter-anyway');
+  const canvas = document.getElementById('canvas');
+  function enterGame() {
+    if (hint) hint.style.display = 'none';
+    if (canvas) canvas.style.visibility = 'visible';
+  }
+  async function enterFullscreenLandscape() {
+    try { await document.documentElement.requestFullscreen(); } catch (e) {}
+    try { await screen.orientation.lock('landscape'); } catch (e) {}
+    enterGame();
+  }
+  if (button) button.addEventListener('click', enterFullscreenLandscape);
+  if (new URLSearchParams(location.search).get('play') === '1') enterGame();
+})();
+</script>
 """
 
 
