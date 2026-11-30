@@ -25,6 +25,7 @@ var detail_layer: Control
 var art_cache: Dictionary = {}
 var enemy_hp_bar: ProgressBar
 var player_hp_bar: ProgressBar
+var enemy_hero_button: Button
 
 var player_status: Label
 var enemy_status: Label
@@ -158,6 +159,12 @@ func _build_ui() -> void:
 	enemy_hp_bar.show_percentage = false
 	enemy_hp_bar.custom_minimum_size = Vector2(0, 8)
 	enemy_box.add_child(enemy_hp_bar)
+	enemy_hero_button = Button.new()
+	enemy_hero_button.text = "攻击敌方命火"
+	enemy_hero_button.custom_minimum_size = Vector2(0, 30)
+	enemy_hero_button.add_theme_font_size_override("font_size", 12)
+	enemy_hero_button.pressed.connect(_on_enemy_target.bind(-1))
+	enemy_box.add_child(enemy_hero_button)
 
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -566,6 +573,31 @@ func _card_art(card_id: String) -> Texture2D:
 	art_cache[card_id] = tex
 	return tex
 
+func _fill_slots(box: HBoxContainer, board: Array, own: bool) -> void:
+	_clear(box)
+	for i in range(5):
+		var slot := PanelContainer.new()
+		slot.custom_minimum_size = Vector2(104, 112)
+		slot.add_theme_stylebox_override("panel", _board_style(Color(0.03, 0.06, 0.07, 0.55), Color(0.18, 0.28, 0.26, 0.55)))
+		if i < board.size():
+			var unit: Dictionary = board[i]
+			var card: Button = _unit_card(unit, own)
+			if own:
+				card.pressed.connect(_on_own_unit.bind(int(unit["uid"])))
+			else:
+				card.pressed.connect(_on_enemy_target.bind(int(unit["uid"])))
+			card.connect("detail_requested", Callable(self, "_show_card_detail"))
+			slot.add_child(card)
+		else:
+			var empty := Label.new()
+			empty.text = "空位"
+			empty.add_theme_font_size_override("font_size", 12)
+			empty.add_theme_color_override("font_color", Color(0.28, 0.38, 0.35, 0.8))
+			empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			slot.add_child(empty)
+		box.add_child(slot)
+
 func _unit_card(unit: Dictionary, own: bool) -> Button:
 	var card_id := String(unit.get("card_id", ""))
 	var card_data := game_data.card(card_id)
@@ -604,28 +636,19 @@ func _refresh() -> void:
 	if player_hp_bar != null:
 		player_hp_bar.max_value = 30
 		player_hp_bar.value = int(p["hp"])
-	turn_label.text = "你的回合" if s["turn"] == "player" else "对手回合"
+	turn_label.text = "%s  ·  第 %d 回合" % [
+		"你的回合" if s["turn"] == "player" else "对手回合",
+		int(s["turn_count"]),
+	]
 	turn_label.add_theme_color_override("font_color", Color("#8fe2a8") if s["turn"] == "player" else Color("#ff9f9f"))
 	end_button.disabled = s["turn"] != "player" or bool(s["game_over"])
 	_clear(enemy_board)
 	_clear(player_board)
 	_clear(hand_box)
 	_clear(ability_row)
-	for unit in e["board"]:
-		var card: Button = _unit_card(unit, false)
-		card.pressed.connect(_on_enemy_target.bind(int(unit["uid"])))
-		card.connect("detail_requested", Callable(self, "_show_card_detail"))
-		enemy_board.add_child(card)
-	var enemy_hero := Button.new()
-	enemy_hero.text = "敌方命火\n%d" % int(e["hp"])
-	enemy_hero.custom_minimum_size = Vector2(104, 112)
-	enemy_hero.pressed.connect(_on_enemy_target.bind(-1))
-	enemy_board.add_child(enemy_hero)
+	_fill_slots(enemy_board, e["board"], false)
+	_fill_slots(player_board, p["board"], true)
 	for unit in p["board"]:
-		var card: Button = _unit_card(unit, true)
-		card.pressed.connect(_on_own_unit.bind(int(unit["uid"])))
-		card.connect("detail_requested", Callable(self, "_show_card_detail"))
-		player_board.add_child(card)
 		if String(unit.get("card_id", "")) in ["ling_hu", "zhen_shi"] and not bool(unit.get("used_ability_turn", false)):
 			var ability := Button.new()
 			ability.text = "主动技" if String(unit["card_id"]) == "zhen_shi" else "吞月"
