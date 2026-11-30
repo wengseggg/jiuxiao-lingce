@@ -4,6 +4,8 @@ extends Control
 signal quick_battle_requested
 signal deck_editor_requested
 signal gallery_requested
+signal rules_requested
+signal settings_requested
 
 const HERO_ART := "res://assets/heroes/chixiao.webp"
 
@@ -101,9 +103,12 @@ func _build_ui() -> void:
 	var gallery := _menu_entry("鉴", "卡牌图鉴", "249 张 · 全卡收录")
 	gallery.pressed.connect(func(): gallery_requested.emit())
 	menu.add_child(gallery)
-	var trial := _menu_entry("炼", "上古试炼", "开发中")
-	trial.disabled = true
-	menu.add_child(trial)
+	var rules := _menu_entry("诀", "玩法说明", "召唤 · 符阵 · 修为")
+	rules.pressed.connect(func(): rules_requested.emit())
+	menu.add_child(rules)
+	var settings := _menu_entry("设", "设置", "版本 · 显示 · 信息")
+	settings.pressed.connect(func(): settings_requested.emit())
+	menu.add_child(settings)
 
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL

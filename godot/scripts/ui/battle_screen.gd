@@ -23,6 +23,7 @@ var mulligan_confirm: Button
 var choice_layer: Control
 var detail_layer: Control
 var art_cache: Dictionary = {}
+var last_banner_key: String = ""
 var enemy_hp_bar: ProgressBar
 var player_hp_bar: ProgressBar
 var enemy_hero_button: Button
@@ -649,6 +650,44 @@ func _unit_card(unit: Dictionary, own: bool) -> Button:
 	card.set_exhausted(bool(unit.get("exhausted", false)))
 	return card
 
+func _show_turn_banner(text: String) -> void:
+	var banner := Label.new()
+	banner.text = text
+	banner.add_theme_font_size_override("font_size", 40)
+	banner.add_theme_color_override("font_color", Color("#ffe2a1"))
+	banner.add_theme_color_override("font_outline_color", Color("#0a0f12"))
+	banner.add_theme_constant_override("outline_size", 8)
+	banner.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	banner.offset_top = 82
+	banner.offset_bottom = 142
+	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner.z_index = 700
+	add_child(banner)
+	banner.modulate.a = 0.0
+	banner.scale = Vector2(1.15, 1.15)
+	banner.pivot_offset = Vector2(640, 30)
+	var tween := create_tween()
+	tween.tween_property(banner, "modulate:a", 1.0, 0.16)
+	tween.parallel().tween_property(banner, "scale", Vector2.ONE, 0.16)
+	tween.tween_interval(0.55)
+	tween.tween_property(banner, "modulate:a", 0.0, 0.35)
+	tween.tween_callback(banner.queue_free)
+
+func _spawn_float(text: String, color: Color) -> void:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", 32)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", Color("#080b0e"))
+	label.add_theme_constant_override("outline_size", 6)
+	label.position = Vector2(640, 300)
+	label.z_index = 750
+	add_child(label)
+	var tween := create_tween()
+	tween.tween_property(label, "position:y", 240.0, 0.55)
+	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.55)
+	tween.tween_callback(label.queue_free)
+
 func _refresh() -> void:
 	if engine == null:
 		return
@@ -678,6 +717,10 @@ func _refresh() -> void:
 		int(s["turn_count"]),
 	]
 	turn_label.add_theme_color_override("font_color", Color("#8fe2a8") if s["turn"] == "player" else Color("#ff9f9f"))
+	var banner_key := "%s-%s" % [str(s["turn"]), str(s["turn_count"])]
+	if banner_key != last_banner_key and not bool(s["game_over"]):
+		last_banner_key = banner_key
+		_show_turn_banner("你的回合" if s["turn"] == "player" else "对手回合")
 	end_button.disabled = s["turn"] != "player" or bool(s["game_over"])
 	_clear(enemy_board)
 	_clear(player_board)
@@ -739,8 +782,12 @@ func _on_enemy_target(uid: int) -> void:
 		message_label.text = "先点一只己方灵兽。"
 		return
 	var target: Variant = "hero" if uid < 0 else uid
+	var foe_before := int(engine.state["enemy"]["hp"])
 	var ok := engine.attack("player", selected_unit, target)
 	message_label.text = "" if ok else "这个目标当前不能攻击。"
+	if ok:
+		var lost := foe_before - int(engine.state["enemy"]["hp"])
+		if lost > 0: _spawn_float("-%d" % lost, Color("#ff8b7a"))
 	selected_unit = -1
 	_refresh()
 
