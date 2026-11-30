@@ -65,7 +65,7 @@ godot/
   assets/cards/                 # 92 张 WebP
   assets/heroes/
   assets/fonts/NotoSansCJK-SC.otf
-  tests/run_tests.gd            # 100 项规则/引擎测试
+  tests/run_tests.gd            # 109 项规则/引擎测试
   tests/ui_smoke.gd             # 编辑器节点树 smoke
   tests/battle_ui_smoke.gd      # 战斗界面 smoke
   tools/export_web_data.mjs     # 从 Web 修复版重新导出
@@ -103,7 +103,7 @@ godot --headless --path godot --script res://tests/ui_smoke.gd
 当前结果：
 
 ```text
-GODOT TESTS PASS (100 checks)
+GODOT TESTS PASS (109 checks)
 UI deck size=30 extra=3 ok=true
 UI 雷部 deck size=30 ok=true has_signature=true
 BATTLE UI engine=true hand=4 turn=player

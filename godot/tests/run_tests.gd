@@ -20,6 +20,7 @@ func _init() -> void:
 	_test_mulligan(data)
 	_test_manual_discover(data)
 	_test_chixiao_effects(data)
+	_test_neutral_batch(data)
 	_test_card_effects(data)
 	_test_activated_effects(data)
 	if failures.is_empty():
@@ -132,6 +133,54 @@ func _test_mulligan(data: GameData) -> void:
 	_check(String(engine.state["phase"]) == "playing", "mulligan should enter playing phase")
 	_check(int(engine.state["player"]["hand"].size()) == 4, "after mulligan the player should have 4 cards")
 	_check(int(engine.state["player"]["max_mana"]) == 1, "first turn should have 1 mana")
+
+func _test_neutral_batch(data: GameData) -> void:
+	var tan := _fresh_engine(data)
+	tan.state["player"]["hand"] = ["v4_0_19","v4_0_19","v4_0_19","v4_0_19","v4_0_19","v4_0_19"]
+	tan.state["player"]["deck"] = ["v4_0_19", "v4_0_19"]
+	tan._resolve_spell("player", "tan_lang")
+	_check(tan.state["player"]["board"].size() == 1, "贪狼玉壶 at 6+ hand should summon a token")
+
+	var press := _fresh_engine(data)
+	press.state["enemy"]["max_mana"] = 5
+	press._resolve_spell("player", "lingmai_yazhi")
+	_check(int(press.state["enemy"]["max_mana"]) == 4, "灵脉压制 should reduce enemy max mana by 1")
+	press._set_field("enemy", "qinglan_night")
+	press.state["enemy"]["max_mana"] = 5
+	press._resolve_spell("player", "lingmai_yazhi")
+	_check(int(press.state["enemy"]["max_mana"]) == 3, "灵脉压制 should reduce by 2 against a field")
+
+	var n4 := _fresh_engine(data)
+	n4.state["player"]["deck"] = ["v4_n_1"]
+	n4._resolve_spell("player", "v4_n_4")
+	_check(n4.state["player"]["board"].size() == 1, "开卷引灵 should summon a token after drawing a minion")
+
+	var n6 := _fresh_engine(data)
+	n6._resolve_spell("player", "v4_n_6")
+	_check(n6.state["player"]["board"].size() == 1, "补灵引 should summon a token")
+
+	var dan := _fresh_engine(data)
+	dan.state["player"]["max_mana"] = 3
+	dan.state["player"]["mana"] = 3
+	dan._resolve_spell("player", "xiuwei_dan")
+	_check(int(dan.state["player"]["max_mana"]) == 4, "修为丹 should increase max mana")
+
+	var pozhen := _fresh_engine(data)
+	pozhen._set_trap("enemy", "qinglan_seal")
+	var hand_before: int = pozhen.state["player"]["hand"].size()
+	pozhen._resolve_spell("player", "pozhen_fu")
+	_check(pozhen.state["enemy"]["traps"].is_empty() and pozhen.state["player"]["hand"].size() == hand_before + 1, "破阵符 should destroy a trap and draw 1")
+
+	var intercept := _fresh_engine(data)
+	intercept._set_trap("player", "jiemai_fu")
+	var enemy_hand_before: int = intercept.state["enemy"]["hand"].size()
+	intercept._summon("enemy", "v4_0_15")
+	_check(intercept.state["enemy"]["hand"].size() == enemy_hand_before - 1, "截脉符 should make the summoner discard 1")
+
+	var dragon_trap := _fresh_engine(data)
+	dragon_trap._set_trap("player", "zhanlong_fu")
+	dragon_trap._summon("enemy", "bai_chi")
+	_check(dragon_trap.state["enemy"]["board"].is_empty() and dragon_trap.state["enemy"]["deck"].has("bai_chi"), "斩龙符 should return the dragon to deck")
 
 func _test_chixiao_effects(data: GameData) -> void:
 	var tide := _fresh_engine(data)

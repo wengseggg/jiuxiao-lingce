@@ -282,6 +282,37 @@ func _battlecry(side: String, unit: Dictionary) -> void:
 				_buff_unit(unit, bonus, bonus)
 			elif int(p["spells_cast_total"]) == 0:
 				_armor(side, 1)
+		"v4_n_1": # 灵囊鉴童
+			var top_two: Array = []
+			for _i in range(mini(2, p["deck"].size())):
+				top_two.append(String(p["deck"].pop_back()))
+			if not top_two.is_empty():
+				top_two.sort_custom(func(a, b): return int(_card(String(a)).get("cost", 0)) > int(_card(String(b)).get("cost", 0)))
+				var pick := String(top_two.pop_front())
+				for rest in top_two:
+					p["deck"].push_front(rest)
+				if p["hand"].size() < HAND_MAX:
+					p["hand"].append(pick)
+					_log("灵囊鉴童检视命簿，取走「%s」。" % _name(pick))
+				else:
+					p["grave"].append(pick)
+		"v4_n_2": # 灵衡灵卫
+			if _side(_other(side))["board"].size() > p["board"].size():
+				_draw(side, 1)
+				_damage_hero(_other(side), 1)
+			else:
+				_armor(side, 1)
+		"zhentan_lingguan": # 镇坛灵官
+			var foe_traps: Array = _side(_other(side))["traps"]
+			if not foe_traps.is_empty():
+				var removed: Dictionary = foe_traps[0]
+				_remove_trap(_other(side), removed)
+				_draw(side, 1)
+				_log("镇坛灵官破坏了敌方符阵。")
+			elif _side(_other(side))["field"] != null:
+				_side(_other(side))["grave"].append(_side(_other(side))["field"]["card_id"])
+				_side(_other(side))["field"] = null
+				_log("镇坛灵官破坏了敌方异象。")
 		"xuan_jiao": # 赤瞳玄蛟
 			var xuan_dragons := 0
 			for other in p["board"]:
@@ -381,6 +412,82 @@ func _resolve_spell(side: String, card_id: String, target_uid: int = -1) -> void
 				var tide_damage := 3 if _is_dragon(tide_target) else 2
 				_damage_unit(tide_target, tide_damage)
 				_log("龙渊怒潮对「%s」造成 %d 点伤害。" % [String(tide_target.get("name", "")), tide_damage])
+		"tan_lang": # 贪狼玉壶
+			if p["hand"].size() >= 6:
+				_draw(side, 1)
+				_summon_token(side)
+			else:
+				_draw(side, 2)
+		"lingmai_yazhi": # 灵脉压制
+			var reduction := 2 if _side(_other(side))["field"] != null else 1
+			var foe := _side(_other(side))
+			foe["max_mana"] = maxi(0, int(foe["max_mana"]) - reduction)
+			foe["mana"] = mini(int(foe["mana"]), int(foe["max_mana"]))
+			_log("灵脉压制：对手修为上限 -%d。" % reduction)
+		"v4_n_4": # 开卷引灵
+			var drawn_n4 := _draw(side, 1)
+			for id in drawn_n4:
+				if String(_card(String(id)).get("type", "")) == "monster":
+					_summon_token(side)
+					break
+		"v4_n_5": # 聚灵镜
+			_damage_hero(_other(side), 3 if p["board"].size() >= 3 else 1)
+		"v4_n_6": # 补灵引
+			_summon_token(side)
+			if p["hand"].size() < 4:
+				_draw(side, 1)
+		"lingmai_yin": # 灵脉引
+			var limit := 4 if p["field"] != null else 2
+			var summoned := _search_summon(side, limit)
+			if not summoned:
+				_summon_token(side)
+		"jiexing_yin": # 接星引
+			if prior >= 1:
+				var summoned_j := _search_summon(side, 2)
+				if summoned_j: _buff_unit(summoned_j, 1, 1)
+				else: _summon_token(side)
+			else:
+				if not _search_to_hand(side, "monster", 2):
+					_summon_token(side)
+		"tianji_lunpan": # 天机轮盘
+			var roll := rng.randi_range(0, 2)
+			if roll == 0:
+				_draw(side, 2)
+				_log("天机轮盘：抽 2 张。")
+			elif roll == 1:
+				_summon_token(side)
+				_summon_token(side)
+				_log("天机轮盘：召出 2 个符灵。")
+			else:
+				var foe_board: Array = _side(_other(side))["board"]
+				if foe_board.is_empty():
+					_damage_hero(_other(side), 2)
+				else:
+					_damage_unit(foe_board[rng.randi_range(0, foe_board.size() - 1)], 2)
+				_log("天机轮盘：降下天罚。")
+		"xiuwei_dan": # 修为丹
+			p["max_mana"] = mini(MANA_MAX, int(p["max_mana"]) + 1)
+			p["mana"] = mini(MANA_MAX, int(p["mana"]) + 1)
+			_log("修为丹：修为 +1。")
+		"pozhen_fu": # 破阵符
+			var foe_p := _side(_other(side))
+			if not foe_p["traps"].is_empty():
+				_remove_trap(_other(side), foe_p["traps"][0])
+				_draw(side, 1)
+			elif foe_p["field"] != null:
+				foe_p["grave"].append(foe_p["field"]["card_id"])
+				foe_p["field"] = null
+		"saotan_chiling": # 扫坛敕令
+			var foe_s := _side(_other(side))
+			var removed_count: int = foe_s["traps"].size()
+			for trap in foe_s["traps"].duplicate():
+				_remove_trap(_other(side), trap)
+			if foe_s["field"] != null:
+				foe_s["grave"].append(foe_s["field"]["card_id"])
+				foe_s["field"] = null
+				removed_count += 1
+			if removed_count >= 2:
+				_draw(side, 1)
 		"wan_xiang": # 万象秘境
 			_fusion(side)
 		"v4_0_22": # 周天共鸣
@@ -581,11 +688,11 @@ func _discover_trap_and_set(side: String) -> void:
 		p["hand"].append(chosen)
 	_log("引灵符取回「%s」。" % _name(chosen))
 
-func _search_to_hand(side: String, type: String) -> String:
+func _search_to_hand(side: String, type: String, max_cost: int = -1) -> String:
 	var p := _side(side)
 	for i in range(p["deck"].size() - 1, -1, -1):
 		var id := String(p["deck"][i])
-		if String(_card(id).get("type", "")) == type:
+		if String(_card(id).get("type", "")) == type and (max_cost < 0 or int(_card(id).get("cost", 0)) <= max_cost):
 			p["deck"].remove_at(i)
 			if p["hand"].size() < HAND_MAX:
 				p["hand"].append(id)
@@ -751,6 +858,25 @@ func _trigger_summon_traps(owner: String, unit: Dictionary) -> void:
 	for trap in traps:
 		if bool(unit.get("dead", false)):
 			return
+		if String(trap.get("card_id", "")) == "jiemai_fu":
+			_remove_trap(trap_owner, trap)
+			var summoner := _side(owner)
+			if not summoner["hand"].is_empty():
+				var discard_index := rng.randi_range(0, summoner["hand"].size() - 1)
+				var discarded := String(summoner["hand"][discard_index])
+				summoner["hand"].remove_at(discard_index)
+				summoner["grave"].append(discarded)
+				_log("截脉符：%s随机弃掉「%s」。" % ["你" if owner == "player" else "对手", _name(discarded)])
+			return
+		if String(trap.get("card_id", "")) == "zhanlong_fu" and _is_dragon(unit):
+			_remove_trap(trap_owner, trap)
+			var atk_z := int(unit.get("atk", 0))
+			_side(owner)["board"].erase(unit)
+			_side(owner)["deck"].append(String(unit.get("card_id", "")))
+			if atk_z >= 5:
+				_damage_hero(trap_owner, 1)
+			_log("斩龙符：将「%s」返回卡组。" % String(unit.get("name", "")))
+			return
 		if String(trap.get("card_id", "")) == "qinglan_seal":
 			_remove_trap(trap_owner, trap)
 			var atk := int(unit.get("atk", 0))
@@ -869,6 +995,16 @@ func hero_attack(side: String, target: Variant = "hero") -> bool:
 	p["hero_attacked"] = true
 	return true
 
+func _search_summon(side: String, max_cost: int) -> Dictionary:
+	var p := _side(side)
+	for i in range(p["deck"].size()):
+		var id := String(p["deck"][i])
+		var card_data := _card(id)
+		if String(card_data.get("type", "")) == "monster" and int(card_data.get("cost", 0)) <= max_cost:
+			p["deck"].remove_at(i)
+			return _summon(side, id)
+	return {}
+
 func _pick_enemy_minion(side: String, target_uid: int, max_atk: int = -1) -> Dictionary:
 	var board: Array = _side(_other(side))["board"]
 	if target_uid >= 0:
@@ -940,8 +1076,21 @@ func _destroy(unit: Dictionary, ignore_shield: bool = false) -> bool:
 			break
 	if side != "":
 		_side(side)["grave"].append(unit.get("card_id", ""))
+	_deathrattle(side, unit)
 	_log("「%s」退场。" % String(unit.get("name", "")))
 	return true
+
+func _deathrattle(side: String, unit: Dictionary) -> void:
+	if side == "":
+		return
+	var card_id := String(unit.get("card_id", ""))
+	var p := _side(side)
+	if card_id == "v4_n_3":
+		if _side(_other(side))["board"].size() >= 3:
+			_draw(side, 1)
+		else:
+			_summon_token(side)
+		_log("遗脉灵卫的遗响触发。")
 
 func _damage_hero(side: String, amount: int) -> void:
 	if amount <= 0 or state.get("game_over", false):
