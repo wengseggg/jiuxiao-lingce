@@ -49,6 +49,33 @@ func _build_ui() -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 
+	var grad := Gradient.new()
+	grad.colors = PackedColorArray([Color("#0a1a22"), Color("#11161a"), Color("#070b10")])
+	grad.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	var grad_tex := GradientTexture2D.new()
+	grad_tex.gradient = grad
+	grad_tex.width = 1280
+	grad_tex.height = 720
+	grad_tex.fill_from = Vector2(0, 0)
+	grad_tex.fill_to = Vector2(1, 1)
+	var scene_bg := TextureRect.new()
+	scene_bg.texture = grad_tex
+	scene_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scene_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	scene_bg.stretch_mode = TextureRect.STRETCH_SCALE
+	scene_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(scene_bg)
+
+	if ResourceLoader.exists("res://assets/heroes/chixiao.webp"):
+		var hero_bg := TextureRect.new()
+		hero_bg.texture = load("res://assets/heroes/chixiao.webp")
+		hero_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		hero_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		hero_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		hero_bg.modulate = Color(0.55, 0.65, 0.70, 0.22)
+		hero_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(hero_bg)
+
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
@@ -104,7 +131,10 @@ func _build_ui() -> void:
 	enemy_board = HBoxContainer.new()
 	enemy_board.custom_minimum_size = Vector2(0, 112)
 	enemy_board.add_theme_constant_override("separation", 8)
-	root.add_child(enemy_board)
+	var enemy_frame := PanelContainer.new()
+	enemy_frame.add_theme_stylebox_override("panel", _board_style(Color(0.18, 0.10, 0.10, 0.55), Color(0.55, 0.25, 0.22, 0.7)))
+	enemy_frame.add_child(enemy_board)
+	root.add_child(enemy_frame)
 
 	var player_label := Label.new()
 	player_label.text = "你的场面  ·  点灵兽选中，再点敌方目标攻击"
@@ -113,7 +143,10 @@ func _build_ui() -> void:
 	player_board = HBoxContainer.new()
 	player_board.custom_minimum_size = Vector2(0, 112)
 	player_board.add_theme_constant_override("separation", 8)
-	root.add_child(player_board)
+	var player_frame := PanelContainer.new()
+	player_frame.add_theme_stylebox_override("panel", _board_style(Color(0.08, 0.16, 0.13, 0.55), Color(0.25, 0.55, 0.38, 0.7)))
+	player_frame.add_child(player_board)
+	root.add_child(player_frame)
 	ability_row = HBoxContainer.new()
 	ability_row.add_theme_constant_override("separation", 6)
 	root.add_child(ability_row)
@@ -442,6 +475,18 @@ func confirm_mulligan() -> void:
 	mulligan_selected.clear()
 	mulligan_layer.visible = false
 	_refresh()
+
+func _board_style(fill: Color, border: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = border
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(8)
+	style.content_margin_left = 8
+	style.content_margin_right = 8
+	style.content_margin_top = 4
+	style.content_margin_bottom = 4
+	return style
 
 func _card_art(card_id: String) -> Texture2D:
 	if art_cache.has(card_id):
