@@ -6,6 +6,7 @@ extends Control
 
 const BattleEngineScript := preload("res://scripts/core/battle_engine.gd")
 const DeckRulesScript := preload("res://scripts/core/deck_rules.gd")
+const CardViewScript := preload("res://scripts/ui/card_view.gd")
 
 var game_data: GameData
 var rules: DeckRules
@@ -20,6 +21,7 @@ var mulligan_layer: Control
 var mulligan_selected: Array = []
 var mulligan_confirm: Button
 var choice_layer: Control
+var art_cache: Dictionary = {}
 
 var player_status: Label
 var enemy_status: Label
@@ -99,7 +101,7 @@ func _build_ui() -> void:
 	enemy_label.add_theme_color_override("font_color", Color("#ff9f9f"))
 	root.add_child(enemy_label)
 	enemy_board = HBoxContainer.new()
-	enemy_board.custom_minimum_size = Vector2(0, 92)
+	enemy_board.custom_minimum_size = Vector2(0, 112)
 	enemy_board.add_theme_constant_override("separation", 8)
 	root.add_child(enemy_board)
 
@@ -108,7 +110,7 @@ func _build_ui() -> void:
 	player_label.add_theme_color_override("font_color", Color("#8fe2a8"))
 	root.add_child(player_label)
 	player_board = HBoxContainer.new()
-	player_board.custom_minimum_size = Vector2(0, 92)
+	player_board.custom_minimum_size = Vector2(0, 112)
 	player_board.add_theme_constant_override("separation", 8)
 	root.add_child(player_board)
 	ability_row = HBoxContainer.new()
@@ -120,7 +122,7 @@ func _build_ui() -> void:
 	log_label.add_theme_color_override("font_color", Color("#9fb1ad"))
 	root.add_child(log_label)
 	log_view = RichTextLabel.new()
-	log_view.custom_minimum_size = Vector2(0, 150)
+	log_view.custom_minimum_size = Vector2(0, 70)
 	log_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	log_view.scroll_following = true
 	log_view.add_theme_font_size_override("normal_font_size", 16)
@@ -368,6 +370,31 @@ func confirm_mulligan() -> void:
 	mulligan_layer.visible = false
 	_refresh()
 
+func _card_art(card_id: String) -> Texture2D:
+	if art_cache.has(card_id):
+		return art_cache[card_id]
+	var path := String(game_data.art.get(card_id, ""))
+	if path == "" or not ResourceLoader.exists(path):
+		art_cache[card_id] = null
+		return null
+	var tex := load(path) as Texture2D
+	art_cache[card_id] = tex
+	return tex
+
+func _unit_card(unit: Dictionary, own: bool) -> Button:
+	var card_id := String(unit.get("card_id", ""))
+	var card_data := game_data.card(card_id)
+	var keywords: Array = []
+	if bool(unit.get("shield", false)):
+		keywords.append("shield")
+	if String(card_data.get("tribe", "")).contains("龙"):
+		keywords.append("dragon")
+	var card := CardViewScript.new()
+	card.setup(card_id, card_data, _card_art(card_id), Vector2(104, 112), true, keywords)
+	card.set_selected(own and selected_unit == int(unit.get("uid", -1)))
+	card.set_exhausted(bool(unit.get("exhausted", false)))
+	return card
+
 func _refresh() -> void:
 	if engine == null:
 		return
@@ -394,27 +421,18 @@ func _refresh() -> void:
 	_clear(hand_box)
 	_clear(ability_row)
 	for unit in e["board"]:
-		var button := Button.new()
-		button.text = "%s\n%d/%d" % [String(unit["name"]), int(unit["atk"]), int(unit["hp"])]
-		button.custom_minimum_size = Vector2(150, 80)
-		button.pressed.connect(_on_enemy_target.bind(int(unit["uid"])))
-		enemy_board.add_child(button)
+		var card: Button = _unit_card(unit, false)
+		card.pressed.connect(_on_enemy_target.bind(int(unit["uid"])))
+		enemy_board.add_child(card)
 	var enemy_hero := Button.new()
 	enemy_hero.text = "敌方命火\n%d" % int(e["hp"])
-	enemy_hero.custom_minimum_size = Vector2(130, 80)
+	enemy_hero.custom_minimum_size = Vector2(104, 112)
 	enemy_hero.pressed.connect(_on_enemy_target.bind(-1))
 	enemy_board.add_child(enemy_hero)
 	for unit in p["board"]:
-		var button := Button.new()
-		button.text = "%s\n%d/%d%s" % [
-			String(unit["name"]), int(unit["atk"]), int(unit["hp"]),
-			"  ★" if selected_unit == int(unit["uid"]) else "",
-		]
-		button.custom_minimum_size = Vector2(150, 80)
-		if bool(unit.get("exhausted", false)):
-			button.modulate = Color(0.55, 0.55, 0.55)
-		button.pressed.connect(_on_own_unit.bind(int(unit["uid"])))
-		player_board.add_child(button)
+		var card: Button = _unit_card(unit, true)
+		card.pressed.connect(_on_own_unit.bind(int(unit["uid"])))
+		player_board.add_child(card)
 		if String(unit.get("card_id", "")) in ["ling_hu", "zhen_shi"] and not bool(unit.get("used_ability_turn", false)):
 			var ability := Button.new()
 			ability.text = "主动技" if String(unit["card_id"]) == "zhen_shi" else "吞月"
@@ -426,9 +444,8 @@ func _refresh() -> void:
 		var card_data := game_data.card(card_id)
 		var wrap := VBoxContainer.new()
 		wrap.add_theme_constant_override("separation", 2)
-		var button := Button.new()
-		button.text = "%d费  %s" % [int(card_data.get("cost", 0)), String(card_data.get("name", card_id))]
-		button.custom_minimum_size = Vector2(140, 64)
+		var button := CardViewScript.new()
+		button.setup(card_id, card_data, _card_art(card_id), Vector2(108, 126), true)
 		button.disabled = s["turn"] != "player" or engine.cost_of("player", card_id) > int(p["mana"]) or bool(s["game_over"])
 		button.pressed.connect(_on_hand_card.bind(i))
 		wrap.add_child(button)
