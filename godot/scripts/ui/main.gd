@@ -1,7 +1,14 @@
 extends Control
 
+const HomeScreenScript := preload("res://scripts/ui/home_screen.gd")
 const DeckEditorScript := preload("res://scripts/ui/deck_editor.gd")
 const BattleScreenScript := preload("res://scripts/ui/battle_screen.gd")
+
+var home: Control
+var editor: Control
+var battle: Control
+var back_button: Button
+var current_screen: Control
 
 func _ready() -> void:
 	var font: Font = load("res://assets/fonts/NotoSansCJK-SC.otf")
@@ -10,16 +17,40 @@ func _ready() -> void:
 		ui_theme.default_font = font
 		ui_theme.default_font_size = 16
 		theme = ui_theme
-	var tabs := TabContainer.new()
-	tabs.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(tabs)
-	var editor := DeckEditorScript.new()
-	editor.name = "卡组编辑"
-	tabs.add_child(editor)
-	var battle := BattleScreenScript.new()
-	battle.name = "战斗测试"
-	tabs.add_child(battle)
+
+	home = HomeScreenScript.new()
+	home.name = "主页"
+	add_child(home)
+	editor = DeckEditorScript.new()
+	editor.name = "卡组编成"
+	add_child(editor)
+	battle = BattleScreenScript.new()
+	battle.name = "战斗"
+	add_child(battle)
+
+	back_button = Button.new()
+	back_button.text = "← 返回主页"
+	back_button.custom_minimum_size = Vector2(120, 40)
+	back_button.position = Vector2(18, 16)
+	back_button.z_index = 500
+	back_button.add_theme_font_size_override("font_size", 14)
+	back_button.pressed.connect(func(): _show(home))
+	add_child(back_button)
+
+	home.quick_battle_requested.connect(func():
+		battle.start_default()
+		_show(battle)
+	)
+	home.deck_editor_requested.connect(func(): _show(editor))
 	editor.battle_requested.connect(func(hero_id: String, faction: String, deck: Array, extra: Array):
 		battle.start_battle(hero_id, faction, deck, extra)
-		tabs.current_tab = 1
+		_show(battle)
 	)
+	_show(home)
+
+func _show(screen: Control) -> void:
+	current_screen = screen
+	for child in [home, editor, battle]:
+		if child != null:
+			child.visible = child == screen
+	back_button.visible = screen != home

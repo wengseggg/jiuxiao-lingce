@@ -155,6 +155,14 @@ func _build_ui() -> void:
 	_build_mulligan_layer()
 	_build_choice_layer()
 
+func start_default() -> void:
+	has_custom_loadout = false
+	loadout_hero = "qinglan"
+	loadout_faction = "玄门"
+	loadout_deck = []
+	loadout_extra = []
+	new_game()
+
 func start_battle(hero_id: String, faction: String, deck: Array, extra: Array) -> void:
 	var result := rules.validate(deck, extra, hero_id, faction)
 	if not bool(result["ok"]):
