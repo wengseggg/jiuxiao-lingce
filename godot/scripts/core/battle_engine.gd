@@ -282,6 +282,60 @@ func _battlecry(side: String, unit: Dictionary) -> void:
 				_buff_unit(unit, bonus, bonus)
 			elif int(p["spells_cast_total"]) == 0:
 				_armor(side, 1)
+		"rong_tuan": # 绒团灵兽
+			_heal_hero(side, 2 if _count_shanjing(side) >= 2 else 1)
+		"shi_ling": # 石灵童子
+			if _count_shanjing(side) >= 2:
+				_armor(side, 1)
+		"qing_zhu": # 青竹剑客
+			if int(p["cards_played_turn"]) > 0:
+				unit["shield"] = true
+		"shan_xiao": # 山魈
+			var shan_tokens := 2 if _has_card(p["board"], "shanxiao_wang") else 1
+			for _i in range(shan_tokens):
+				_summon_shan_token(side)
+		"sen_luo": # 森罗鹿灵
+			if _count_shanjing(side) >= 2:
+				_buff_unit(unit, 1, 1)
+		"v4_2_02": # 聚山妖王
+			var count_2 := _count_shanjing(side)
+			if count_2 >= 3:
+				for _i in range(2): _summon_shan_token(side)
+				_buff_shanjing(side, 1, 0)
+			else:
+				_summon_shan_token(side)
+		"v4_2_03": # 点兵山主
+			var count_3 := _count_shanjing(side)
+			_buff_unit(unit, count_3, 0)
+			_summon_shan_token(side)
+		"v4_2_04": # 寻山鹿灵
+			_search_to_hand(side, "monster", 99)
+			if _count_shanjing(side) >= 2:
+				_draw(side, 1)
+		"v4_2_05": # 结藤藤卫
+			var token_5 := _summon_shan_token(side, _count_shanjing(side) >= 3)
+			if not token_5.is_empty() and _count_shanjing(side) >= 3:
+				token_5["keywords"].append("guard")
+		"v4_2_07": # 探山猿君
+			if _count_shanjing(side) >= 2:
+				_buff_unit(unit, 1, 1)
+			else:
+				_summon_shan_token(side)
+		"v4_2_08": # 护山花妖
+			_buff_shanjing(side, 0, 1)
+			if _count_shanjing(side) >= 3:
+				_buff_shanjing(side, 1, 0)
+		"v4_2_09": # 聚灵木魅
+			var token_9 := _summon_shan_token(side)
+			if not token_9.is_empty():
+				_buff_unit(token_9, _count_shanjing(side), 0)
+		"v4_2_14": # 呼哨鹿灵
+			_summon_shan_token(side, _count_shanjing(side) >= 3)
+		"v4_2_15": # 藤甲藤卫
+			if _count_shanjing(side) >= 3:
+				_buff_unit(unit, 2, 2)
+			else:
+				unit["shield"] = true
 		"v4_n_1": # 灵囊鉴童
 			var top_two: Array = []
 			for _i in range(mini(2, p["deck"].size())):
@@ -412,6 +466,33 @@ func _resolve_spell(side: String, card_id: String, target_uid: int = -1) -> void
 				var tide_damage := 3 if _is_dragon(tide_target) else 2
 				_damage_unit(tide_target, tide_damage)
 				_log("龙渊怒潮对「%s」造成 %d 点伤害。" % [String(tide_target.get("name", "")), tide_damage])
+		"baigui": # 百鬼夜行
+			var count_b := 3 if _count_shanjing(side) >= 3 else 2
+			for _i in range(count_b): _summon_shan_token(side)
+			if count_b == 3: _draw(side, 1)
+		"v4_2_19": # 招山诀
+			_summon_shan_token(side, prior > 0)
+		"v4_2_21": # 群岭召令
+			var count_21 := 3 if _count_shanjing(side) >= 5 else 2
+			for _i in range(count_21): _summon_shan_token(side)
+			if count_21 == 3: _draw(side, 1)
+		"v4_2_22": # 山主号令
+			var amount_22 := 2 if _count_shanjing(side) >= 3 else 1
+			_buff_shanjing(side, amount_22, amount_22)
+		"v4_2_25": # 双生藤
+			_summon_shan_token(side)
+			if _count_shanjing(side) >= 3:
+				_summon_shan_token(side)
+		"v4_2_24": # 固根术
+			_buff_shanjing(side, 0, 1)
+			if _count_shanjing(side) >= 3:
+				_buff_shanjing(side, 1, 0)
+		"v4_2_26": # 落石咒
+			var rock := _pick_enemy_minion(side, target_uid, -1)
+			if not rock.is_empty():
+				var rock_damage := 4 if _count_shanjing(side) >= 3 else 2
+				_damage_unit(rock, rock_damage)
+				if rock_damage == 4: _damage_hero(_other(side), 1)
 		"tan_lang": # 贪狼玉壶
 			if p["hand"].size() >= 6:
 				_draw(side, 1)
@@ -1058,6 +1139,12 @@ func _buff_unit(unit: Dictionary, atk: int, hp: int) -> void:
 	unit["hp"] = int(unit.get("hp", 0)) + hp
 	unit["max_hp"] = int(unit.get("max_hp", 0)) + hp
 
+func _has_card(board: Array, card_id: String) -> bool:
+	for unit in board:
+		if String(unit.get("card_id", "")) == card_id:
+			return true
+	return false
+
 func _is_dragon(unit: Dictionary) -> bool:
 	if String(unit.get("tribe", "")).contains("龙"):
 		return true
@@ -1108,7 +1195,19 @@ func _deathrattle(side: String, unit: Dictionary) -> void:
 		return
 	var card_id := String(unit.get("card_id", ""))
 	var p := _side(side)
-	if card_id == "v4_n_3":
+	if card_id == "san_mu":
+		_discover(side, 3, [], "三目灵猴")
+	elif card_id == "v4_2_06":
+		var count_6 := 3 if _count_shanjing(side) >= 3 else 2
+		for _i in range(count_6): _summon_shan_token(side)
+	elif card_id == "v4_2_12":
+		_summon_shan_token(side)
+		_buff_shanjing(side, 1, 0)
+	elif card_id == "v4_2_18":
+		_summon_shan_token(side)
+		if _count_shanjing(side) >= 3:
+			_draw(side, 1)
+	elif card_id == "v4_n_3":
 		if _side(_other(side))["board"].size() >= 3:
 			_draw(side, 1)
 		else:
@@ -1142,6 +1241,36 @@ func _summon_token(side: String) -> void:
 	if _side(side)["board"].size() >= BOARD_MAX:
 		return
 	_summon(side, "ling_mai_token", false)
+
+func _summon_shan_token(side: String, guard: bool = false) -> Dictionary:
+	if _side(side)["board"].size() >= BOARD_MAX:
+		return {}
+	var unit := _summon(side, "shan_token", false)
+	if guard and not unit.is_empty():
+		if not Array(unit.get("keywords", [])).has("guard"):
+			unit["keywords"].append("guard")
+		unit["guard"] = true
+	return unit
+
+func _count_shanjing(side: String) -> int:
+	var count := 0
+	for unit in _side(side)["board"]:
+		if String(_card(String(unit.get("card_id", ""))).get("faction", "")) == "山精" or String(unit.get("card_id", "")) == "shan_token":
+			count += 1
+	return count
+
+func _buff_shanjing(side: String, atk: int, hp: int) -> void:
+	for unit in _side(side)["board"]:
+		if String(_card(String(unit.get("card_id", ""))).get("faction", "")) == "山精" or String(unit.get("card_id", "")) == "shan_token":
+			_buff_unit(unit, atk, hp)
+
+func _is_shanjing(unit: Dictionary) -> bool:
+	return String(_card(String(unit.get("card_id", ""))).get("faction", "")) == "山精" or String(unit.get("card_id", "")) == "shan_token"
+
+func _heal_hero(side: String, amount: int) -> void:
+	var p := _side(side)
+	p["hp"] = mini(HERO_HP, int(p["hp"]) + amount)
+	_log("%s恢复 %d 点命火。" % ["你" if side == "player" else "对手", amount])
 
 func end_turn(side: String) -> bool:
 	if state.get("game_over", false) or state["turn"] != side:

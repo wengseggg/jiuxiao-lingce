@@ -21,6 +21,7 @@ func _init() -> void:
 	_test_manual_discover(data)
 	_test_chixiao_effects(data)
 	_test_neutral_batch(data)
+	_test_shanjiang_batch(data)
 	_test_card_effects(data)
 	_test_activated_effects(data)
 	if failures.is_empty():
@@ -181,6 +182,42 @@ func _test_neutral_batch(data: GameData) -> void:
 	dragon_trap._set_trap("player", "zhanlong_fu")
 	dragon_trap._summon("enemy", "bai_chi")
 	_check(dragon_trap.state["enemy"]["board"].is_empty() and dragon_trap.state["enemy"]["deck"].has("bai_chi"), "斩龙符 should return the dragon to deck")
+
+func _test_shanjiang_batch(data: GameData) -> void:
+	var heal := _fresh_engine(data)
+	heal.state["player"]["hp"] = 20
+	heal._summon("player", "rong_tuan")
+	_check(int(heal.state["player"]["hp"]) == 21, "绒团灵兽 alone should heal 1")
+
+	var xiao := _fresh_engine(data)
+	xiao._summon("player", "shan_xiao")
+	_check(xiao._side("player")["board"].size() == 2, "山魈 should summon 1 token")
+
+	var baigui := _fresh_engine(data)
+	baigui._resolve_spell("player", "baigui")
+	_check(baigui._side("player")["board"].size() == 2, "百鬼夜行 should summon 2 tokens with a small board")
+
+	var buff := _fresh_engine(data)
+	buff._summon("player", "shan_token")
+	buff._summon("player", "shan_token")
+	buff._summon("player", "shan_token")
+	var before_atk := int(buff._side("player")["board"][0]["atk"])
+	buff._resolve_spell("player", "v4_2_22")
+	_check(int(buff._side("player")["board"][0]["atk"]) == before_atk + 2, "山主号令 at 3+ should give +2/+2")
+
+	var rattle := _fresh_engine(data)
+	var stone := rattle._summon("player", "v4_2_06")
+	rattle._destroy(stone, true)
+	_check(rattle._side("player")["board"].size() == 2, "石冢石精 should summon 2 tokens on death")
+
+	var rock := _fresh_engine(data)
+	var target := rock._summon("enemy", "v4_0_15")
+	rock._summon("player", "shan_token")
+	rock._summon("player", "shan_token")
+	rock._summon("player", "shan_token")
+	var target_hp := int(target["hp"])
+	rock._resolve_spell("player", "v4_2_26", int(target["uid"]))
+	_check(int(target["hp"]) == target_hp - 4, "落石咒 at 3+ should deal 4")
 
 func _test_chixiao_effects(data: GameData) -> void:
 	var tide := _fresh_engine(data)
