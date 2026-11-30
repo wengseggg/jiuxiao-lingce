@@ -12,6 +12,7 @@ const HAND_MAX := 8
 const HERO_HP := 30
 const MANA_MAX := 10
 const TRAP_MAX := 3
+const MANUAL_DISCOVER_SOURCES := ["观星童子", "三卷观星", "器灵·万象", "星轨灵枢", "乘术观星"]
 
 var data: GameData
 var rng := RandomNumberGenerator.new()
@@ -33,6 +34,7 @@ func start(player_hero: String, player_deck: Array, enemy_hero: String, enemy_de
 		"player": _make_side(player_hero, player_deck, player_extra),
 		"enemy": _make_side(enemy_hero, enemy_deck, enemy_extra),
 		"log": [],
+		"pending_choice": {},
 	}
 	_shuffle(state["player"]["deck"])
 	_shuffle(state["enemy"]["deck"])
@@ -460,7 +462,43 @@ func _discover(side: String, count: int, allowed_types: Array, source: String = 
 	else:
 		p["hand"].append(chosen)
 		_log("「%s」发现「%s」。" % [source if source != "" else "观星", _name(chosen)])
+	if side == "player" and entries.size() > 1 and MANUAL_DISCOVER_SOURCES.has(source):
+		state["pending_choice"] = {
+			"kind": "discover",
+			"source": source,
+			"entries": entries.duplicate(),
+			"chosen": chosen,
+		}
+		_log("请选择要保留的发现牌。")
 	return chosen
+
+func resolve_choice(index: int) -> bool:
+	var pending: Dictionary = state.get("pending_choice", {})
+	if pending.is_empty() or String(pending.get("kind", "")) != "discover":
+		return false
+	var entries: Array = Array(pending.get("entries", []))
+	if index < 0 or index >= entries.size():
+		return false
+	var chosen := String(pending.get("chosen", ""))
+	var selected := String(entries[index])
+	if selected == chosen:
+		state["pending_choice"] = {}
+		return true
+	var p := _side("player")
+	if p["hand"].has(chosen):
+		p["hand"].erase(chosen)
+	elif p["grave"].has(chosen):
+		p["grave"].erase(chosen)
+	if p["deck"].has(selected):
+		p["deck"].erase(selected)
+	p["deck"].append(chosen)
+	if p["hand"].size() >= HAND_MAX:
+		p["grave"].append(selected)
+	else:
+		p["hand"].append(selected)
+	state["pending_choice"] = {}
+	_log("你选择了「%s」。" % _name(selected))
+	return true
 
 func _discover_trap_and_set(side: String) -> void:
 	var p := _side(side)

@@ -18,6 +18,7 @@ func _init() -> void:
 	_test_new_deck_rule(data)
 	_test_battle(data)
 	_test_mulligan(data)
+	_test_manual_discover(data)
 	_test_card_effects(data)
 	_test_activated_effects(data)
 	if failures.is_empty():
@@ -130,6 +131,21 @@ func _test_mulligan(data: GameData) -> void:
 	_check(String(engine.state["phase"]) == "playing", "mulligan should enter playing phase")
 	_check(int(engine.state["player"]["hand"].size()) == 4, "after mulligan the player should have 4 cards")
 	_check(int(engine.state["player"]["max_mana"]) == 1, "first turn should have 1 mana")
+
+func _test_manual_discover(data: GameData) -> void:
+	var engine := _fresh_engine(data)
+	engine.state["player"]["hand"].clear()
+	engine.state["player"]["deck"] = ["v4_0_19", "v4_0_24"]
+	var chosen := engine._discover("player", 2, [], "观星童子")
+	_check(not Dictionary(engine.state["pending_choice"]).is_empty(), "player discover should create a pending choice")
+	_check(engine.state["player"]["hand"].has(chosen), "auto-picked discover card should be in hand before choice")
+	var entries: Array = Array(engine.state["pending_choice"]["entries"])
+	var alt_index := 1 if String(entries[0]) == chosen else 0
+	var alt := String(entries[alt_index])
+	_check(engine.resolve_choice(alt_index), "resolve_choice should accept a valid candidate")
+	_check(engine.state["player"]["hand"].has(alt) and not engine.state["player"]["hand"].has(chosen), "manual choice should replace the auto-picked card")
+	_check(engine.state["player"]["deck"].has(chosen), "the replaced card should return to the deck")
+	_check(Dictionary(engine.state["pending_choice"]).is_empty(), "pending choice should clear after resolving")
 
 func _fresh_engine(data: GameData) -> BattleEngine:
 	var preset_data := DeckRulesScript.new(data).preset_for("qinglan", "玄门")

@@ -19,6 +19,7 @@ var has_custom_loadout: bool = false
 var mulligan_layer: Control
 var mulligan_selected: Array = []
 var mulligan_confirm: Button
+var choice_layer: Control
 
 var player_status: Label
 var enemy_status: Label
@@ -152,6 +153,7 @@ func _build_ui() -> void:
 	end_button.pressed.connect(_on_end_turn)
 	action_row.add_child(end_button)
 	_build_mulligan_layer()
+	_build_choice_layer()
 
 func start_battle(hero_id: String, faction: String, deck: Array, extra: Array) -> void:
 	var result := rules.validate(deck, extra, hero_id, faction)
@@ -209,6 +211,75 @@ func _build_mulligan_layer() -> void:
 	mulligan_layer.z_index = 1000
 	mulligan_layer.visible = false
 	add_child(mulligan_layer)
+
+func _build_choice_layer() -> void:
+	choice_layer = Control.new()
+	choice_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	choice_layer.z_index = 900
+	choice_layer.visible = false
+	add_child(choice_layer)
+
+func _show_choice() -> void:
+	if engine == null or choice_layer == null:
+		return
+	var pending: Dictionary = engine.state.get("pending_choice", {})
+	if pending.is_empty():
+		choice_layer.visible = false
+		return
+	for child in choice_layer.get_children():
+		child.queue_free()
+	choice_layer.visible = true
+	var bg := ColorRect.new()
+	bg.color = Color(0.02, 0.03, 0.06, 0.92)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	choice_layer.add_child(bg)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	choice_layer.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(760, 360)
+	center.add_child(panel)
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 18)
+	panel.add_child(margin)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	margin.add_child(box)
+	var title := Label.new()
+	title.text = String(pending.get("source", "观星"))
+	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_color_override("font_color", Color("#f3dfb0"))
+	box.add_child(title)
+	var hint := Label.new()
+	hint.text = "从发现的牌中选择一张加入手牌。"
+	hint.add_theme_color_override("font_color", Color("#9fb1ad"))
+	box.add_child(hint)
+	var cards := HBoxContainer.new()
+	cards.add_theme_constant_override("separation", 12)
+	cards.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_child(cards)
+	var entries: Array = Array(pending.get("entries", []))
+	for i in range(entries.size()):
+		var card_id := String(entries[i])
+		var card_data := game_data.card(card_id)
+		var button := Button.new()
+		button.text = "%d费  %s" % [int(card_data.get("cost", 0)), String(card_data.get("name", card_id))]
+		button.custom_minimum_size = Vector2(210, 120)
+		button.tooltip_text = String(card_data.get("text", ""))
+		var art_path := String(game_data.art.get(card_id, ""))
+		if art_path != "" and ResourceLoader.exists(art_path):
+			button.icon = load(art_path) as Texture2D
+			button.add_theme_constant_override("icon_max_width", 44)
+		button.pressed.connect(_on_choice_pick.bind(i))
+		cards.add_child(button)
+
+func _on_choice_pick(index: int) -> void:
+	if engine == null:
+		return
+	engine.resolve_choice(index)
+	choice_layer.visible = false
+	_refresh()
 
 func _show_mulligan() -> void:
 	if engine == null or mulligan_layer == null:
@@ -366,6 +437,8 @@ func _refresh() -> void:
 	log_view.text = "\n".join(lines)
 	if bool(s["game_over"]):
 		message_label.text = "对局结束：%s" % ("你赢了" if s["winner"] == "player" else "你输了")
+	if choice_layer != null and not choice_layer.visible and not Dictionary(s.get("pending_choice", {})).is_empty():
+		_show_choice()
 
 func _clear(node: Node) -> void:
 	for child in node.get_children():

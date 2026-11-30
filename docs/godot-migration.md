@@ -18,7 +18,7 @@
 | 卡组编辑器 | ✅ | 规则校验、卡图缩略图、当前卡组直接开战 |
 | 战斗引擎 V1（玄门套部分效果/符阵/法宝/AI） | 🟡 | `godot/scripts/core/battle_engine.gd`；部分主动/反应效果待补 |
 | 战斗界面 V1 | ✅ | `godot/scripts/ui/battle_screen.gd`，含起手换牌 |
-| Headless 规则/效果测试（80 项） | ✅ | `godot/tests/run_tests.gd` |
+| Headless 规则/效果测试（86 项） | ✅ | `godot/tests/run_tests.gd` |
 | Web 导出 | ✅ | `godot/build/web/`，手机竖屏横屏提示 |
 | Android APK | ⏳ | 需要 SDK/JDK 或云端 CI |
 | 卡组编辑器 UI smoke | ✅ | `godot/tests/ui_smoke.gd` |
