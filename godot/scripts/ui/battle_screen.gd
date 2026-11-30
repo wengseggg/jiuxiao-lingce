@@ -21,6 +21,7 @@ var mulligan_layer: Control
 var mulligan_selected: Array = []
 var mulligan_confirm: Button
 var choice_layer: Control
+var detail_layer: Control
 var art_cache: Dictionary = {}
 
 var player_status: Label
@@ -156,6 +157,7 @@ func _build_ui() -> void:
 	action_row.add_child(end_button)
 	_build_mulligan_layer()
 	_build_choice_layer()
+	_build_detail_layer()
 
 func start_default() -> void:
 	has_custom_loadout = false
@@ -221,6 +223,77 @@ func _build_mulligan_layer() -> void:
 	mulligan_layer.z_index = 1000
 	mulligan_layer.visible = false
 	add_child(mulligan_layer)
+
+func _build_detail_layer() -> void:
+	detail_layer = Control.new()
+	detail_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	detail_layer.z_index = 1100
+	detail_layer.visible = false
+	add_child(detail_layer)
+
+func _show_card_detail(card_id: String) -> void:
+	if detail_layer == null or card_id == "":
+		return
+	for child in detail_layer.get_children():
+		child.queue_free()
+	detail_layer.visible = true
+	var bg := ColorRect.new()
+	bg.color = Color(0.02, 0.03, 0.05, 0.94)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_STOP
+	detail_layer.add_child(bg)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	detail_layer.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(820, 430)
+	center.add_child(panel)
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 18)
+	panel.add_child(margin)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	margin.add_child(row)
+	var art_path := String(game_data.art.get(card_id, ""))
+	if art_path != "" and ResourceLoader.exists(art_path):
+		var art := TextureRect.new()
+		art.texture = load(art_path)
+		art.custom_minimum_size = Vector2(280, 390)
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		row.add_child(art)
+	var info := VBoxContainer.new()
+	info.add_theme_constant_override("separation", 8)
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(info)
+	var card_data := game_data.card(card_id)
+	var title := Label.new()
+	title.text = String(card_data.get("name", card_id))
+	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_color_override("font_color", Color("#f3dfb0"))
+	info.add_child(title)
+	var meta := Label.new()
+	meta.text = "%d费  ·  %s  ·  %d/%d" % [
+		int(card_data.get("cost", 0)), String(card_data.get("type", "")),
+		int(card_data.get("atk", 0)), int(card_data.get("hp", 0)),
+	]
+	meta.add_theme_font_size_override("font_size", 18)
+	meta.add_theme_color_override("font_color", Color("#9fb1ad"))
+	info.add_child(meta)
+	var text := Label.new()
+	text.text = String(card_data.get("text", ""))
+	text.add_theme_font_size_override("font_size", 22)
+	text.add_theme_color_override("font_color", Color("#e8f3ea"))
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.custom_minimum_size = Vector2(420, 180)
+	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	info.add_child(text)
+	var close := Button.new()
+	close.text = "关闭"
+	close.custom_minimum_size = Vector2(120, 44)
+	close.pressed.connect(func(): detail_layer.visible = false)
+	info.add_child(close)
 
 func _build_choice_layer() -> void:
 	choice_layer = Control.new()
@@ -423,6 +496,7 @@ func _refresh() -> void:
 	for unit in e["board"]:
 		var card: Button = _unit_card(unit, false)
 		card.pressed.connect(_on_enemy_target.bind(int(unit["uid"])))
+		card.connect("detail_requested", Callable(self, "_show_card_detail"))
 		enemy_board.add_child(card)
 	var enemy_hero := Button.new()
 	enemy_hero.text = "敌方命火\n%d" % int(e["hp"])
@@ -432,6 +506,7 @@ func _refresh() -> void:
 	for unit in p["board"]:
 		var card: Button = _unit_card(unit, true)
 		card.pressed.connect(_on_own_unit.bind(int(unit["uid"])))
+		card.connect("detail_requested", Callable(self, "_show_card_detail"))
 		player_board.add_child(card)
 		if String(unit.get("card_id", "")) in ["ling_hu", "zhen_shi"] and not bool(unit.get("used_ability_turn", false)):
 			var ability := Button.new()
@@ -448,6 +523,7 @@ func _refresh() -> void:
 		button.setup(card_id, card_data, _card_art(card_id), Vector2(108, 126), true)
 		button.disabled = s["turn"] != "player" or engine.cost_of("player", card_id) > int(p["mana"]) or bool(s["game_over"])
 		button.pressed.connect(_on_hand_card.bind(i))
+		button.connect("detail_requested", Callable(self, "_show_card_detail"))
 		wrap.add_child(button)
 		if engine.can_special_summon("player", i):
 			var special := Button.new()

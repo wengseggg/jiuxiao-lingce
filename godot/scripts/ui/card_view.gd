@@ -1,12 +1,16 @@
 class_name CardView
 extends Button
 
+signal detail_requested(card_id: String)
+
 ## Full-art card surface for the battlefield/hand. Effect text is tooltip-only.
 
 var _selected := false
 var _exhausted := false
+var _card_id := ""
 
 func setup(card_id: String, card_data: Dictionary, art: Texture2D, size: Vector2, show_stats: bool = true, extra_keywords: Array = []) -> void:
+	_card_id = card_id
 	custom_minimum_size = size
 	clip_contents = true
 	flat = false
@@ -85,6 +89,21 @@ func setup(card_id: String, card_data: Dictionary, art: Texture2D, size: Vector2
 	name.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(name)
 
+	var detail := Button.new()
+	detail.text = "详"
+	detail.add_theme_font_size_override("font_size", 12)
+	detail.custom_minimum_size = Vector2(22, 20)
+	detail.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	detail.offset_left = 5
+	detail.offset_top = -25
+	detail.offset_right = 27
+	detail.offset_bottom = -5
+	detail.mouse_filter = Control.MOUSE_FILTER_STOP
+	detail.add_theme_stylebox_override("normal", _mini_style(Color(0.05, 0.08, 0.09, 0.85), Color(0.55, 0.62, 0.58, 0.8)))
+	detail.add_theme_stylebox_override("hover", _mini_style(Color(0.12, 0.18, 0.16, 0.95), Color("#f3dfb0")))
+	detail.pressed.connect(func(): detail_requested.emit(_card_id))
+	add_child(detail)
+
 	if show_stats:
 		var stats := Label.new()
 		stats.text = "攻 %d   命 %d" % [int(card_data.get("atk", 0)), int(card_data.get("hp", 0))]
@@ -122,6 +141,14 @@ func _apply_style(fill: Color, border: Color, width: int) -> void:
 	add_theme_stylebox_override("hover", style)
 	add_theme_stylebox_override("pressed", style)
 	add_theme_stylebox_override("focus", style)
+
+func _mini_style(fill: Color, border: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = border
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(3)
+	return style
 
 func _chip_style(key: String) -> StyleBoxFlat:
 	var colors := {
