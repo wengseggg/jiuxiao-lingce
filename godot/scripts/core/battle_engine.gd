@@ -21,10 +21,11 @@ var next_uid := 1
 func _init(game_data: GameData) -> void:
 	data = game_data
 
-func start(player_hero: String, player_deck: Array, enemy_hero: String, enemy_deck: Array, seed: int = 1, player_extra: Array = [], enemy_extra: Array = []) -> Dictionary:
+func start(player_hero: String, player_deck: Array, enemy_hero: String, enemy_deck: Array, seed: int = 1, player_extra: Array = [], enemy_extra: Array = [], auto_start: bool = true) -> Dictionary:
 	rng.seed = seed
 	next_uid = 1
 	state = {
+		"phase": "mulligan" if not auto_start else "playing",
 		"turn": "player",
 		"turn_count": 0,
 		"game_over": false,
@@ -37,12 +38,46 @@ func start(player_hero: String, player_deck: Array, enemy_hero: String, enemy_de
 	_shuffle(state["enemy"]["deck"])
 	_draw("player", 3)
 	_draw("enemy", 3)
-	_begin_turn("player")
+	if auto_start:
+		_begin_turn("player")
+	else:
+		state["busy"] = true
+		_log("起手换牌：选择要替换的牌，确认后进入第 1 回合。")
 	_log("对局开始：%s vs %s" % [
 		String(state["player"]["hero"].get("name", "")),
 		String(state["enemy"]["hero"].get("name", "")),
 	])
 	return state
+
+func finish_mulligan(player_indices: Array, enemy_indices: Array = []) -> bool:
+	if state.get("phase", "") != "mulligan" or state.get("game_over", false):
+		return false
+	_mulligan_side("player", player_indices)
+	_mulligan_side("enemy", enemy_indices)
+	state["phase"] = "playing"
+	state["busy"] = false
+	_begin_turn("player")
+	return true
+
+func _mulligan_side(side: String, indices: Array) -> void:
+	var p := _side(side)
+	var unique: Array = []
+	for value in indices:
+		var index := int(value)
+		if index >= 0 and index < p["hand"].size() and not unique.has(index):
+			unique.append(index)
+	unique.sort()
+	unique.reverse()
+	var replaced := 0
+	for index in unique:
+		p["hand"].remove_at(index)
+		replaced += 1
+	if replaced <= 0:
+		_log("%s保留了全部起手牌。" % ["你" if side == "player" else "对手"])
+		return
+	_shuffle(p["deck"])
+	_draw(side, replaced)
+	_log("%s换掉了 %d 张起手牌。" % ["你" if side == "player" else "对手", replaced])
 
 func _make_side(hero_id: String, deck: Array, extra: Array) -> Dictionary:
 	var hero := data.hero(hero_id)
@@ -96,6 +131,7 @@ func _name(card_id: String) -> String:
 func _begin_turn(side: String) -> void:
 	if state.get("game_over", false):
 		return
+	state["phase"] = "playing"
 	state["turn"] = side
 	state["turn_count"] = int(state["turn_count"]) + 1
 	var p := _side(side)

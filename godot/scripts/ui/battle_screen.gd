@@ -16,6 +16,9 @@ var loadout_faction: String = "玄门"
 var loadout_deck: Array = []
 var loadout_extra: Array = []
 var has_custom_loadout: bool = false
+var mulligan_layer: Control
+var mulligan_selected: Array = []
+var mulligan_confirm: Button
 
 var player_status: Label
 var enemy_status: Label
@@ -148,6 +151,7 @@ func _build_ui() -> void:
 	end_button.custom_minimum_size = Vector2(160, 48)
 	end_button.pressed.connect(_on_end_turn)
 	action_row.add_child(end_button)
+	_build_mulligan_layer()
 
 func start_battle(hero_id: String, faction: String, deck: Array, extra: Array) -> void:
 	var result := rules.validate(deck, extra, hero_id, faction)
@@ -191,12 +195,98 @@ func new_game() -> void:
 	engine.start(
 		hero_id, deck,
 		enemy_hero, Array(enemy_preset["deck"]),
-		randi(), extra, Array(enemy_preset.get("extra", []))
+		randi(), extra, Array(enemy_preset.get("extra", [])), false
 	)
-	message_label.text = "已开局：%s（%s） vs %s。" % [
+	message_label.text = "起手换牌：%s（%s） vs %s。" % [
 		String(game_data.hero(hero_id).get("name", hero_id)), faction,
 		String(game_data.hero(enemy_hero).get("name", enemy_hero)),
 	]
+	_show_mulligan()
+
+func _build_mulligan_layer() -> void:
+	mulligan_layer = Control.new()
+	mulligan_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mulligan_layer.z_index = 1000
+	mulligan_layer.visible = false
+	add_child(mulligan_layer)
+
+func _show_mulligan() -> void:
+	if engine == null or mulligan_layer == null:
+		return
+	for child in mulligan_layer.get_children():
+		child.queue_free()
+	mulligan_selected.clear()
+	mulligan_layer.visible = true
+	var bg := ColorRect.new()
+	bg.color = Color(0.02, 0.03, 0.06, 0.94)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mulligan_layer.add_child(bg)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mulligan_layer.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(900, 420)
+	center.add_child(panel)
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 20)
+	panel.add_child(margin)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	margin.add_child(box)
+	var title := Label.new()
+	title.text = "起手换牌"
+	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_color_override("font_color", Color("#f3dfb0"))
+	box.add_child(title)
+	var hint := Label.new()
+	hint.text = "点击要替换的牌，然后开始对局；换掉的牌会洗回命簿并抽回同样数量。"
+	hint.add_theme_color_override("font_color", Color("#9fb1ad"))
+	box.add_child(hint)
+	var cards := HBoxContainer.new()
+	cards.add_theme_constant_override("separation", 12)
+	cards.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_child(cards)
+	var p: Dictionary = engine.state["player"]
+	for i in range(p["hand"].size()):
+		var card_id := String(p["hand"][i])
+		var card_data := game_data.card(card_id)
+		var button := Button.new()
+		button.toggle_mode = true
+		button.text = "%d费  %s" % [int(card_data.get("cost", 0)), String(card_data.get("name", card_id))]
+		button.custom_minimum_size = Vector2(210, 120)
+		button.tooltip_text = String(card_data.get("text", ""))
+		var art_path := String(game_data.art.get(card_id, ""))
+		if art_path != "" and ResourceLoader.exists(art_path):
+			button.icon = load(art_path) as Texture2D
+			button.add_theme_constant_override("icon_max_width", 44)
+		button.toggled.connect(func(on: bool): _on_mulligan_toggled(i, on))
+		cards.add_child(button)
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_END
+	actions.add_theme_constant_override("separation", 10)
+	box.add_child(actions)
+	mulligan_confirm = Button.new()
+	mulligan_confirm.text = "开始对局"
+	mulligan_confirm.custom_minimum_size = Vector2(180, 46)
+	mulligan_confirm.pressed.connect(confirm_mulligan)
+	actions.add_child(mulligan_confirm)
+
+func _on_mulligan_toggled(index: int, on: bool) -> void:
+	if on:
+		if not mulligan_selected.has(index):
+			mulligan_selected.append(index)
+	else:
+		mulligan_selected.erase(index)
+	if mulligan_confirm != null:
+		mulligan_confirm.text = "开始对局" if mulligan_selected.is_empty() else "换 %d 张并开始" % mulligan_selected.size()
+
+func confirm_mulligan() -> void:
+	if engine == null or mulligan_layer == null:
+		return
+	engine.finish_mulligan(mulligan_selected.duplicate())
+	mulligan_selected.clear()
+	mulligan_layer.visible = false
 	_refresh()
 
 func _refresh() -> void:

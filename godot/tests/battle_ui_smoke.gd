@@ -16,13 +16,23 @@ func _run() -> void:
 	get_root().add_child(screen)
 	await process_frame
 	await process_frame
-	var ok := screen.engine != null and int(screen.engine.state["player"]["hand"].size()) == 4
+	var ok: bool = screen.engine != null \
+		and screen.mulligan_layer != null and screen.mulligan_layer.visible \
+		and int(screen.engine.state["player"]["hand"].size()) == 3
+	screen.confirm_mulligan()
+	await process_frame
+	ok = ok and int(screen.engine.state["player"]["hand"].size()) == 4 \
+		and String(screen.engine.state["phase"]) == "playing"
+
 	screen.start_battle("qinglan", "雷部", Array(preset["deck"]), Array(preset["extra"]))
 	await process_frame
-	var custom_ok := screen.engine != null \
+	var custom_open: bool = screen.mulligan_layer.visible and int(screen.engine.state["player"]["hand"].size()) == 3
+	screen.confirm_mulligan()
+	await process_frame
+	var custom_ok: bool = custom_open \
 		and String(screen.engine.state["player"]["hero_id"]) == "qinglan" \
 		and int(screen.engine.state["player"]["deck"].size()) + int(screen.engine.state["player"]["hand"].size()) == 30
-	print("BATTLE UI default=%s custom_loadout=%s hand=%d" % [
+	print("BATTLE UI default_mulligan=%s custom_loadout=%s hand=%d" % [
 		str(ok), str(custom_ok),
 		int(screen.engine.state["player"]["hand"].size()) if screen.engine != null else -1,
 	])

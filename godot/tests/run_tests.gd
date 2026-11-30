@@ -17,6 +17,7 @@ func _init() -> void:
 	_test_presets(data)
 	_test_new_deck_rule(data)
 	_test_battle(data)
+	_test_mulligan(data)
 	_test_card_effects(data)
 	_test_activated_effects(data)
 	if failures.is_empty():
@@ -115,6 +116,20 @@ func _test_battle(data: GameData) -> void:
 	engine.ai_take_turn()
 	_check(engine.state["turn"] == "player", "AI turn should return to player")
 	_check(int(engine.state["player"]["max_mana"]) == 2, "turn 2 max mana should be 2")
+
+func _test_mulligan(data: GameData) -> void:
+	var preset_data := DeckRulesScript.new(data).preset_for("qinglan", "玄门")
+	var engine: BattleEngine = BattleEngineScript.new(data)
+	engine.start(
+		"qinglan", Array(preset_data["deck"]), "chixiao", Array(preset_data["deck"]),
+		123, Array(preset_data.get("extra", [])), Array(preset_data.get("extra", [])), false
+	)
+	_check(String(engine.state["phase"]) == "mulligan", "start(auto_start=false) should enter mulligan")
+	_check(int(engine.state["player"]["hand"].size()) == 3, "mulligan should start with 3 cards")
+	_check(engine.finish_mulligan([0]), "finish_mulligan should succeed")
+	_check(String(engine.state["phase"]) == "playing", "mulligan should enter playing phase")
+	_check(int(engine.state["player"]["hand"].size()) == 4, "after mulligan the player should have 4 cards")
+	_check(int(engine.state["player"]["max_mana"]) == 1, "first turn should have 1 mana")
 
 func _fresh_engine(data: GameData) -> BattleEngine:
 	var preset_data := DeckRulesScript.new(data).preset_for("qinglan", "玄门")
