@@ -282,6 +282,38 @@ func _battlecry(side: String, unit: Dictionary) -> void:
 				_buff_unit(unit, bonus, bonus)
 			elif int(p["spells_cast_total"]) == 0:
 				_armor(side, 1)
+		"bai_du": # 黄泉摆渡人
+			_revive(side, 3)
+		"v4_1_01": # 冥河使者
+			_mill(side, 1)
+			if _grave_minions(side).size() >= 4:
+				_draw(side, 1)
+		"v4_1_02": # 埋骨渡者
+			var milled_2 := _mill(side, 2)
+			var minion_count := 0
+			for id in milled_2:
+				if String(_card(String(id)).get("type", "")) == "monster": minion_count += 1
+			_buff_unit(unit, minion_count, minion_count)
+		"v4_1_08": # 镇墓阴帅
+			var milled_8 := _mill(side, 1)
+			for id in milled_8:
+				if String(_card(String(id)).get("type", "")) == "monster":
+					unit["shield"] = true
+		"v4_1_05": # 归卷魂女
+			if not p["grave"].is_empty():
+				var returned := String(p["grave"].pop_back())
+				p["deck"].push_front(returned)
+		"v4_1_16": # 搜魂判官
+			_search_to_hand(side, "monster", 99)
+		"v4_1_14": # 判命冥侯
+			var grave_count := _grave_minions(side).size()
+			_damage_hero(_other(side), 4 if grave_count >= 6 else 2)
+			if grave_count >= 6:
+				_draw(side, 1)
+				_buff_unit(unit, 2, 2)
+		"v4_1_17": # 引魂夜叉
+			_mill(side, 3)
+			_revive(side, 2)
 		"rong_tuan": # 绒团灵兽
 			_heal_hero(side, 2 if _count_shanjing(side) >= 2 else 1)
 		"shi_ling": # 石灵童子
@@ -466,6 +498,38 @@ func _resolve_spell(side: String, card_id: String, target_uid: int = -1) -> void
 				var tide_damage := 3 if _is_dragon(tide_target) else 2
 				_damage_unit(tide_target, tide_damage)
 				_log("龙渊怒潮对「%s」造成 %d 点伤害。" % [String(tide_target.get("name", "")), tide_damage])
+		"fan_hun": # 返魂灯
+			var revived := _revive(side, 3)
+			if not revived.is_empty() and _is_jiuyou(String(revived.get("card_id", ""))):
+				_armor(side, 1)
+		"gui_xu": # 归墟之眼
+			var killed := 0
+			for key in ["player", "enemy"]:
+				for unit in _side(key)["board"].duplicate():
+					if _destroy(unit, true): killed += 1
+			if killed >= 3:
+				_draw(side, 1)
+				_damage_hero(_other(side), 2)
+		"yinhun": # 引魂幡
+			var milled_y := _mill(side, 2)
+			var draw_y := 0
+			for id in milled_y:
+				if _is_jiuyou(String(id)): draw_y += 1
+			_draw(side, mini(2, draw_y))
+		"v4_1_19": # 埋骨术
+			var milled_19 := _mill(side, 2)
+			for id in milled_19:
+				if String(_card(String(id)).get("type", "")) == "monster":
+					_summon_token(side)
+					break
+		"v4_1_22": # 渡魂归位
+			var revived_22 := _revive(side, 3)
+			if not revived_22.is_empty() and int(_card(String(revived_22["card_id"])).get("cost", 0)) <= 2:
+				_draw(side, 1)
+		"v4_1_24": # 割命冥契
+			_damage_hero(side, 2)
+			_draw(side, 2)
+			_mill(side, 1)
 		"baigui": # 百鬼夜行
 			var count_b := 3 if _count_shanjing(side) >= 3 else 2
 			for _i in range(count_b): _summon_shan_token(side)
@@ -955,6 +1019,14 @@ func _trigger_summon_traps(owner: String, unit: Dictionary) -> void:
 	for trap in traps:
 		if bool(unit.get("dead", false)):
 			return
+		if String(trap.get("card_id", "")) == "v4_1_27":
+			_remove_trap(trap_owner, trap)
+			var milled_27 := _mill(trap_owner, 2)
+			for id in milled_27:
+				if String(_card(String(id)).get("type", "")) == "monster":
+					_damage_hero(owner, 2)
+					break
+			return
 		if String(trap.get("card_id", "")) == "jiemai_fu":
 			_remove_trap(trap_owner, trap)
 			var summoner := _side(owner)
@@ -1092,6 +1164,42 @@ func hero_attack(side: String, target: Variant = "hero") -> bool:
 	p["hero_attacked"] = true
 	return true
 
+func _grave_minions(side: String) -> Array:
+	var out: Array = []
+	for id in _side(side)["grave"]:
+		if String(_card(String(id)).get("type", "")) == "monster":
+			out.append(String(id))
+	return out
+
+func _mill(side: String, count: int) -> Array:
+	var p := _side(side)
+	var milled: Array = []
+	for _i in range(count):
+		if p["deck"].is_empty():
+			break
+		var id := String(p["deck"].pop_back())
+		p["grave"].append(id)
+		milled.append(id)
+	if not milled.is_empty():
+		_log("%s将 %d 张牌送入冥府。" % ["你" if side == "player" else "对手", milled.size()])
+	return milled
+
+func _revive(side: String, max_cost: int, exhausted: bool = true) -> Dictionary:
+	var p := _side(side)
+	for i in range(p["grave"].size() - 1, -1, -1):
+		var id := String(p["grave"][i])
+		var card_data := _card(id)
+		if String(card_data.get("type", "")) == "monster" and int(card_data.get("cost", 0)) <= max_cost:
+			p["grave"].remove_at(i)
+			var unit := _summon(side, id)
+			if not unit.is_empty() and exhausted:
+				unit["exhausted"] = true
+			return unit
+	return {}
+
+func _is_jiuyou(card_id: String) -> bool:
+	return String(_card(card_id).get("faction", "")) == "九幽"
+
 func _search_summon(side: String, max_cost: int) -> Dictionary:
 	var p := _side(side)
 	for i in range(p["deck"].size()):
@@ -1195,7 +1303,18 @@ func _deathrattle(side: String, unit: Dictionary) -> void:
 		return
 	var card_id := String(unit.get("card_id", ""))
 	var p := _side(side)
-	if card_id == "san_mu":
+	if card_id == "gou_hun":
+		if not p["hand"].is_empty():
+			var idx := rng.randi_range(0, p["hand"].size() - 1)
+			p["grave"].append(String(p["hand"][idx]))
+			p["hand"].remove_at(idx)
+	elif card_id == "v4_1_15":
+		var milled_15 := _mill(side, 2)
+		for id in milled_15:
+			if String(_card(String(id)).get("type", "")) == "monster":
+				_draw(side, 1)
+				break
+	elif card_id == "san_mu":
 		_discover(side, 3, [], "三目灵猴")
 	elif card_id == "v4_2_06":
 		var count_6 := 3 if _count_shanjing(side) >= 3 else 2

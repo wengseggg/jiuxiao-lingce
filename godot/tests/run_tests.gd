@@ -22,6 +22,7 @@ func _init() -> void:
 	_test_chixiao_effects(data)
 	_test_neutral_batch(data)
 	_test_shanjiang_batch(data)
+	_test_jiuyou_batch(data)
 	_test_card_effects(data)
 	_test_activated_effects(data)
 	if failures.is_empty():
@@ -182,6 +183,42 @@ func _test_neutral_batch(data: GameData) -> void:
 	dragon_trap._set_trap("player", "zhanlong_fu")
 	dragon_trap._summon("enemy", "bai_chi")
 	_check(dragon_trap.state["enemy"]["board"].is_empty() and dragon_trap.state["enemy"]["deck"].has("bai_chi"), "斩龙符 should return the dragon to deck")
+
+func _test_jiuyou_batch(data: GameData) -> void:
+	var revive := _fresh_engine(data)
+	revive.state["player"]["grave"] = ["v4_0_15"]
+	revive._resolve_spell("player", "fan_hun")
+	_check(revive._side("player")["board"].size() == 1, "返魂灯 should revive a 3-cost minion")
+
+	var gui_xu := _fresh_engine(data)
+	gui_xu._summon("enemy", "v4_0_15")
+	gui_xu._summon("enemy", "v4_0_15")
+	gui_xu._summon("enemy", "v4_0_15")
+	gui_xu._resolve_spell("player", "gui_xu")
+	_check(gui_xu._side("enemy")["board"].is_empty(), "归墟之眼 should destroy all minions")
+
+	var mill := _fresh_engine(data)
+	mill.state["player"]["deck"] = ["v4_1_01", "v4_1_16"]
+	mill._resolve_spell("player", "yinhun")
+	_check(mill.state["player"]["grave"].size() >= 2, "引魂幡 should mill 2 cards")
+
+	var bai_du := _fresh_engine(data)
+	bai_du.state["player"]["grave"] = ["v4_0_15"]
+	bai_du._summon("player", "bai_du")
+	_check(bai_du._side("player")["board"].size() == 2, "黄泉摆渡人 should revive a minion")
+
+	var judge := _fresh_engine(data)
+	judge.state["player"]["grave"] = ["v4_0_15", "v4_0_15", "v4_0_15", "v4_0_15", "v4_0_15", "v4_0_15"]
+	var enemy_hp := int(judge.state["enemy"]["hp"])
+	judge._summon("player", "v4_1_14")
+	_check(int(judge.state["enemy"]["hp"]) == enemy_hp - 4, "判命冥侯 at 6+ grave minions should deal 4")
+
+	var trap := _fresh_engine(data)
+	trap._set_trap("player", "v4_1_27")
+	trap.state["player"]["deck"] = ["v4_0_15", "v4_0_15"]
+	var trap_enemy_hp := int(trap.state["enemy"]["hp"])
+	trap._summon("enemy", "v4_0_15")
+	_check(int(trap.state["enemy"]["hp"]) == trap_enemy_hp - 2, "召魂咒阵 should damage the summoner when a minion is milled")
 
 func _test_shanjiang_batch(data: GameData) -> void:
 	var heal := _fresh_engine(data)
