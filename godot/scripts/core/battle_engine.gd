@@ -10,7 +10,7 @@ extends RefCounted
 ## Known approximations are listed in PARITY_GAPS and docs/godot-parity.md.
 
 const BOARD_MAX := 5
-const HAND_MAX := 8
+const HAND_MAX := 7
 const HERO_HP := 30
 const MANA_MAX := 10
 const TRAP_MAX := 3
@@ -50,6 +50,7 @@ func start(player_hero: String, player_deck: Array, enemy_hero: String, enemy_de
 		"enemy": _make_side(enemy_hero, enemy_deck, enemy_extra),
 		"log": [],
 		"pending_choice": {},
+		"burned": [],
 	}
 	_shuffle(state["player"]["deck"])
 	_shuffle(state["enemy"]["deck"])
@@ -82,6 +83,7 @@ func start_trial(trial: Dictionary, player_hero: String, player_deck: Array, ene
 		"enemy": _make_side(enemy_hero, enemy_deck, enemy_extra),
 		"log": [],
 		"pending_choice": {},
+		"burned": [],
 		"trial": trial.duplicate(true),
 		"busy": false,
 		"setup": true,
@@ -232,6 +234,7 @@ func _draw(side: String, amount: int) -> Array:
 		var card_id := String(p["deck"].pop_back())
 		if p["hand"].size() >= HAND_MAX:
 			p["grave"].append(card_id)
+			state["burned"].append({"side": side, "card_id": card_id})
 			_log("%s手牌已满，「%s」被销毁。" % [
 				"你的" if side == "player" else "对手的", _name(card_id),
 			])

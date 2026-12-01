@@ -40,7 +40,7 @@ const RULES_SECTIONS := [
 		"items": [
 			"点手牌出牌；费用不足会变灰",
 			"卡面「详」打开完整效果",
-			"左上角 ← 返回主页",
+			"右上角 ← 返回主页",
 		],
 	},
 ]
@@ -91,7 +91,7 @@ func _build_ui() -> void:
 	for block in sections:
 		body.add_child(_section_block(block))
 
-	root.add_child(UIThemeScript.footer_hint("左上角 ← 返回主页  ·  内容可上下滚动"))
+	root.add_child(UIThemeScript.footer_hint("右上角 ← 返回主页  ·  内容可上下滚动"))
 
 func _section_block(block: Dictionary) -> VBoxContainer:
 	var box := VBoxContainer.new()

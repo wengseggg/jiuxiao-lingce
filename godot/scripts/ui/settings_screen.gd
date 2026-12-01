@@ -147,7 +147,7 @@ func _build_ui(settings: Dictionary) -> void:
 	)
 	foot_row.add_child(reset)
 
-	root.add_child(UIThemeScript.footer_hint("左上角 ← 返回主页  ·  设置文件：user://settings.json"))
+	root.add_child(UIThemeScript.footer_hint("右上角 ← 返回主页  ·  设置文件：user://settings.json"))
 	_set_status("调整后会立即保存并应用。", UIThemeScript.MUTED)
 
 func _group_card(title_text: String, hint: String, rows: Array) -> PanelContainer:

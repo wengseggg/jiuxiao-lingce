@@ -66,6 +66,7 @@ var end_button: Button
 var message_label: Label
 var vfx: BattleVfx
 var _last_game_over := false
+var _seen_burned := 0
 
 func _ready() -> void:
 	if game_data == null:
@@ -703,6 +704,7 @@ func start_trial(trial: Dictionary) -> void:
 
 func new_game() -> void:
 	selected_unit = -1
+	_seen_burned = 0
 	if vfx != null:
 		vfx.clear_all()
 	var hero_id := loadout_hero
@@ -735,10 +737,37 @@ func new_game() -> void:
 		enemy_hero, Array(enemy_preset["deck"]),
 		randi(), extra, Array(enemy_preset.get("extra", [])), false
 	)
-	message_label.text = "起手换牌：%s（%s） vs %s。" % [
+	message_label.text = "起手抽牌：%s（%s） vs %s。" % [
 		String(game_data.hero(hero_id).get("name", hero_id)), faction,
 		String(game_data.hero(enemy_hero).get("name", enemy_hero)),
 	]
+	_play_opening_draw()
+
+func _play_opening_draw() -> void:
+	# 先把起手牌铺到手上并播放逐张抽牌，动画结束才弹换牌框。
+	_refresh()
+	if DisplayServer.get_name() == "headless" or not _animations_on() or hand_box == null:
+		_show_mulligan()
+		return
+	var cards := hand_box.get_children()
+	for wrap in cards:
+		wrap.modulate.a = 0.0
+		wrap.scale = Vector2(0.86, 0.86)
+		wrap.pivot_offset = wrap.size * 0.5
+	var delay := 0.0
+	for wrap in cards:
+		var target_y: float = (wrap as Control).position.y
+		(wrap as Control).position.y = target_y - 30.0
+		var tween := create_tween()
+		tween.tween_interval(delay)
+		tween.tween_property(wrap, "modulate:a", 1.0, 0.16)
+		tween.parallel().tween_property(wrap, "scale", Vector2.ONE, 0.16)
+		tween.parallel().tween_property(wrap, "position:y", target_y, 0.20)
+		AudioManager.sfx("draw", 0.95)
+		delay += 0.13
+	await get_tree().create_timer(delay + 0.18).timeout
+	if not is_inside_tree():
+		return
 	_show_mulligan()
 
 func _build_surrender_layer() -> void:
@@ -942,7 +971,7 @@ func _show_card_detail(card_id: String) -> void:
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(row)
 	var face := CardViewScript.new()
-	face.setup(card_id, card_data, _card_art(card_id), Vector2(232, 300), true)
+	face.setup(card_id, card_data, _card_art(card_id), Vector2(280, 210), true)
 	row.add_child(face)
 	var info := VBoxContainer.new()
 	info.add_theme_constant_override("separation", 8)
@@ -1001,7 +1030,7 @@ func _show_choice() -> void:
 		var card_id := String(entries[i])
 		var card_data := game_data.card(card_id)
 		var card := CardViewScript.new()
-		card.setup(card_id, card_data, _card_art(card_id), Vector2(112, 148), true)
+		card.setup(card_id, card_data, _card_art(card_id), Vector2(132, 99), true)
 		card.pressed.connect(_on_choice_pick.bind(i))
 		card.connect("detail_requested", Callable(self, "_show_card_detail"))
 		cards.add_child(card)
@@ -1032,7 +1061,7 @@ func _show_mulligan() -> void:
 		var card_id := String(p["hand"][i])
 		var card_data := game_data.card(card_id)
 		var card := CardViewScript.new()
-		card.setup(card_id, card_data, _card_art(card_id), Vector2(112, 148), true)
+		card.setup(card_id, card_data, _card_art(card_id), Vector2(132, 99), true)
 		card.pressed.connect(_toggle_mulligan.bind(i, card))
 		card.connect("detail_requested", Callable(self, "_show_card_detail"))
 		cards.add_child(card)
@@ -1139,7 +1168,7 @@ func _fill_slots(box: HBoxContainer, board: Array, own: bool) -> void:
 			var unit: Dictionary = board[i]
 			var card: Button = _unit_card(unit, own, targetable_ids.has(int(unit.get("uid", -1))))
 			card.position = Vector2(1, 1)
-			card.size = Vector2(88, 116)
+			card.size = Vector2(104, 78)
 			if own:
 				card.pressed.connect(_on_own_unit.bind(int(unit["uid"])))
 			else:
@@ -1166,11 +1195,56 @@ func _unit_card(unit: Dictionary, own: bool, targetable: bool = false) -> Button
 	if String(card_data.get("tribe", "")).contains("龙"):
 		keywords.append("dragon")
 	var card := CardViewScript.new()
-	card.setup(card_id, card_data, _card_art(card_id), Vector2(88, 116), true, keywords)
+	card.setup(card_id, card_data, _card_art(card_id), Vector2(104, 78), true, keywords)
 	card.set_selected(own and selected_unit == int(unit.get("uid", -1)))
 	card.set_targetable(not own and targetable)
 	card.set_exhausted(bool(unit.get("exhausted", false)))
 	return card
+
+func _drain_burn_events(s: Dictionary) -> void:
+	var burns: Array = Array(s.get("burned", []))
+	for i in range(_seen_burned, burns.size()):
+		var entry: Dictionary = burns[i]
+		if String(entry.get("side", "")) == "player":
+			_play_burn_effect(String(entry.get("card_id", "")))
+	_seen_burned = burns.size()
+
+func _play_burn_effect(card_id: String) -> void:
+	if not _animations_on() or card_id == "" or player_deck_label == null or hand_box == null:
+		return
+	var card_data: Dictionary = game_data.card(card_id)
+	var face := CardViewScript.new()
+	face.setup(card_id, card_data, _card_art(card_id), Vector2(96, 72), true)
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	face.z_index = 2500
+	var deck_center: Vector2 = player_deck_label.get_global_rect().get_center()
+	var hand_center: Vector2 = hand_box.get_global_rect().get_center()
+	face.global_position = deck_center - Vector2(43, 56)
+	add_child(face)
+	AudioManager.sfx("damage", 0.9)
+	var tween := create_tween()
+	tween.tween_property(face, "global_position", hand_center - Vector2(43, 56), 0.28)
+	tween.parallel().tween_property(face, "modulate", Color(1.0, 0.45, 0.28, 1.0), 0.28)
+	tween.tween_property(face, "scale", Vector2(0.2, 0.2), 0.20)
+	tween.parallel().tween_property(face, "modulate:a", 0.0, 0.20)
+	var burn_label := Label.new()
+	burn_label.text = "手牌已满 · 爆牌"
+	burn_label.position = hand_center + Vector2(-70, -84)
+	burn_label.size = Vector2(140, 28)
+	burn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	burn_label.add_theme_font_size_override("font_size", 16)
+	burn_label.add_theme_color_override("font_color", Color("#ff9b7a"))
+	burn_label.add_theme_color_override("font_outline_color", Color("#0a0f12"))
+	burn_label.add_theme_constant_override("outline_size", 4)
+	burn_label.z_index = 2501
+	add_child(burn_label)
+	var lt := create_tween()
+	lt.tween_property(burn_label, "position:y", burn_label.position.y - 26.0, 0.55)
+	lt.parallel().tween_property(burn_label, "modulate:a", 0.0, 0.55)
+	tween.tween_callback(face.queue_free)
+	lt.tween_callback(burn_label.queue_free)
+	if vfx != null:
+		vfx.play("damage", hand_center, {"text": "爆牌"})
 
 func _animations_on() -> bool:
 	return SettingsScreenScript.animations_enabled()
@@ -1238,6 +1312,7 @@ func _refresh() -> void:
 	if engine == null:
 		return
 	var s: Dictionary = engine.state
+	_drain_burn_events(s)
 	var over := bool(s.get("game_over", false))
 	if over and not _last_game_over:
 		if String(s.get("winner", "")) == "player":
@@ -1366,12 +1441,12 @@ func _refresh() -> void:
 		var wrap := VBoxContainer.new()
 		wrap.add_theme_constant_override("separation", 2)
 		var button := CardViewScript.new()
-		button.setup(card_id, card_data, _card_art(card_id), Vector2(110, 146), true)
+		button.setup(card_id, card_data, _card_art(card_id), Vector2(128, 96), true)
 		button.set_unplayable(s["turn"] != "player" or engine.cost_of("player", card_id) > int(p["mana"]) or bool(s["game_over"]))
 		button.pressed.connect(_on_hand_card.bind(i))
 		button.connect("detail_requested", Callable(self, "_show_card_detail"))
-		wrap.custom_minimum_size = Vector2(110, 146)
-		wrap.size = Vector2(110, 146)
+		wrap.custom_minimum_size = Vector2(128, 96)
+		wrap.size = Vector2(128, 96)
 		wrap.add_child(button)
 		if engine.can_special_summon("player", i):
 			var special := Button.new()
@@ -1456,8 +1531,8 @@ func _animate_play(card_id: String, from: Vector2) -> void:
 		vfx.play("card_play", Vector2(640, 402), {"from": from})
 	AudioManager.sfx("summon")
 	var overlay := CardViewScript.new()
-	overlay.setup(card_id, game_data.card(card_id), _card_art(card_id), Vector2(108, 126), true)
-	overlay.size = Vector2(108, 126)
+	overlay.setup(card_id, game_data.card(card_id), _card_art(card_id), Vector2(120, 90), true)
+	overlay.size = Vector2(120, 90)
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.z_index = 800
 	overlay.global_position = from - Vector2(54, 63)

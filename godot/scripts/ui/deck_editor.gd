@@ -21,7 +21,7 @@ const FACTION_BADGE := {
 	"中立": "res://assets/ui/badges/badge_neutral.svg",
 }
 const POOL_COLUMNS := 5
-const POOL_CARD_SIZE := Vector2(150, 160)
+const POOL_CARD_SIZE := Vector2(150, 112)
 const DECK_PANEL_WIDTH := 384.0
 const LIST_ROW_HEIGHT := 34
 

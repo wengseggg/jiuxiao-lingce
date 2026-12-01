@@ -23,7 +23,8 @@ const OK := Color(0.624, 0.910, 0.780)         # #9fe8c7 通过
 const SPIRIT := Color(0.788, 0.655, 1.0)       # #c9a7ff 额外 / 九幽
 
 # ---- 页面骨架 -------------------------------------------------------------
-const SAFE_LEFT := 72      # 给 main.gd 左上角「←」留位
+const SAFE_LEFT := 28
+const SAFE_RIGHT := 68     # 给 main.gd 右上角「←」留位
 const PAGE_RIGHT := 28
 const PAGE_TOP := 18
 const PAGE_BOTTOM := 20
@@ -58,7 +59,7 @@ static func build_page(host: Control) -> VBoxContainer:
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", SAFE_LEFT)
-	margin.add_theme_constant_override("margin_right", PAGE_RIGHT)
+	margin.add_theme_constant_override("margin_right", SAFE_RIGHT)
 	margin.add_theme_constant_override("margin_top", PAGE_TOP)
 	margin.add_theme_constant_override("margin_bottom", PAGE_BOTTOM)
 	host.add_child(margin)

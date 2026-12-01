@@ -72,7 +72,7 @@ func _build_ui() -> void:
 	list_box.add_theme_constant_override("separation", 8)
 	scroll.add_child(list_box)
 
-	root.add_child(UIThemeScript.footer_hint("点击残局直接以该配置开局  ·  左上角 ← 返回主页"))
+	root.add_child(UIThemeScript.footer_hint("点击残局直接以该配置开局  ·  右上角 ← 返回主页"))
 	_refresh()
 
 func _refresh() -> void:

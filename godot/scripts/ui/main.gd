@@ -41,7 +41,14 @@ func _ready() -> void:
 	back_button.text = "←"
 	back_button.tooltip_text = "返回主页"
 	back_button.custom_minimum_size = Vector2(44, 40)
-	back_button.position = Vector2(10, 8)
+	back_button.anchor_left = 1.0
+	back_button.anchor_right = 1.0
+	back_button.anchor_top = 0.0
+	back_button.anchor_bottom = 0.0
+	back_button.offset_left = -58
+	back_button.offset_right = -14
+	back_button.offset_top = 10
+	back_button.offset_bottom = 50
 	back_button.z_index = 500
 	back_button.add_theme_font_size_override("font_size", 14)
 	back_button.pressed.connect(func():
