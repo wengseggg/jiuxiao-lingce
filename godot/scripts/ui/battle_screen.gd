@@ -238,40 +238,40 @@ func _build_ui() -> void:
 	add_child(hand_box)
 
 	# Right: full-height duel log, with the player actions pinned to its bottom.
-	var log_panel := _panel_at(null, Rect2(1100, 54, 176, 658), Color(0.018, 0.055, 0.062, 0.86), Color(0.30, 0.44, 0.38, 0.58))
+	var log_panel := _panel_at(null, Rect2(900, 430, 364, 284), Color(0.018, 0.055, 0.062, 0.86), Color(0.30, 0.44, 0.38, 0.58))
 	var log_label := Label.new()
 	log_label.text = "灵策记录"
 	log_label.position = Vector2(14, 10)
-	log_label.size = Vector2(148, 28)
+	log_label.size = Vector2(336, 28)
 	log_label.add_theme_font_size_override("font_size", 17)
 	log_label.add_theme_color_override("font_color", Color("#f1d79a"))
 	log_panel.add_child(log_label)
 	var log_sub := Label.new()
 	log_sub.text = "DUEL LOG  ·  对局记录"
 	log_sub.position = Vector2(15, 36)
-	log_sub.size = Vector2(148, 16)
+	log_sub.size = Vector2(336, 16)
 	log_sub.add_theme_font_size_override("font_size", 9)
 	log_sub.add_theme_color_override("font_color", Color(0.55, 0.65, 0.60))
 	log_panel.add_child(log_sub)
 	log_view = RichTextLabel.new()
-	log_view.position = Vector2(12, 58)
-	log_view.size = Vector2(152, 490)
+	log_view.position = Vector2(12, 50)
+	log_view.size = Vector2(340, 112)
 	log_view.scroll_following = true
 	log_view.clip_contents = true
 	log_view.add_theme_font_size_override("normal_font_size", 11)
 	log_view.add_theme_color_override("default_color", Color(0.78, 0.84, 0.78))
 	log_panel.add_child(log_view)
 	var log_rule := ColorRect.new()
-	log_rule.position = Vector2(12, 552)
-	log_rule.size = Vector2(152, 1)
+	log_rule.position = Vector2(12, 168)
+	log_rule.size = Vector2(340, 1)
 	log_rule.color = Color(0.72, 0.60, 0.32, 0.35)
 	log_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	log_panel.add_child(log_rule)
 
 	end_button = Button.new()
 	end_button.text = "结束回合"
-	end_button.position = Vector2(10, 562)
-	end_button.size = Vector2(76, 34)
+	end_button.position = Vector2(12, 176)
+	end_button.size = Vector2(160, 36)
 	end_button.add_theme_font_size_override("font_size", 11)
 	end_button.add_theme_color_override("font_color", Color(0.06, 0.09, 0.08))
 	end_button.add_theme_color_override("font_disabled_color", Color(0.55, 0.60, 0.57))
@@ -283,8 +283,8 @@ func _build_ui() -> void:
 	log_panel.add_child(end_button)
 	var hero_attack_button := Button.new()
 	hero_attack_button.text = "法宝攻击"
-	hero_attack_button.position = Vector2(90, 562)
-	hero_attack_button.size = Vector2(76, 34)
+	hero_attack_button.position = Vector2(180, 176)
+	hero_attack_button.size = Vector2(160, 36)
 	hero_attack_button.add_theme_font_size_override("font_size", 11)
 	hero_attack_button.add_theme_color_override("font_color", Color("#78e7d2"))
 	hero_attack_button.add_theme_stylebox_override("normal", _action_style(Color(0.035, 0.12, 0.10, 0.95), Color(0.47, 0.91, 0.82)))
@@ -293,8 +293,8 @@ func _build_ui() -> void:
 	log_panel.add_child(hero_attack_button)
 	enemy_hero_button = Button.new()
 	enemy_hero_button.text = "攻击敌方命火"
-	enemy_hero_button.position = Vector2(10, 600)
-	enemy_hero_button.size = Vector2(156, 34)
+	enemy_hero_button.position = Vector2(12, 222)
+	enemy_hero_button.size = Vector2(328, 38)
 	enemy_hero_button.add_theme_font_size_override("font_size", 11)
 	enemy_hero_button.add_theme_color_override("font_color", Color("#ff9f9f"))
 	enemy_hero_button.add_theme_stylebox_override("normal", _action_style(Color(0.17, 0.06, 0.06, 0.95), Color(0.85, 0.42, 0.42)))
@@ -319,7 +319,7 @@ func _build_side_blocks() -> void:
 	var gap := 8.0
 	var pile_h := 92.0
 	var hero_h := 188.0
-	var origin := Vector2(896, 372)
+	var origin := Vector2(20, 430)
 	var p_extra := Rect2(origin, Vector2(cell, pile_h))
 	var p_deck := Rect2(origin + Vector2(cell + gap, 0.0), Vector2(cell, pile_h))
 	var p_grave := Rect2(origin + Vector2(0.0, pile_h + gap), Vector2(cell, hero_h))
@@ -334,6 +334,9 @@ func _build_side_blocks() -> void:
 	var e_grave := _mirror_rect(p_grave, design)
 	var e_deck := _mirror_rect(p_deck, design)
 	var e_extra := _mirror_rect(p_extra, design)
+	# 敌方资源区固定在右上角，避开 54px 顶栏（不压到顶栏）。
+	for rect in [e_hero, e_grave, e_deck, e_extra]:
+		rect.position.y = maxf(54.0, rect.position.y)
 	_build_hero_tile(e_hero, "enemy")
 	enemy_grave_label = _build_pile_tile(e_grave, "冥府 · 0", Color("#4b4232"), "grave", true)
 	enemy_deck_label = _build_pile_tile(e_deck, "卡组 · 0", Color("#7a3d2e"), "deck", true)
