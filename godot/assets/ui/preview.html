@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>九霄灵策 · assets/ui 预览（开发用，不进游戏）</title>
+<style>
+  :root{
+    --ink:#071116; --gold:#e8c574; --jade:#78e7d2;
+    --men:#8fffe0; --hai:#7fe8ff; --forest:#8be081; --ghost:#c9a7ff; --thunder:#ffe08a; --neutral:#c7d6d1;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:#c9d6d2;font:14px/1.7 -apple-system,"Noto Sans CJK SC",sans-serif;padding:28px 32px 64px}
+  h1{font-size:20px;color:#f2e3bd;letter-spacing:.08em;margin:0 0 4px}
+  h2{font-size:13px;color:var(--gold);letter-spacing:.16em;margin:34px 0 12px;font-weight:600}
+  p.note{color:#6f827e;font-size:12px;margin:0 0 18px}
+  .row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+  .cell{background:#0b1a1d;border:1px solid #1e3335;border-radius:10px;padding:12px 14px;text-align:center;min-width:132px}
+  .cell img{display:block;margin:0 auto 8px}
+  .cell b{display:block;color:#e9dcb8;font-weight:500;font-size:12px;letter-spacing:.06em}
+  .cell span{display:block;color:#667975;font-size:11px}
+  .chips{display:flex;gap:10px;flex-wrap:wrap}
+  .chip{display:flex;align-items:center;gap:8px;background:#0c1f22;border:1px solid #233b3c;border-radius:999px;padding:6px 14px 6px 8px;font-size:12px;color:#d8e2de}
+  .chip img{width:22px;height:22px}
+  .tile{width:94px;height:92px;background:rgba(9,25,27,.74);border:1px solid #3d5551;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:8px}
+  .tile img{width:40px;height:46px}
+  .tile small{font-size:10px;color:#e3d3a0;margin-top:2px}
+  .stage{position:relative;height:420px;border-radius:10px;border:1px solid #1e3335;overflow:hidden;
+         background:radial-gradient(760px 420px at 12% 6%,#0d2b2b 0%,#071116 62%)}
+  .stage .corner{position:absolute;left:0;top:0;width:512px;height:512px;opacity:.95}
+  .stage .rail{position:absolute;left:34px;top:150px;width:196px;font-size:12px;color:#8f9e9a;letter-spacing:.1em;line-height:2.6}
+  .stage .rail div{border-left:2px solid rgba(232,197,116,.35);padding-left:12px}
+  .stage .seal{position:absolute;left:34px;top:74px;width:46px;height:46px;border:1px solid var(--gold);border-radius:9px;
+               color:var(--gold);display:grid;place-items:center;font-size:19px;background:rgba(13,35,36,.9)}
+  code{background:#0d2024;border:1px solid #1e3335;border-radius:4px;padding:1px 5px;color:#a8c7c1;font-size:12px}
+</style>
+</head>
+<body>
+<h1>九霄灵策 · assets/ui 预览</h1>
+<p class="note">这是给美术/前端看的开发页，Godot 不会导入 .html。深青底上即可判断描边与透明边缘是否干净。</p>
+
+<h2>门派徽记 · 256×256（全尺寸 / 22px 实际显示）</h2>
+<div class="row">
+  <div class="cell"><img src="badges/badge_men.svg" width="128" height="128"><b>玄门 MEN</b><span>#8fffe0</span></div>
+  <div class="cell"><img src="badges/badge_hai.svg" width="128" height="128"><b>四海 HAI</b><span>#7fe8ff</span></div>
+  <div class="cell"><img src="badges/badge_forest.svg" width="128" height="128"><b>山精 FOREST</b><span>#8be081</span></div>
+  <div class="cell"><img src="badges/badge_ghost.svg" width="128" height="128"><b>九幽 GHOST</b><span>#c9a7ff</span></div>
+  <div class="cell"><img src="badges/badge_thunder.svg" width="128" height="128"><b>雷部 THUNDER</b><span>#ffe08a</span></div>
+  <div class="cell"><img src="badges/badge_neutral.svg" width="128" height="128"><b>中立 NEUTRAL</b><span>#c7d6d1</span></div>
+</div>
+<div style="margin-top:16px" class="chips">
+  <span class="chip"><img src="badges/badge_men.svg">玄门</span>
+  <span class="chip"><img src="badges/badge_hai.svg">四海</span>
+  <span class="chip"><img src="badges/badge_forest.svg">山精</span>
+  <span class="chip"><img src="badges/badge_ghost.svg">九幽</span>
+  <span class="chip"><img src="badges/badge_thunder.svg">雷部</span>
+  <span class="chip"><img src="badges/badge_neutral.svg">中立</span>
+</div>
+
+<h2>战斗页侧堆 · 256×256（按 94×92 的格子预览）</h2>
+<div class="row">
+  <div class="tile"><img src="battle/icon_realm.svg"><small>秘境 · 3</small></div>
+  <div class="tile"><img src="battle/icon_underworld.svg"><small>冥府 · 12</small></div>
+  <div class="tile"><img src="battle/icon_deck_stack.svg"><small>卡组 · 21</small></div>
+  <div class="cell"><img src="battle/icon_realm.svg" width="128" height="128"><b>icon_realm</b><span>秘境 / 额外卡组</span></div>
+  <div class="cell"><img src="battle/icon_underworld.svg" width="128" height="128"><b>icon_underworld</b><span>冥府 / 弃牌堆</span></div>
+  <div class="cell"><img src="battle/icon_deck_stack.svg" width="128" height="128"><b>icon_deck_stack</b><span>卡组 / 抽牌堆</span></div>
+</div>
+
+<h2>主页左侧角花 · 512×512</h2>
+<div class="stage">
+  <img class="corner" src="decor/home_corner_topleft.svg" alt="主页左上角花">
+  <div class="seal">九</div>
+  <div class="rail">
+    <div>以身入局</div><div>灵策编辑</div><div>卡牌图鉴</div><div>门派系列</div><div>上古试炼</div>
+  </div>
+</div>
+<p class="note" style="margin-top:14px">实际接入时角花放在 <code>_build_background()</code> 的 scrim 之上、左侧菜单之下；换其他角用 <code>flip_h</code> / <code>rotation_degrees</code>。</p>
+</body>
+</html>

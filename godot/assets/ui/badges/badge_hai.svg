@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 九霄灵策 · 门派徽记：四海（HAI）
+       统一规格：256×256，透明底，外圈金色描边 #e8c574，门派色 #7fe8ff -->
+  <circle cx="128" cy="128" r="118" fill="none" stroke="#e8c574" stroke-width="5"/>
+  <circle cx="128" cy="128" r="96" fill="#071116" fill-opacity="0.28"/>
+  <circle cx="128" cy="128" r="98" fill="none" stroke="#e8c574" stroke-width="2" stroke-opacity="0.35"/>
+  <g stroke="#e8c574" stroke-width="3" stroke-opacity="0.5" stroke-linecap="round">
+    <line x1="232" y1="128" x2="240" y2="128"/>
+    <line x1="201.5" y1="201.5" x2="207.2" y2="207.2"/>
+    <line x1="128" y1="232" x2="128" y2="240"/>
+    <line x1="54.5" y1="201.5" x2="48.8" y2="207.2"/>
+    <line x1="24" y1="128" x2="16" y2="128"/>
+    <line x1="54.5" y1="54.5" x2="48.8" y2="48.8"/>
+    <line x1="128" y1="24" x2="128" y2="16"/>
+    <line x1="201.5" y1="54.5" x2="207.2" y2="48.8"/>
+  </g>
+  <!-- 四海：龙潮托珠 -->
+  <path d="M 62 162 Q 88 118 128 118 Q 168 118 194 162 Q 168 178 128 178 Q 88 178 62 162 Z" fill="#7fe8ff" fill-opacity="0.45" stroke="#e8c574" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M 70 140 Q 86 130 102 138" fill="none" stroke="#7fe8ff" stroke-width="5" stroke-linecap="round"/>
+  <path d="M 186 140 Q 170 130 154 138" fill="none" stroke="#7fe8ff" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="128" cy="94" r="15" fill="#7fe8ff" fill-opacity="0.9" stroke="#e8c574" stroke-width="4"/>
+  <circle cx="128" cy="94" r="6" fill="#071116" fill-opacity="0.55"/>
+</svg>

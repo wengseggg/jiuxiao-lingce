@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 九霄灵策 · 门派徽记：雷部（THUNDER）
+       统一规格：256×256，透明底，外圈金色描边 #e8c574，门派色 #ffe08a -->
+  <circle cx="128" cy="128" r="118" fill="none" stroke="#e8c574" stroke-width="5"/>
+  <circle cx="128" cy="128" r="96" fill="#071116" fill-opacity="0.28"/>
+  <circle cx="128" cy="128" r="98" fill="none" stroke="#e8c574" stroke-width="2" stroke-opacity="0.35"/>
+  <g stroke="#e8c574" stroke-width="3" stroke-opacity="0.5" stroke-linecap="round">
+    <line x1="232" y1="128" x2="240" y2="128"/>
+    <line x1="201.5" y1="201.5" x2="207.2" y2="207.2"/>
+    <line x1="128" y1="232" x2="128" y2="240"/>
+    <line x1="54.5" y1="201.5" x2="48.8" y2="207.2"/>
+    <line x1="24" y1="128" x2="16" y2="128"/>
+    <line x1="54.5" y1="54.5" x2="48.8" y2="48.8"/>
+    <line x1="128" y1="24" x2="128" y2="16"/>
+    <line x1="201.5" y1="54.5" x2="207.2" y2="48.8"/>
+  </g>
+  <!-- 雷部：雷印 + 霹雳 -->
+  <path d="M 208 128 L 168 197.3 L 88 197.3 L 48 128 L 88 58.7 L 168 58.7 Z" fill="none" stroke="#e8c574" stroke-width="3" stroke-opacity="0.45" stroke-linejoin="round"/>
+  <path d="M 140 58 L 92 134 L 122 134 L 108 198 L 168 118 L 136 118 Z" fill="#ffe08a" fill-opacity="0.92" stroke="#e8c574" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M 92 134 L 122 134" fill="none" stroke="#071116" stroke-width="2" stroke-opacity="0.35"/>
+</svg>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 九霄灵策 · 门派徽记：中立（NEUTRAL）
+       统一规格：256×256，透明底，金色描边 #e8c574，门派色沿用 card_view.gd 的 #c7d6d1 -->
+  <circle cx="128" cy="128" r="118" fill="none" stroke="#e8c574" stroke-width="5"/>
+  <circle cx="128" cy="128" r="96" fill="#071116" fill-opacity="0.28"/>
+  <circle cx="128" cy="128" r="98" fill="none" stroke="#e8c574" stroke-width="2" stroke-opacity="0.35"/>
+  <g stroke="#e8c574" stroke-width="3" stroke-opacity="0.5" stroke-linecap="round">
+    <line x1="232" y1="128" x2="240" y2="128"/>
+    <line x1="201.5" y1="201.5" x2="207.2" y2="207.2"/>
+    <line x1="128" y1="232" x2="128" y2="240"/>
+    <line x1="54.5" y1="201.5" x2="48.8" y2="207.2"/>
+    <line x1="24" y1="128" x2="16" y2="128"/>
+    <line x1="54.5" y1="54.5" x2="48.8" y2="48.8"/>
+    <line x1="128" y1="24" x2="128" y2="16"/>
+    <line x1="201.5" y1="54.5" x2="207.2" y2="48.8"/>
+  </g>
+  <!-- 中立：阴阳双印 -->
+  <path d="M 128 62 L 186 128 L 128 194 L 70 128 Z" fill="#c7d6d1" fill-opacity="0.14" stroke="#e8c574" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M 128 88 V 168" fill="none" stroke="#e8c574" stroke-width="3" stroke-opacity="0.5" stroke-linecap="round"/>
+  <circle cx="109" cy="128" r="10" fill="#071116" fill-opacity="0.7" stroke="#c7d6d1" stroke-width="3.5"/>
+  <circle cx="147" cy="128" r="10" fill="#c7d6d1" fill-opacity="0.9" stroke="#e8c574" stroke-width="3.5"/>
+</svg>

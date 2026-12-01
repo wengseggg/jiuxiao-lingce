@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 九霄灵策 · 战斗页侧堆图形：冥府（弃牌堆）
+       256×256，透明底，金色描边 #e8c574 + 青玉 #78e7d2
+       实际显示约 40×46px，线宽按小尺寸可读性放大。 -->
+  <circle cx="128" cy="128" r="112" fill="none" stroke="#e8c574" stroke-width="2.5" stroke-opacity="0.32"/>
+  <path d="M 86 212 V 96 A 42 42 0 0 1 170 96 V 212 Z" fill="#071116" fill-opacity="0.48" stroke="#e8c574" stroke-width="6" stroke-linejoin="round"/>
+  <rect x="68" y="212" width="120" height="16" rx="4" fill="#e8c574" fill-opacity="0.5" stroke="#e8c574" stroke-width="5"/>
+  <circle cx="128" cy="100" r="9" fill="#78e7d2" fill-opacity="0.9" stroke="#e8c574" stroke-width="3"/>
+  <path d="M 104 130 H 152" fill="none" stroke="#78e7d2" stroke-width="6" stroke-linecap="round"/>
+  <path d="M 104 156 H 152" fill="none" stroke="#78e7d2" stroke-width="5" stroke-linecap="round" stroke-opacity="0.65"/>
+</svg>
