@@ -51,8 +51,10 @@ var player_mana_crystals: Array = []
 var enemy_zone_labels: Array = []
 var player_zone_labels: Array = []
 var enemy_deck_label: Label
+var enemy_extra_label: Label
 var enemy_grave_label: Label
 var player_deck_label: Label
+var player_extra_label: Label
 var player_grave_label: Label
 var turn_label: Label
 var end_button: Button
@@ -189,7 +191,7 @@ func _build_ui() -> void:
 	enemy_hero_button.pressed.connect(_on_enemy_target.bind(-1))
 	enemy_panel.add_child(enemy_hero_button)
 
-	var player_panel := _panel_at(null, Rect2(1014, 464, 250, 240), Color(0.06, 0.14, 0.12, 0.92), Color(0.28, 0.62, 0.42, 0.70))
+	var player_panel := _panel_at(null, Rect2(880, 480, 180, 220), Color(0.06, 0.14, 0.12, 0.92), Color(0.28, 0.62, 0.42, 0.70))
 	player_portrait = TextureRect.new()
 	player_portrait.position = Vector2(9, 9)
 	player_portrait.size = Vector2(82, 112)
@@ -225,106 +227,113 @@ func _build_ui() -> void:
 	player_mana_crystals = _make_mana_crystals(Vector2(98, 128), 10)
 
 	# Center: enemy hand backs, two boards, hand.
-	var enemy_hand_frame := _panel_at(null, Rect2(268, 60, 600, 56), Color(0.03, 0.08, 0.09, 0.66), Color(0.22, 0.36, 0.33, 0.46))
+	var enemy_hand_frame := _panel_at(null, Rect2(230, 56, 640, 44), Color(0.03, 0.08, 0.09, 0.66), Color(0.22, 0.36, 0.33, 0.46))
 	enemy_hand_row = HBoxContainer.new()
 	enemy_hand_row.position = Vector2(8, 5)
-	enemy_hand_row.size = Vector2(584, 46)
+	enemy_hand_row.size = Vector2(624, 34)
 	enemy_hand_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	enemy_hand_row.add_theme_constant_override("separation", 4)
 	enemy_hand_frame.add_child(enemy_hand_row)
 
-	var enemy_label := _small_text("对手场面  ·  手牌", Vector2(276, 110), Vector2(400, 18), Color(0.77, 0.55, 0.50))
-	var enemy_frame := _panel_at(null, Rect2(268, 128, 600, 142), Color(0.10, 0.055, 0.055, 0.62), Color(0.85, 0.42, 0.32, 0.72))
+	var enemy_label := _small_text("对手场面  ·  手牌", Vector2(238, 102), Vector2(400, 18), Color(0.77, 0.55, 0.50))
+	var enemy_frame := _panel_at(null, Rect2(230, 132, 640, 160), Color(0.10, 0.055, 0.055, 0.62), Color(0.85, 0.42, 0.32, 0.72))
 	enemy_board = HBoxContainer.new()
 	enemy_board.position = Vector2(8, 7)
-	enemy_board.size = Vector2(584, 128)
+	enemy_board.size = Vector2(624, 146)
 	enemy_board.alignment = BoxContainer.ALIGNMENT_CENTER
 	enemy_board.add_theme_constant_override("separation", 5)
 	enemy_frame.add_child(enemy_board)
 
-	var divider := _small_text("—  战 场  —", Vector2(430, 300), Vector2(268, 18), Color(0.63, 0.61, 0.46))
+	var divider := _small_text("—  战 场  —", Vector2(230, 294), Vector2(268, 18), Color(0.63, 0.61, 0.46))
 	divider.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var player_label := _small_text("你的场面  ·  点灵兽选中，再点敌方目标攻击", Vector2(276, 302), Vector2(660, 18), Color(0.56, 0.85, 0.64))
-	var player_frame := _panel_at(null, Rect2(268, 316, 600, 142), Color(0.035, 0.13, 0.10, 0.62), Color(0.34, 0.82, 0.55, 0.72))
+	var player_label := _small_text("你的场面  ·  点灵兽选中，再点敌方目标攻击", Vector2(238, 298), Vector2(660, 18), Color(0.56, 0.85, 0.64))
+	var player_frame := _panel_at(null, Rect2(230, 304, 640, 160), Color(0.035, 0.13, 0.10, 0.62), Color(0.34, 0.82, 0.55, 0.72))
 	player_board = HBoxContainer.new()
 	player_board.position = Vector2(8, 7)
-	player_board.size = Vector2(584, 128)
+	player_board.size = Vector2(624, 146)
 	player_board.alignment = BoxContainer.ALIGNMENT_CENTER
 	player_board.add_theme_constant_override("separation", 5)
 	player_frame.add_child(player_board)
 
-	enemy_zone_labels = _build_zone_row(274)
-	player_zone_labels = _build_zone_row(462)
+	enemy_zone_labels = _build_zone_row(100)
+	player_zone_labels = _build_zone_row(470)
 
 	# Left under enemy: deck + grave.
-	var enemy_piles := _panel_at(null, Rect2(14, 238, 240, 92), Color(0.04, 0.09, 0.10, 0.86), Color(0.36, 0.42, 0.30, 0.52))
+	var enemy_piles := _panel_at(null, Rect2(14, 250, 210, 150), Color(0.04, 0.09, 0.10, 0.86), Color(0.36, 0.42, 0.30, 0.52))
 	_pile_visual(enemy_piles, Vector2(14, 14), Color("#7a3d2e"))
-	_pile_visual(enemy_piles, Vector2(60, 14), Color("#4b4232"))
-	enemy_deck_label = _rail_label(Vector2(108, 14), "卡组 · 0", 11)
-	enemy_grave_label = _rail_label(Vector2(108, 48), "冥府 · 0", 11)
+	_pile_visual(enemy_piles, Vector2(58, 14), Color("#315a6b"))
+	_pile_visual(enemy_piles, Vector2(14, 74), Color("#4b4232"))
+	enemy_deck_label = _rail_label(Vector2(100, 14), "卡组 · 0", 10)
+	enemy_extra_label = _rail_label(Vector2(100, 48), "秘境 · 0", 10)
+	enemy_grave_label = _rail_label(Vector2(100, 82), "冥府 · 0", 10)
 
 	# Right rail: end turn and player piles.
-	var player_piles := _panel_at(null, Rect2(876, 326, 128, 154), Color(0.04, 0.09, 0.09, 0.84), Color(0.42, 0.44, 0.30, 0.52))
-	_pile_visual(player_piles, Vector2(12, 74), Color("#2f5a43"))
-	end_button = Button.new()
-	end_button.text = "结束回合"
-	end_button.position = Vector2(884, 336)
-	end_button.size = Vector2(112, 46)
-	end_button.add_theme_font_size_override("font_size", 14)
-	end_button.add_theme_stylebox_override("normal", _action_style(Color("#6d4a16"), Color("#e8c574")))
-	end_button.add_theme_stylebox_override("hover", _action_style(Color("#8a5f1d"), Color("#ffe2a1")))
-	end_button.add_theme_stylebox_override("pressed", _action_style(Color("#4c330f"), Color("#f3dfb0")))
-	end_button.pressed.connect(_on_end_turn)
-	add_child(end_button)
-	player_deck_label = _rail_label(Vector2(60, 72), "卡组 · 0", 10)
-	player_grave_label = _rail_label(Vector2(60, 94), "冥府 · 0", 10)
+	var player_piles := _panel_at(null, Rect2(880, 250, 180, 170), Color(0.04, 0.09, 0.09, 0.84), Color(0.42, 0.44, 0.30, 0.52))
+	_pile_visual(player_piles, Vector2(14, 46), Color("#2f5a43"))
+	_pile_visual(player_piles, Vector2(58, 46), Color("#315a6b"))
+	_pile_visual(player_piles, Vector2(14, 106), Color("#4b4232"))
+
+	player_deck_label = _rail_label(Vector2(100, 46), "卡组 · 0", 9)
+	player_extra_label = _rail_label(Vector2(100, 76), "秘境 · 0", 9)
+	player_grave_label = _rail_label(Vector2(100, 106), "冥府 · 0", 9)
 
 	ability_row = HBoxContainer.new()
-	ability_row.position = Vector2(270, 492)
-	ability_row.size = Vector2(600, 28)
+	ability_row.position = Vector2(230, 494)
+	ability_row.size = Vector2(640, 28)
 	ability_row.add_theme_constant_override("separation", 5)
 	add_child(ability_row)
 	message_label = Label.new()
-	message_label.position = Vector2(270, 520)
-	message_label.size = Vector2(728, 16)
+	message_label.position = Vector2(230, 522)
+	message_label.size = Vector2(640, 16)
 	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	message_label.add_theme_font_size_override("font_size", 11)
 	message_label.add_theme_color_override("font_color", Color("#ffd28a"))
 	add_child(message_label)
-	var hand_label := _small_text("手 牌  ·  HAND", Vector2(276, 516), Vector2(300, 14), Color(0.63, 0.72, 0.65))
+	var hand_label := _small_text("手 牌  ·  HAND", Vector2(236, 518), Vector2(300, 14), Color(0.63, 0.72, 0.65))
 	hand_box = Control.new()
-	hand_box.position = Vector2(270, 524)
-	hand_box.size = Vector2(728, 190)
+	hand_box.position = Vector2(230, 530)
+	hand_box.size = Vector2(640, 180)
 	hand_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hand_box)
 
 	# Right: duel log and actions.
-	var log_panel := _panel_at(null, Rect2(1014, 64, 250, 390), Color(0.018, 0.055, 0.062, 0.86), Color(0.30, 0.44, 0.38, 0.58))
+	var log_panel := _panel_at(null, Rect2(1070, 54, 196, 652), Color(0.018, 0.055, 0.062, 0.86), Color(0.30, 0.44, 0.38, 0.58))
 	var log_label := Label.new()
 	log_label.text = "灵策记录"
 	log_label.position = Vector2(14, 10)
-	log_label.size = Vector2(210, 28)
+	log_label.size = Vector2(166, 28)
 	log_label.add_theme_font_size_override("font_size", 18)
 	log_label.add_theme_color_override("font_color", Color("#f1d79a"))
 	log_panel.add_child(log_label)
 	var log_sub := Label.new()
 	log_sub.text = "DUEL LOG  ·  对局记录"
 	log_sub.position = Vector2(15, 36)
-	log_sub.size = Vector2(210, 16)
+	log_sub.size = Vector2(166, 16)
 	log_sub.add_theme_font_size_override("font_size", 9)
 	log_sub.add_theme_color_override("font_color", Color(0.55, 0.65, 0.60))
 	log_panel.add_child(log_sub)
 	log_view = RichTextLabel.new()
 	log_view.position = Vector2(12, 60)
-	log_view.size = Vector2(226, 236)
+	log_view.size = Vector2(172, 425)
 	log_view.scroll_following = true
 	log_view.add_theme_font_size_override("normal_font_size", 11)
 	log_view.add_theme_color_override("default_color", Color(0.78, 0.84, 0.78))
 	log_panel.add_child(log_view)
+
+	end_button = Button.new()
+	end_button.text = "结束回合"
+	end_button.position = Vector2(10, 500)
+	end_button.size = Vector2(172, 38)
+	end_button.add_theme_font_size_override("font_size", 14)
+	end_button.add_theme_stylebox_override("normal", _action_style(Color("#6d4a16"), Color("#e8c574")))
+	end_button.add_theme_stylebox_override("hover", _action_style(Color("#8a5f1d"), Color("#ffe2a1")))
+	end_button.add_theme_stylebox_override("pressed", _action_style(Color("#4c330f"), Color("#f3dfb0")))
+	end_button.pressed.connect(_on_end_turn)
+	log_panel.add_child(end_button)
 	var hero_attack_button := Button.new()
 	hero_attack_button.text = "法宝攻击"
-	hero_attack_button.position = Vector2(14, 318)
-	hero_attack_button.size = Vector2(222, 38)
+	hero_attack_button.position = Vector2(10, 550)
+	hero_attack_button.size = Vector2(172, 38)
 	hero_attack_button.add_theme_font_size_override("font_size", 12)
 	hero_attack_button.add_theme_stylebox_override("normal", _action_style(Color("#12352c"), Color("#4f9a72")))
 	hero_attack_button.add_theme_stylebox_override("hover", _action_style(Color("#1a4a3d"), Color("#8fe2a8")))
@@ -427,13 +436,13 @@ func _update_mana(panels: Array, mana: int, max_mana: int) -> void:
 func _build_zone_row(y: float) -> Array:
 	var row := HBoxContainer.new()
 	row.position = Vector2(268, y)
-	row.size = Vector2(600, 28)
+	row.size = Vector2(640, 28)
 	row.add_theme_constant_override("separation", 4)
 	add_child(row)
 	var labels: Array = []
-	for i in range(4):
+	for i in range(5):
 		var slot := Panel.new()
-		slot.custom_minimum_size = Vector2(144, 28)
+		slot.custom_minimum_size = Vector2(121, 28)
 		var style := StyleBoxFlat.new()
 		style.bg_color = Color(0.035, 0.085, 0.085, 0.88)
 		style.border_color = Color(0.55, 0.46, 0.28, 0.55) if i == 0 else Color(0.28, 0.42, 0.37, 0.55)
@@ -441,7 +450,7 @@ func _build_zone_row(y: float) -> Array:
 		style.set_corner_radius_all(7)
 		slot.add_theme_stylebox_override("panel", style)
 		var label := Label.new()
-		label.text = "秘境 · —" if i == 0 else "符阵 · —"
+		label.text = "异象 · —" if i == 0 else ("符阵 · —" if i <= 3 else "法宝 · —")
 		label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -454,17 +463,21 @@ func _build_zone_row(y: float) -> Array:
 	return labels
 
 func _update_zone_labels(labels: Array, side: Dictionary) -> void:
-	if labels.size() < 4:
+	if labels.size() < 5:
 		return
 	var field_name := "—"
 	if side.get("field", null) != null:
 		field_name = String(game_data.card(String(side["field"].get("card_id", ""))).get("name", "—"))
-	labels[0].text = "秘境 · %s" % field_name
+	labels[0].text = "异象 · %s" % field_name
 	for i in range(3):
 		var trap_name := "—"
 		if i < Array(side.get("traps", [])).size():
 			trap_name = String(game_data.card(String(side["traps"][i].get("card_id", ""))).get("name", "—"))
 		labels[i + 1].text = "符阵 · %s" % trap_name
+	var weapon_name := "—"
+	if side.get("weapon", null) != null:
+		weapon_name = String(game_data.card(String(side["weapon"].get("card_id", ""))).get("name", "—"))
+	labels[4].text = "法宝 · %s" % weapon_name
 
 func _rail_label(pos: Vector2, text: String, font_size: int) -> Label:
 	var label := Label.new()
@@ -970,10 +983,14 @@ func _refresh() -> void:
 	_update_zone_labels(player_zone_labels, p)
 	if enemy_deck_label != null:
 		enemy_deck_label.text = "卡组 · %d" % Array(e["deck"]).size()
+	if enemy_extra_label != null:
+		enemy_extra_label.text = "秘境 · %d" % Array(e.get("extra", [])).size()
 	if enemy_grave_label != null:
 		enemy_grave_label.text = "冥府 · %d" % Array(e["grave"]).size()
 	if player_deck_label != null:
 		player_deck_label.text = "卡组 · %d" % Array(p["deck"]).size()
+	if player_extra_label != null:
+		player_extra_label.text = "秘境 · %d" % Array(p.get("extra", [])).size()
 	if player_grave_label != null:
 		player_grave_label.text = "冥府 · %d" % Array(p["grave"]).size()
 	if enemy_hp_bar != null:
