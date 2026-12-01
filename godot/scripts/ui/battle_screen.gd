@@ -44,6 +44,8 @@ var player_board: HBoxContainer
 var hand_box: Control
 var ability_row: HBoxContainer
 var log_view: RichTextLabel
+var log_panel: Panel
+var log_toggle: Button
 var enemy_hand_row: HBoxContainer
 var enemy_mana_bar: ProgressBar
 var player_mana_bar: ProgressBar
@@ -148,130 +150,23 @@ func _build_ui() -> void:
 	brand_sub.add_theme_font_size_override("font_size", 9)
 	brand_sub.add_theme_color_override("font_color", Color(0.63, 0.72, 0.65, 0.85))
 	add_child(brand_sub)
-	var badge := _panel_at(null, Rect2(470, 9, 340, 36), Color(0.07, 0.18, 0.20, 0.92), Color(0.48, 0.66, 0.55, 0.55))
+	var badge := _panel_at(null, Rect2(360, 9, 320, 36), Color(0.07, 0.18, 0.20, 0.92), Color(0.48, 0.66, 0.55, 0.55))
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	turn_label = Label.new()
-	turn_label.position = Vector2(478, 15)
-	turn_label.size = Vector2(324, 24)
+	turn_label.position = Vector2(368, 15)
+	turn_label.size = Vector2(304, 24)
 	turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	turn_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	turn_label.add_theme_font_size_override("font_size", 15)
 	turn_label.add_theme_color_override("font_color", Color("#ffe2a1"))
 	add_child(turn_label)
-	var new_button := Button.new()
-	new_button.text = "新开一局"
-	new_button.position = Vector2(940, 9)
-	new_button.size = Vector2(112, 36)
-	new_button.add_theme_font_size_override("font_size", 12)
-	new_button.add_theme_color_override("font_color", Color("#e8c574"))
-	new_button.add_theme_stylebox_override("normal", _action_style(Color(0.035, 0.075, 0.077, 0.9), Color(0.34, 0.46, 0.40, 0.85)))
-	new_button.add_theme_stylebox_override("hover", _action_style(Color(0.08, 0.13, 0.11, 0.95), Color(0.91, 0.77, 0.45)))
-	new_button.add_theme_stylebox_override("pressed", _action_style(Color(0.05, 0.10, 0.09, 0.95), Color(0.91, 0.77, 0.45)))
-	new_button.pressed.connect(new_game)
-	add_child(new_button)
-	var surrender_button := Button.new()
-	surrender_button.text = "投降"
-	surrender_button.position = Vector2(1120, 9)
-	surrender_button.size = Vector2(116, 36)
-	surrender_button.add_theme_font_size_override("font_size", 12)
-	surrender_button.add_theme_color_override("font_color", Color("#ffb0a6"))
-	surrender_button.add_theme_stylebox_override("normal", _action_style(Color(0.12, 0.05, 0.05, 0.9), Color(0.62, 0.30, 0.28, 0.9)))
-	surrender_button.add_theme_stylebox_override("hover", _action_style(Color(0.22, 0.08, 0.08, 0.95), Color(1.0, 0.55, 0.50)))
-	surrender_button.add_theme_stylebox_override("pressed", _action_style(Color(0.16, 0.06, 0.06, 0.95), Color(0.95, 0.45, 0.40)))
-	surrender_button.pressed.connect(_show_surrender_confirm)
-	add_child(surrender_button)
-
-	# 双侧 2x2 资源区：四个独立块，不共用外框。
-	_build_side_blocks()
-
-	# Center: enemy hand backs, support row, enemy board, divider, player board, support row, hand.
-	var enemy_hand_frame := _panel_at(null, Rect2(392, 56, 496, 44), Color(0.03, 0.08, 0.09, 0.66), Color(0.22, 0.36, 0.33, 0.46))
-	enemy_hand_row = HBoxContainer.new()
-	enemy_hand_row.position = Vector2(8, 6)
-	enemy_hand_row.size = Vector2(480, 32)
-	enemy_hand_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	enemy_hand_row.add_theme_constant_override("separation", 4)
-	enemy_hand_frame.add_child(enemy_hand_row)
-
-	enemy_zone_labels = _build_zone_row(Rect2(392, 104, 496, 28), true, enemy_zone_slots)
-	var enemy_frame := _panel_at(null, Rect2(392, 136, 496, 132), Color(0.10, 0.055, 0.055, 0.62), Color(0.85, 0.42, 0.32, 0.72))
-	enemy_board = HBoxContainer.new()
-	enemy_board.position = Vector2(8, 4)
-	enemy_board.size = Vector2(480, 124)
-	enemy_board.alignment = BoxContainer.ALIGNMENT_CENTER
-	enemy_board.add_theme_constant_override("separation", 4)
-	enemy_frame.add_child(enemy_board)
-
-	var divider := _small_text("—  战 场  —", Vector2(392, 284), Vector2(496, 18), Color(0.63, 0.61, 0.46))
-	divider.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var player_label := _small_text("你的场面  ·  点灵兽选中，再点敌方目标攻击", Vector2(392, 306), Vector2(496, 18), Color(0.56, 0.85, 0.64))
-	player_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var player_frame := _panel_at(null, Rect2(392, 336, 496, 132), Color(0.035, 0.13, 0.10, 0.62), Color(0.34, 0.82, 0.55, 0.72))
-	player_board = HBoxContainer.new()
-	player_board.position = Vector2(8, 4)
-	player_board.size = Vector2(480, 124)
-	player_board.alignment = BoxContainer.ALIGNMENT_CENTER
-	player_board.add_theme_constant_override("separation", 4)
-	player_frame.add_child(player_board)
-
-	player_zone_labels = _build_zone_row(Rect2(392, 472, 496, 28), false, player_zone_slots)
-
-	# 侧堆（卡组/秘境/冥府）与角色已在 _build_side_blocks 中作为独立块创建。
-
-	ability_row = HBoxContainer.new()
-	ability_row.position = Vector2(392, 504)
-	ability_row.size = Vector2(496, 28)
-	ability_row.add_theme_constant_override("separation", 5)
-	add_child(ability_row)
-	message_label = Label.new()
-	message_label.position = Vector2(392, 532)
-	message_label.size = Vector2(496, 18)
-	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	message_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	message_label.add_theme_font_size_override("font_size", 11)
-	message_label.add_theme_color_override("font_color", Color("#ffd28a"))
-	add_child(message_label)
-	hand_box = Control.new()
-	hand_box.position = Vector2(392, 552)
-	hand_box.size = Vector2(496, 162)
-	hand_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(hand_box)
-
-	# Right: full-height duel log, with the player actions pinned to its bottom.
-	var log_panel := _panel_at(null, Rect2(900, 430, 364, 284), Color(0.018, 0.055, 0.062, 0.86), Color(0.30, 0.44, 0.38, 0.58))
-	var log_label := Label.new()
-	log_label.text = "灵策记录"
-	log_label.position = Vector2(14, 10)
-	log_label.size = Vector2(336, 28)
-	log_label.add_theme_font_size_override("font_size", 17)
-	log_label.add_theme_color_override("font_color", Color("#f1d79a"))
-	log_panel.add_child(log_label)
-	var log_sub := Label.new()
-	log_sub.text = "DUEL LOG  ·  对局记录"
-	log_sub.position = Vector2(15, 36)
-	log_sub.size = Vector2(336, 16)
-	log_sub.add_theme_font_size_override("font_size", 9)
-	log_sub.add_theme_color_override("font_color", Color(0.55, 0.65, 0.60))
-	log_panel.add_child(log_sub)
-	log_view = RichTextLabel.new()
-	log_view.position = Vector2(12, 50)
-	log_view.size = Vector2(340, 112)
-	log_view.scroll_following = true
-	log_view.clip_contents = true
-	log_view.add_theme_font_size_override("normal_font_size", 11)
-	log_view.add_theme_color_override("default_color", Color(0.78, 0.84, 0.78))
-	log_panel.add_child(log_view)
-	var log_rule := ColorRect.new()
-	log_rule.position = Vector2(12, 168)
-	log_rule.size = Vector2(340, 1)
-	log_rule.color = Color(0.72, 0.60, 0.32, 0.35)
-	log_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	log_panel.add_child(log_rule)
-
+	log_toggle = _top_bar_button("战报", Rect2(700, 9, 70, 36), Color("#78e7d2"))
+	log_toggle.pressed.connect(_toggle_log)
+	add_child(log_toggle)
 	end_button = Button.new()
 	end_button.text = "结束回合"
-	end_button.position = Vector2(12, 176)
-	end_button.size = Vector2(160, 36)
+	end_button.position = Vector2(776, 9)
+	end_button.size = Vector2(96, 36)
 	end_button.add_theme_font_size_override("font_size", 11)
 	end_button.add_theme_color_override("font_color", Color(0.06, 0.09, 0.08))
 	end_button.add_theme_color_override("font_disabled_color", Color(0.55, 0.60, 0.57))
@@ -280,27 +175,109 @@ func _build_ui() -> void:
 	end_button.add_theme_stylebox_override("pressed", _action_style(Color(0.60, 0.42, 0.16), Color(0.95, 0.87, 0.69)))
 	end_button.add_theme_stylebox_override("disabled", _action_style(Color(0.10, 0.15, 0.14, 0.85), Color(0.28, 0.36, 0.32, 0.8)))
 	end_button.pressed.connect(_on_end_turn)
-	log_panel.add_child(end_button)
-	var hero_attack_button := Button.new()
-	hero_attack_button.text = "法宝攻击"
-	hero_attack_button.position = Vector2(180, 176)
-	hero_attack_button.size = Vector2(160, 36)
-	hero_attack_button.add_theme_font_size_override("font_size", 11)
-	hero_attack_button.add_theme_color_override("font_color", Color("#78e7d2"))
-	hero_attack_button.add_theme_stylebox_override("normal", _action_style(Color(0.035, 0.12, 0.10, 0.95), Color(0.47, 0.91, 0.82)))
-	hero_attack_button.add_theme_stylebox_override("hover", _action_style(Color(0.06, 0.18, 0.15, 0.98), Color(0.62, 0.96, 0.88)))
+	add_child(end_button)
+	var hero_attack_button := _top_bar_button("法宝攻击", Rect2(878, 9, 92, 36), Color("#78e7d2"))
 	hero_attack_button.pressed.connect(_on_hero_attack)
-	log_panel.add_child(hero_attack_button)
-	enemy_hero_button = Button.new()
-	enemy_hero_button.text = "攻击敌方命火"
-	enemy_hero_button.position = Vector2(12, 222)
-	enemy_hero_button.size = Vector2(328, 38)
-	enemy_hero_button.add_theme_font_size_override("font_size", 11)
-	enemy_hero_button.add_theme_color_override("font_color", Color("#ff9f9f"))
-	enemy_hero_button.add_theme_stylebox_override("normal", _action_style(Color(0.17, 0.06, 0.06, 0.95), Color(0.85, 0.42, 0.42)))
-	enemy_hero_button.add_theme_stylebox_override("hover", _action_style(Color(0.26, 0.09, 0.09, 0.98), Color(1.0, 0.62, 0.62)))
+	add_child(hero_attack_button)
+	enemy_hero_button = _top_bar_button("攻击命火", Rect2(976, 9, 120, 36), Color("#ff9f9f"))
 	enemy_hero_button.pressed.connect(_on_enemy_target.bind(-1))
-	log_panel.add_child(enemy_hero_button)
+	add_child(enemy_hero_button)
+	var new_button := _top_bar_button("新开一局", Rect2(1102, 9, 88, 36), Color("#e8c574"))
+	new_button.pressed.connect(new_game)
+	add_child(new_button)
+	var surrender_button := _top_bar_button("投降", Rect2(1196, 9, 70, 36), Color("#ffb0a6"))
+	surrender_button.pressed.connect(_show_surrender_confirm)
+	add_child(surrender_button)
+
+	# 双侧 2x2 资源区：四个独立块，不共用外框。
+	_build_side_blocks()
+
+	# Center: enemy hand backs, support row, enemy board, divider, player board, support row, hand.
+	var enemy_hand_frame := _panel_at(null, Rect2(180, 56, 920, 44), Color(0.03, 0.08, 0.09, 0.66), Color(0.22, 0.36, 0.33, 0.46))
+	enemy_hand_row = HBoxContainer.new()
+	enemy_hand_row.position = Vector2(8, 6)
+	enemy_hand_row.size = Vector2(904, 32)
+	enemy_hand_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	enemy_hand_row.add_theme_constant_override("separation", 4)
+	enemy_hand_frame.add_child(enemy_hand_row)
+
+	enemy_zone_labels = _build_zone_row(Rect2(180, 104, 920, 28), true, enemy_zone_slots)
+	var enemy_frame := _panel_at(null, Rect2(180, 136, 920, 132), Color(0.10, 0.055, 0.055, 0.62), Color(0.85, 0.42, 0.32, 0.72))
+	enemy_board = HBoxContainer.new()
+	enemy_board.position = Vector2(8, 4)
+	enemy_board.size = Vector2(904, 124)
+	enemy_board.alignment = BoxContainer.ALIGNMENT_CENTER
+	enemy_board.add_theme_constant_override("separation", 4)
+	enemy_frame.add_child(enemy_board)
+
+	var divider := _small_text("—  战 场  —", Vector2(180, 284), Vector2(920, 18), Color(0.63, 0.61, 0.46))
+	divider.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var player_label := _small_text("你的场面  ·  点灵兽选中，再点敌方目标攻击", Vector2(180, 306), Vector2(920, 18), Color(0.56, 0.85, 0.64))
+	player_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var player_frame := _panel_at(null, Rect2(180, 336, 920, 132), Color(0.035, 0.13, 0.10, 0.62), Color(0.34, 0.82, 0.55, 0.72))
+	player_board = HBoxContainer.new()
+	player_board.position = Vector2(8, 4)
+	player_board.size = Vector2(904, 124)
+	player_board.alignment = BoxContainer.ALIGNMENT_CENTER
+	player_board.add_theme_constant_override("separation", 4)
+	player_frame.add_child(player_board)
+
+	player_zone_labels = _build_zone_row(Rect2(180, 472, 920, 28), false, player_zone_slots)
+
+	# 侧堆（卡组/秘境/冥府）与角色已在 _build_side_blocks 中作为独立块创建。
+
+	ability_row = HBoxContainer.new()
+	ability_row.position = Vector2(180, 504)
+	ability_row.size = Vector2(920, 30)
+	ability_row.add_theme_constant_override("separation", 5)
+	add_child(ability_row)
+	message_label = Label.new()
+	message_label.position = Vector2(180, 532)
+	message_label.size = Vector2(920, 18)
+	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	message_label.add_theme_font_size_override("font_size", 11)
+	message_label.add_theme_color_override("font_color", Color("#ffd28a"))
+	add_child(message_label)
+	hand_box = Control.new()
+	hand_box.position = Vector2(180, 548)
+	hand_box.size = Vector2(920, 166)
+	hand_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(hand_box)
+
+	# Right drawer: duel log, hidden until the top-bar "战报" button opens it.
+	log_panel = _panel_at(null, Rect2(880, 54, 384, 660), Color(0.018, 0.055, 0.062, 0.94), Color(0.30, 0.44, 0.38, 0.70))
+	log_panel.z_index = 1200
+	log_panel.visible = false
+	var log_label := Label.new()
+	log_label.text = "灵策记录"
+	log_label.position = Vector2(14, 10)
+	log_label.size = Vector2(356, 28)
+	log_label.add_theme_font_size_override("font_size", 17)
+	log_label.add_theme_color_override("font_color", Color("#f1d79a"))
+	log_panel.add_child(log_label)
+	var log_sub := Label.new()
+	log_sub.text = "DUEL LOG  ·  对局记录"
+	log_sub.position = Vector2(15, 36)
+	log_sub.size = Vector2(356, 16)
+	log_sub.add_theme_font_size_override("font_size", 9)
+	log_sub.add_theme_color_override("font_color", Color(0.55, 0.65, 0.60))
+	log_panel.add_child(log_sub)
+	log_view = RichTextLabel.new()
+	log_view.position = Vector2(12, 58)
+	log_view.size = Vector2(360, 560)
+	log_view.scroll_following = true
+	log_view.clip_contents = true
+	log_view.add_theme_font_size_override("normal_font_size", 11)
+	log_view.add_theme_color_override("default_color", Color(0.78, 0.84, 0.78))
+	log_panel.add_child(log_view)
+	var log_hint := Label.new()
+	log_hint.text = "点顶栏「战报」收起"
+	log_hint.position = Vector2(12, 626)
+	log_hint.size = Vector2(360, 20)
+	log_hint.add_theme_font_size_override("font_size", 9)
+	log_hint.add_theme_color_override("font_color", Color(0.55, 0.65, 0.60))
+	log_panel.add_child(log_hint)
 	vfx = BattleVfx.new()
 	add_child(vfx)
 	_build_mulligan_layer()
@@ -313,33 +290,33 @@ func _build_ui() -> void:
 		get_viewport().size_changed.connect(_apply_wide_layout)
 
 func _build_side_blocks() -> void:
-	# 我方 2x2：左上秘境（额外卡组） / 左下冥府（弃牌堆） / 右上卡组堆 / 右下角色。
+	# 四个资源块各自独立，按 180° 对称分布到左右两列：
+	# 我方左列：秘境（上）/ 冥府（下）；右列：卡组（上）/ 角色（下）。
+	# 敌方镜像后：左列上方为其角色/卡组，右列上方为其冥府/秘境。
 	var design := Vector2(1280, 720)
-	var cell := 94.0
-	var gap := 8.0
-	var pile_h := 92.0
+	var cell := 112.0
+	var pile_h := 100.0
 	var hero_h := 188.0
-	var origin := Vector2(20, 430)
-	var p_extra := Rect2(origin, Vector2(cell, pile_h))
-	var p_deck := Rect2(origin + Vector2(cell + gap, 0.0), Vector2(cell, pile_h))
-	var p_grave := Rect2(origin + Vector2(0.0, pile_h + gap), Vector2(cell, hero_h))
-	var p_hero := Rect2(origin + Vector2(cell + gap, pile_h + gap), Vector2(cell, hero_h))
+	var left_x := 14.0
+	var right_x := design.x - 14.0 - cell
+	var mid_y := 368.0
+	var low_y := 474.0
+	var p_extra := Rect2(left_x, mid_y, cell, pile_h)
+	var p_grave := Rect2(left_x, low_y, cell, hero_h)
+	var p_deck := Rect2(right_x, mid_y, cell, pile_h)
+	var p_hero := Rect2(right_x, low_y, cell, hero_h)
 	player_extra_label = _build_pile_tile(p_extra, "秘境 · 0", Color("#315a6b"), "extra", false)
-	player_deck_label = _build_pile_tile(p_deck, "卡组 · 0", Color("#2f5a43"), "deck", false)
 	player_grave_label = _build_pile_tile(p_grave, "冥府 · 0", Color("#4b4232"), "grave", false)
+	player_deck_label = _build_pile_tile(p_deck, "卡组 · 0", Color("#2f5a43"), "deck", false)
 	_build_hero_tile(p_hero, "player")
-	# 对方整体取我方布局绕画面中心的 180° 旋转：
-	# 左上角色 / 右上冥府 / 左下卡组 / 右下秘境。
+	# 敌方整体取我方布局绕画面中心 180° 旋转。
 	var e_hero := _mirror_rect(p_hero, design)
-	var e_grave := _mirror_rect(p_grave, design)
 	var e_deck := _mirror_rect(p_deck, design)
+	var e_grave := _mirror_rect(p_grave, design)
 	var e_extra := _mirror_rect(p_extra, design)
-	# 敌方资源区固定在右上角，避开 54px 顶栏（不压到顶栏）。
-	for rect in [e_hero, e_grave, e_deck, e_extra]:
-		rect.position.y = maxf(54.0, rect.position.y)
 	_build_hero_tile(e_hero, "enemy")
-	enemy_grave_label = _build_pile_tile(e_grave, "冥府 · 0", Color("#4b4232"), "grave", true)
 	enemy_deck_label = _build_pile_tile(e_deck, "卡组 · 0", Color("#7a3d2e"), "deck", true)
+	enemy_grave_label = _build_pile_tile(e_grave, "冥府 · 0", Color("#4b4232"), "grave", true)
 	enemy_extra_label = _build_pile_tile(e_extra, "秘境 · 0", Color("#315a6b"), "extra", true)
 
 func _mirror_rect(rect: Rect2, canvas: Vector2) -> Rect2:
@@ -356,9 +333,9 @@ func _tile_origin(local: Rect2, tile_size: Vector2, flipped: bool) -> Vector2:
 func _build_pile_tile(rect: Rect2, text: String, tint: Color, kind: String, flipped: bool) -> Label:
 	var tile := _panel_at(null, rect, Color(0.035, 0.075, 0.082, 0.74), Color(0.32, 0.46, 0.40, 0.48))
 	var tile_size := rect.size
-	var stack_rect := Rect2(Vector2(26, 6), Vector2(42, 56))
-	var icon_rect := Rect2(Vector2(27, 10), Vector2(40, 46))
-	var label_rect := Rect2(Vector2(4, 62), Vector2(tile_size.x - 8.0, 24))
+	var stack_rect := Rect2(Vector2(32, 6), Vector2(48, 58))
+	var icon_rect := Rect2(Vector2(33, 10), Vector2(46, 48))
+	var label_rect := Rect2(Vector2(4, 66), Vector2(tile_size.x - 8.0, 26))
 	if kind == "deck":
 		_pile_visual(tile, _tile_origin(stack_rect, tile_size, flipped), tint, -1.0 if flipped else 1.0)
 	else:
@@ -381,12 +358,12 @@ func _build_hero_tile(rect: Rect2, side: String) -> void:
 	var flipped: bool = side == "enemy"
 	var tile_size := rect.size
 	var tile := _panel_at(null, rect, Color(0.045, 0.09, 0.095, 0.80), Color(0.42, 0.52, 0.42, 0.55))
-	var portrait_rect := Rect2(Vector2(14, 4), Vector2(66, 72))
-	var hp_rect := Rect2(Vector2(14, 78), Vector2(66, 7))
-	var mana_rect := Rect2(Vector2(14, 87), Vector2(66, 5))
-	var status_rect := Rect2(Vector2(4, 94), Vector2(tile_size.x - 8.0, 52))
-	var shield_rect := Rect2(Vector2(16, 148), Vector2(62, 14))
-	var crystal_rect := Rect2(Vector2(8, 165), Vector2(78, 9))
+	var portrait_rect := Rect2(Vector2(10, 4), Vector2(92, 80))
+	var hp_rect := Rect2(Vector2(10, 86), Vector2(92, 7))
+	var mana_rect := Rect2(Vector2(10, 95), Vector2(92, 5))
+	var status_rect := Rect2(Vector2(4, 102), Vector2(tile_size.x - 8.0, 44))
+	var shield_rect := Rect2(Vector2(14, 150), Vector2(84, 14))
+	var crystal_rect := Rect2(Vector2(8, 168), Vector2(96, 9))
 	var portrait := TextureRect.new()
 	portrait.position = _tile_origin(portrait_rect, tile_size, flipped)
 	portrait.size = portrait_rect.size
@@ -854,18 +831,41 @@ func _apply_wide_layout() -> void:
 			continue
 		var c := child as Control
 		var base: Rect2 = c.get_meta("jx_base_rect")
-		# 顶栏横跨全屏；全屏底图 / 弹层保持满屏。
-		if base.size.x >= 1200.0 and base.position.y < 70.0 and base.size.y <= 80.0:
+		if c == log_panel:
+			c.position.x = vw - 400.0
+		elif base.size.x >= 1200.0 and base.position.y < 70.0 and base.size.y <= 80.0:
 			c.size.x = 1280.0 + dx
 		elif base.size.x >= 1200.0:
 			continue
-		# 右侧资源区 / 日志贴右，中央牌桌居中，左侧敌方资源保持贴左。
-		elif base.position.x >= 880.0:
+		elif base.position.y < 54.0 and base.position.x >= 690.0:
 			c.position.x = base.position.x + dx
-		elif base.position.x >= 380.0:
-			c.position.x = base.position.x + dx * 0.5
-		else:
+		elif base.position.x < 150.0:
 			c.position.x = base.position.x
+		elif base.position.x > 1100.0:
+			c.position.x = base.position.x + dx
+		else:
+			c.position.x = base.position.x + dx * 0.5
+
+func _top_bar_button(label_text: String, rect: Rect2, accent: Color) -> Button:
+	var button := Button.new()
+	button.text = label_text
+	button.position = rect.position
+	button.size = rect.size
+	button.add_theme_font_size_override("font_size", 11)
+	button.add_theme_color_override("font_color", accent)
+	button.add_theme_color_override("font_disabled_color", Color(0.55, 0.60, 0.57))
+	button.add_theme_stylebox_override("normal", _action_style(Color(0.035, 0.075, 0.077, 0.90), Color(accent.r, accent.g, accent.b, 0.55)))
+	button.add_theme_stylebox_override("hover", _action_style(Color(0.08, 0.13, 0.11, 0.95), Color(accent.r, accent.g, accent.b, 0.92)))
+	button.add_theme_stylebox_override("pressed", _action_style(Color(0.05, 0.10, 0.09, 0.95), Color(accent.r, accent.g, accent.b, 0.92)))
+	button.add_theme_stylebox_override("disabled", _action_style(Color(0.08, 0.10, 0.10, 0.85), Color(0.28, 0.32, 0.30, 0.80)))
+	return button
+
+func _toggle_log() -> void:
+	if log_panel == null:
+		return
+	log_panel.visible = not log_panel.visible
+	if log_toggle != null:
+		log_toggle.text = "收起" if log_panel.visible else "战报"
 
 func _build_mulligan_layer() -> void:
 	mulligan_layer = Control.new()
