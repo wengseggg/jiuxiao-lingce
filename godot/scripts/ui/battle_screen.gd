@@ -296,10 +296,16 @@ func _build_side_blocks() -> void:
 	var p_grave := Rect2(left_x, low_y, cell, hero_h)
 	var p_deck := Rect2(right_x, mid_y, cell, pile_h)
 	var p_hero := Rect2(right_x, low_y, cell, hero_h)
-	player_extra_label = _build_pile_tile(p_extra, "秘境 · 0", Color("#315a6b"), "extra", false)
-	player_grave_label = _build_pile_tile(p_grave, "冥府 · 0", Color("#4b4232"), "grave", false)
-	player_deck_label = _build_pile_tile(p_deck, "卡组 · 0", Color("#2f5a43"), "deck", false)
-	_build_hero_tile(p_hero, "player")
+	# 我方四个资源块整体下移贴底，块内相对间距保持 6px。
+	var player_drop := 52.0
+	var play_extra := Rect2(p_extra.position + Vector2(0, player_drop), p_extra.size)
+	var play_grave := Rect2(p_grave.position + Vector2(0, player_drop), p_grave.size)
+	var play_deck := Rect2(p_deck.position + Vector2(0, player_drop), p_deck.size)
+	var play_hero := Rect2(p_hero.position + Vector2(0, player_drop), p_hero.size)
+	player_extra_label = _build_pile_tile(play_extra, "秘境 · 0", Color("#315a6b"), "extra", false)
+	player_grave_label = _build_pile_tile(play_grave, "冥府 · 0", Color("#4b4232"), "grave", false)
+	player_deck_label = _build_pile_tile(play_deck, "卡组 · 0", Color("#2f5a43"), "deck", false)
+	_build_hero_tile(play_hero, "player")
 	# 敌方整体取我方布局绕画面中心 180° 旋转。
 	var e_hero := _mirror_rect(p_hero, design)
 	var e_deck := _mirror_rect(p_deck, design)
