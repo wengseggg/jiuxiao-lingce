@@ -60,6 +60,7 @@ var turn_label: Label
 var end_button: Button
 var message_label: Label
 var vfx: BattleVfx
+var _last_game_over := false
 
 func _ready() -> void:
 	if game_data == null:
@@ -1035,6 +1036,10 @@ func _refresh() -> void:
 	if engine == null:
 		return
 	var s: Dictionary = engine.state
+	var over := bool(s.get("game_over", false))
+	if over and not _last_game_over:
+		AudioManager.sfx("win")
+	_last_game_over = over
 	var p: Dictionary = s["player"]
 	var e: Dictionary = s["enemy"]
 	var weapon_text := "无"
@@ -1256,6 +1261,9 @@ func _on_enemy_target(uid: int) -> void:
 		return
 	var target: Variant = "hero" if uid < 0 else uid
 	var foe_before := int(engine.state["enemy"]["hp"])
+	if vfx != null:
+		vfx.play("attack", Vector2(640, 360), {"dir": 1.0})
+	AudioManager.sfx("attack")
 	var ok := engine.attack("player", selected_unit, target)
 	message_label.text = "" if ok else "这个目标当前不能攻击。"
 	if ok:
@@ -1267,12 +1275,18 @@ func _on_enemy_target(uid: int) -> void:
 func _on_special_summon(index: int) -> void:
 	if engine == null:
 		return
+	if vfx != null:
+		vfx.play("summon", Vector2(640, 430), {})
+	AudioManager.sfx("summon")
 	engine.special_summon("player", index)
 	_refresh()
 
 func _on_activated(uid: int) -> void:
 	if engine == null:
 		return
+	if vfx != null:
+		vfx.play("summon", Vector2(640, 430), {})
+	AudioManager.sfx("summon")
 	engine.use_activated("player", uid)
 	_refresh()
 
@@ -1289,6 +1303,9 @@ func _on_hero_attack() -> void:
 	for unit in engine.state["enemy"]["board"]:
 		if Array(unit.get("keywords", [])).has("guard"):
 			guards.append(unit)
+	if vfx != null:
+		vfx.play("attack", Vector2(640, 300), {"dir": -1.0})
+	AudioManager.sfx("attack")
 	if not guards.is_empty():
 		engine.hero_attack("player", int(guards[0]["uid"]))
 	else:

@@ -298,7 +298,10 @@ func _menu_entry(glyph: String, title: String, sub: String, action: Callable) ->
 	button.add_theme_stylebox_override("hover", _glass_style(Color(0.09, 0.15, 0.12, 0.9), Color(0.79, 0.59, 0.24)))
 	button.add_theme_stylebox_override("pressed", _glass_style(Color(0.05, 0.11, 0.10, 0.92), Color(0.91, 0.77, 0.45)))
 	button.add_theme_stylebox_override("focus", _glass_style(Color(0.05, 0.11, 0.10, 0.92), Color(0.91, 0.77, 0.45)))
-	button.pressed.connect(action)
+	button.pressed.connect(func():
+		AudioManager.sfx("click", 0.98)
+		action.call()
+	)
 
 	var row := HBoxContainer.new()
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -514,7 +517,10 @@ func _utility_button(glyph: String, text: String, action: Callable) -> Button:
 	button.add_theme_color_override("font_color", Color(0.95, 0.89, 0.75))
 	button.add_theme_stylebox_override("normal", _glass_style(Color(0.03, 0.07, 0.08, 0.78), Color(0.34, 0.28, 0.18, 0.62)))
 	button.add_theme_stylebox_override("hover", _glass_style(Color(0.10, 0.14, 0.12, 0.92), Color(0.79, 0.59, 0.24)))
-	button.pressed.connect(action)
+	button.pressed.connect(func():
+		AudioManager.sfx("click", 0.98)
+		action.call()
+	)
 	return button
 
 func _build_hero_labels() -> VBoxContainer:
