@@ -124,6 +124,7 @@ func _build_header() -> HBoxContainer:
 	row.add_child(_small_label("门派"))
 	faction_option = OptionButton.new()
 	faction_option.custom_minimum_size = Vector2(120, 40)
+	faction_option.add_theme_constant_override("icon_max_width", 18)
 	for f in rules.available_factions():
 		var faction_name := String(f)
 		var faction_tex := _badge_texture(faction_name)

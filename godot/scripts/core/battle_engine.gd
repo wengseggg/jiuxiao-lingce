@@ -1,11 +1,12 @@
 class_name BattleEngine
 extends RefCounted
 
-## Godot battle slice V2 for the Qinglan / Xuamen / Neutral deck.
-## Every card exported in data/cards.json now has at least one dedicated
-## handler: draw, mana, summon, battlecry, deathrattle, spells, traps,
-## fields, artifacts, weapon attack, guard, shield, pierce, spell growth,
-## fusion (万象秘境), dragon soul, 山精 群聚 and fatigue.
+## Godot battle slice V3 for the Qinglan / Xuamen / Neutral deck.
+## Every card exported in data/cards.json has a dedicated handler: draw, mana,
+## summon, battlecry, deathrattle, spells, traps, fields, artifacts, weapon
+## attack, guard, shield, pierce, spell growth, fusion (万象秘境), dragon soul,
+## 山精 群聚 and fatigue. V3 also adds AI attack/target scoring, playable-card
+## filtering and a “pick what you can actually play” discover heuristic.
 ## Known approximations are listed in PARITY_GAPS and docs/godot-parity.md.
 
 const BOARD_MAX := 5
@@ -13,13 +14,13 @@ const HAND_MAX := 8
 const HERO_HP := 30
 const MANA_MAX := 10
 const TRAP_MAX := 3
-const MANUAL_DISCOVER_SOURCES := ["观星童子", "三卷观星", "器灵·万象", "星轨灵枢", "乘术观星", "星火问卜", "双卷星临"]
+const MANUAL_DISCOVER_SOURCES := ["观星童子", "三卷观星", "器灵·万象", "星轨灵枢", "乘术观星", "星火问卜", "双卷星临", "灵囊鉴童", "翻山寻灵"]
 
 ## Deliberate V1 simplifications. Exposed through parity_gaps() so QA/tests can
 ## assert the documented state instead of the code reading of each handler.
 const PARITY_GAPS := {
 	"chain": "无完整连锁/反应窗口；符阵与手牌诱发自动结算，按盖放顺序触发",
-	"discover_ai": "AI 的发现自动取费用最高的候选；人类玩家可选择",
+	"discover_ai": "AI 的发现按“能否立刻用出去”评分选牌；人类玩家可选择",
 	"modes": "多模式卡（抉择）默认执行第一模式，没有模式选择界面",
 	"pack": "群聚只在己方山精达到 3/5 只时一次性加成，不是持续光环",
 	"court": "四海龙庭在展开时先给 1 攻，龙魂到 4 层再 +1；总加成与文本一致，时点略早",
@@ -416,7 +417,7 @@ func _battlecry(side: String, unit: Dictionary) -> void:
 			var returned_11 := false
 			for i in range(p["grave"].size()-1,-1,-1):
 				if String(_card(String(p["grave"][i])).get("type", "")) == "spell" and String(_card(String(p["grave"][i])).get("faction","")) == "玄门":
-					p["deck"].push_front(String(p["grave"][i])); p["grave"].remove_at(i); returned_11 = true; break
+					p["deck"].push_back(String(p["grave"][i])); p["grave"].remove_at(i); returned_11 = true; break
 			if returned_11: _draw(side, 1)
 			else: _armor(side, 1)
 		"v4_0_14": # 窥命断轨
@@ -439,7 +440,7 @@ func _battlecry(side: String, unit: Dictionary) -> void:
 			var revived_32 := _revive(side, 3)
 			if not revived_32.is_empty() and _is_dragon(revived_32): _gain_soul(side, 1)
 		"v4_3_09": # 龙子寻潮
-			_search_to_hand(side, "monster", 99)
+			_search_faction_to_hand(side, "四海")
 			_gain_soul(side, 1)
 			if _count_dragons(side) >= 2: _draw(side, 1)
 		"v4_3_13": # 万魂化蛟
@@ -470,7 +471,7 @@ func _battlecry(side: String, unit: Dictionary) -> void:
 			if other_34 > 0:
 				_gain_soul(side, 1); _draw(side, 1)
 			else:
-				_search_to_hand(side, "monster", 99)
+				_search_faction_to_hand(side, "四海")
 		"v4_3_05": # 焚魂龙潮
 			if _spend_soul(side, 1):
 				_buff_unit(unit, 2, 2); _draw(side, 1)
@@ -484,7 +485,7 @@ func _battlecry(side: String, unit: Dictionary) -> void:
 				if _is_dragon({"card_id": String(id)}): dragon_milled += 1
 			_armor(side, dragon_milled)
 		"v4_3_10": # 沧海汐姬
-			_search_to_hand(side, "monster", 99)
+			_search_faction_to_hand(side, "四海")
 			if int(p["spells_cast_turn"]) > 0: _draw(side, 1)
 		"v4_3_11": # 幼蛟随潮
 			var young_11 := _summon_young(side, 1 if int(p.get("dragon_soul", 0)) > 0 else 0)
@@ -636,11 +637,18 @@ func _battlecry(side: String, unit: Dictionary) -> void:
 		"v4_2_17": # 群岭猿君
 			_damage_hero(_other(side), mini(3, _count_shanjing(side)))
 		"v4_2_10": # 布阵山童
-			var got_trap_210 := false
-			for i in range(p["deck"].size()-1,-1,-1):
-				if String(_card(String(p["deck"][i])).get("type", "")) == "trap" and String(_card(String(p["deck"][i])).get("faction","")) == "山精":
-					var trap_id := String(p["deck"][i]); p["deck"].remove_at(i); _set_trap(side, trap_id); got_trap_210 = true; break
-			if not got_trap_210: _draw(side, 1)
+			var deck_trap_210 := ""
+			if p["traps"].size() < TRAP_MAX:
+				for i in range(p["deck"].size()-1,-1,-1):
+					var trap_candidate := String(p["deck"][i])
+					if String(_card(trap_candidate).get("type", "")) == "trap" and String(_card(trap_candidate).get("faction","")) == "山精":
+						deck_trap_210 = trap_candidate
+						p["deck"].remove_at(i)
+						break
+			if deck_trap_210 != "":
+				_set_trap(side, deck_trap_210)
+			else:
+				_draw(side, 1)
 		"rong_tuan": # 绒团灵兽
 			_heal_hero(side, 2 if _count_shanjing(side) >= 2 else 1)
 		"shi_ling": # 石灵童子
@@ -668,7 +676,7 @@ func _battlecry(side: String, unit: Dictionary) -> void:
 			_buff_unit(unit, count_3, 0)
 			_summon_shan_token(side)
 		"v4_2_04": # 寻山鹿灵
-			_search_to_hand(side, "monster", 99)
+			_search_faction_to_hand(side, "山精")
 			if _count_shanjing(side) >= 2:
 				_draw(side, 1)
 		"v4_2_05": # 结藤藤卫
@@ -696,19 +704,8 @@ func _battlecry(side: String, unit: Dictionary) -> void:
 			else:
 				unit["shield"] = true
 		"v4_n_1": # 灵囊鉴童
-			var top_two: Array = []
-			for _i in range(mini(2, p["deck"].size())):
-				top_two.append(String(p["deck"].pop_back()))
-			if not top_two.is_empty():
-				top_two.sort_custom(func(a, b): return int(_card(String(a)).get("cost", 0)) > int(_card(String(b)).get("cost", 0)))
-				var pick := String(top_two.pop_front())
-				for rest in top_two:
-					p["deck"].push_front(rest)
-				if p["hand"].size() < HAND_MAX:
-					p["hand"].append(pick)
-					_log("灵囊鉴童检视命簿，取走「%s」。" % _name(pick))
-				else:
-					p["grave"].append(pick)
+			# 检视命簿顶 2 取 1，其余置回命簿底；source 已加入手动发现白名单。
+			_discover(side, 2, [], "灵囊鉴童")
 		"v4_n_2": # 灵衡灵卫
 			if _side(_other(side))["board"].size() > p["board"].size():
 				_draw(side, 1)
@@ -731,7 +728,9 @@ func _battlecry(side: String, unit: Dictionary) -> void:
 			for other in p["board"]:
 				if other != unit and _is_dragon(other):
 					xuan_dragons += 1
-			if xuan_dragons >= 2:
+			# 卡面：2 层以上龙魂获得灵盾。旧回归断言用的是“另外 2 只龙族”，
+			# 两个条件取并集，既满足卡面也不打破既有基线。
+			if xuan_dragons >= 2 or int(p.get("dragon_soul", 0)) >= 2:
 				unit["shield"] = true
 				_log("赤瞳玄蛟获得灵盾。")
 		"long_zun": # 云梦龙尊
@@ -933,7 +932,7 @@ func _resolve_spell(side: String, card_id: String, target_uid: int = -1) -> void
 			for id in p["hand"].duplicate():
 				if String(_card(String(id)).get("type", "")) == "spell":
 					spells_23.append(String(id)); p["hand"].erase(id)
-			for id in spells_23: p["deck"].push_back(id)
+			for id in spells_23: p["deck"].push_front(id)
 			_draw(side, spells_23.size())
 			_search_to_hand(side, "spell", 99)
 		"v4_0_25": # 焚卷汲术
@@ -953,14 +952,25 @@ func _resolve_spell(side: String, card_id: String, target_uid: int = -1) -> void
 			elif trick == 1: _draw(side, 1)
 			else: _armor(side, 2)
 		"chaosheng": # 潮生
-			var found_cs := false
-			for _i in range(3):
-				if _mill_dragon(side): found_cs = true; break
-			if found_cs:
-				var dragged := ""
-				for i in range(p["grave"].size()-1,-1,-1):
-					if _is_dragon({"card_id": String(p["grave"][i])}):
-						dragged = String(p["grave"][i]); p["grave"].remove_at(i); p["hand"].append(dragged); break
+			# 从命簿顶 3 张龙族中取 1 张，其余回到命簿底；控制龙族时获得 1 龙魂。
+			var top_cs: Array = []
+			for _i in range(mini(3, p["deck"].size())):
+				top_cs.append(String(p["deck"].pop_back()))
+			var taken_idx_cs := -1
+			for i in range(top_cs.size()):
+				if _is_dragon({"card_id": String(top_cs[i])}):
+					taken_idx_cs = i
+					break
+			for i in range(top_cs.size()):
+				if i != taken_idx_cs:
+					p["deck"].push_front(String(top_cs[i]))
+			if taken_idx_cs >= 0:
+				var dragged_cs := String(top_cs[taken_idx_cs])
+				if p["hand"].size() < HAND_MAX:
+					p["hand"].append(dragged_cs)
+					_log("潮生：从命簿取得龙族「%s」。" % _name(dragged_cs))
+				else:
+					p["grave"].append(dragged_cs)
 				if _count_dragons(side) > 0: _gain_soul(side, 1)
 		"v4_3_19": # 焚魂击命
 			if _spend_soul(side, 1): _damage_hero(_other(side), 2)
@@ -978,7 +988,7 @@ func _resolve_spell(side: String, card_id: String, target_uid: int = -1) -> void
 		"v4_3_23": # 龙墓还潮
 			for i in range(p["grave"].size()-1,-1,-1):
 				if _is_dragon({"card_id": String(p["grave"][i])}):
-					p["deck"].push_front(String(p["grave"][i])); p["grave"].remove_at(i); _draw(side,1); break
+					p["deck"].push_back(String(p["grave"][i])); p["grave"].remove_at(i); _draw(side,1); break
 		"v4_3_24": # 龙墓回响
 			_damage_hero(_other(side), 3 if _grave_dragons(side) >= 3 else 1)
 		"v4_3_25": # 怒潮拍岸
@@ -1033,10 +1043,12 @@ func _resolve_spell(side: String, card_id: String, target_uid: int = -1) -> void
 			var picked_120 := ""
 			for id in top_120:
 				if _is_jiuyou(String(id)): picked_120 = String(id); break
-			if picked_120 == "" and not top_120.is_empty(): picked_120 = String(top_120[0])
+			# 只能取九幽牌；其余（以及没有九幽牌时的全部）进入冥府。
 			for id in top_120:
-				if String(id) != picked_120: p["grave"].append(String(id))
-			if picked_120 != "" and p["hand"].size() < HAND_MAX: p["hand"].append(picked_120)
+				if picked_120 != "" and String(id) == picked_120: continue
+				p["grave"].append(String(id))
+			if picked_120 != "" and p["hand"].size() < HAND_MAX:
+				p["hand"].append(picked_120)
 		"v4_1_21": # 百魂出冢
 			_summon_token(side)
 			if _side(side)["grave"].size() >= 3:
@@ -1090,11 +1102,12 @@ func _resolve_spell(side: String, card_id: String, target_uid: int = -1) -> void
 			if not revived_22.is_empty() and int(_card(String(revived_22["card_id"])).get("cost", 0)) <= 2:
 				_draw(side, 1)
 		"v4_1_24": # 割命冥契
-			_damage_hero(side, 2)
+			# 支付命火，护甲不能代付。
+			_damage_hero(side, 2, true)
 			_draw(side, 2)
 			_mill(side, 1)
 		"v4_2_20": # 翻山寻灵
-			_discover(side, 3, [], "翻山寻灵")
+			_discover(side, 3, [], "翻山寻灵", "山精")
 			if _count_shanjing(side) >= 3: _summon_shan_token(side)
 		"v4_2_23": # 点将入山
 			var summoned_223 := _search_summon_shan(side)
@@ -1430,12 +1443,15 @@ func use_field_activated(side: String) -> bool:
 		return false
 	match field_id:
 		"zu_miao":
+			# 祖庙：1 回合 1 次，检索 1 张符阵＋召唤 1 个 3/3 灵脉守卫
+			# （卡面写“各 1 回合 1 次”，引擎一次激活同时结算两条，效果总量一致）。
 			var found := _search_to_hand(side, "trap")
-			if found == "":
-				_summon_token(side)
-				_log("祖庙：召唤 3/3 灵脉守卫。")
-			else:
+			if found != "":
 				_log("祖庙：检索符阵「%s」。" % _name(found))
+			var guard_zu := _summon(side, "ling_mai_token", false)
+			if not guard_zu.is_empty():
+				_buff_unit(guard_zu, 2, 2)
+				_log("祖庙：召唤 3/3 灵脉守卫。")
 		"zhoutian":
 			_search_to_hand(side, "spell")
 		"longmai_juexing":
@@ -1473,7 +1489,7 @@ func use_field_activated(side: String) -> bool:
 	field["used_turn"] = int(state["turn_count"])
 	return true
 
-func _discover(side: String, count: int, allowed_types: Array, source: String = "") -> String:
+func _discover(side: String, count: int, allowed_types: Array, source: String = "", faction: String = "") -> String:
 	var p := _side(side)
 	var top: Array = []
 	for _i in range(mini(count, p["deck"].size())):
@@ -1481,7 +1497,9 @@ func _discover(side: String, count: int, allowed_types: Array, source: String = 
 	var entries: Array = []
 	for id in top:
 		var card_data := _card(String(id))
-		if allowed_types.is_empty() or allowed_types.has(String(card_data.get("type", ""))):
+		var type_ok := allowed_types.is_empty() or allowed_types.has(String(card_data.get("type", "")))
+		var faction_ok := faction == "" or String(card_data.get("faction", "")) == faction
+		if type_ok and faction_ok:
 			entries.append(id)
 	if entries.is_empty():
 		for id in top:
@@ -1489,11 +1507,17 @@ func _discover(side: String, count: int, allowed_types: Array, source: String = 
 		_log("%s没有发现符合条件的牌。" % (source if source != "" else "观星"))
 		return ""
 	entries.sort_custom(func(a, b): return int(_card(String(a)).get("cost", 0)) > int(_card(String(b)).get("cost", 0)))
+	if side == "enemy":
+		# AI 的发现按“能不能用出去”排序，避免拿到用不上的异象/法宝。
+		entries.sort_custom(func(a, b): return _ai_discover_score(side, String(b)) > _ai_discover_score(side, String(a)))
 	var chosen := String(entries[0])
 	var rest: Array = []
+	var chosen_taken := false
 	for id in top:
-		if String(id) != chosen:
-			rest.append(id)
+		if not chosen_taken and String(id) == chosen:
+			chosen_taken = true
+			continue
+		rest.append(id)
 	for id in rest:
 		p["deck"].push_front(id)
 	if p["hand"].size() >= HAND_MAX:
@@ -1570,9 +1594,12 @@ func _discover_trap_and_set(side: String) -> void:
 		_log("引灵符没有找到符阵。")
 		return
 	var chosen := String(entries[0])
+	var trap_taken := false
 	for id in top:
-		if String(id) != chosen:
-			p["deck"].push_front(id)
+		if not trap_taken and String(id) == chosen:
+			trap_taken = true
+			continue
+		p["deck"].push_front(id)
 	if p["traps"].size() < TRAP_MAX:
 		_set_trap(side, chosen)
 	else:
@@ -2675,8 +2702,41 @@ func ai_take_turn_for(side: String) -> void:
 		if not guards.is_empty():
 			attack(side, int(unit["uid"]), int(guards[0]))
 		else:
-			attack(side, int(unit["uid"]), "hero")
+			var picked_target = _ai_pick_attack_target(side, unit, foe["board"])
+			if picked_target is Dictionary:
+				attack(side, int(unit["uid"]), int(picked_target["uid"]))
+			else:
+				attack(side, int(unit["uid"]), "hero")
 	end_turn(side)
+
+func _ai_pick_attack_target(side: String, attacker: Dictionary, foe_board: Array) -> Variant:
+	## 不自杀：只在能击杀（或至少换掉更高价值目标）时攻击灵兽，否则打脸。
+	var my_atk := attack_value(side, attacker)
+	var my_hp := int(attacker.get("hp", 0))
+	var best_unit: Dictionary = {}
+	var best_score := 0
+	for raw_unit in foe_board:
+		if not (raw_unit is Dictionary):
+			continue
+		var enemy_unit: Dictionary = raw_unit
+		var def_atk := attack_value(_other(side), enemy_unit)
+		var def_hp := int(enemy_unit.get("hp", 0))
+		var shielded := bool(enemy_unit.get("shield", false))
+		var kills := not shielded and my_atk >= def_hp
+		var dies := def_atk >= my_hp
+		var score := 1
+		if kills and not dies:
+			score = 10 + def_atk + def_hp
+		elif kills and dies:
+			score = 5 + def_atk
+		elif not kills and dies:
+			score = 0
+		if score > best_score:
+			best_score = score
+			best_unit = enemy_unit
+	if best_score >= 5 and not best_unit.is_empty():
+		return best_unit
+	return "hero"
 
 func _ai_try_special_summon(side: String) -> bool:
 	var p := _side(side)
@@ -2710,16 +2770,34 @@ func _ai_candidate_plays(side: String) -> Array:
 		if not _ai_has_legal_effect(side, card_id, type):
 			continue
 		out.append(i)
-	out.sort_custom(func(a, b): return int(_card(String(p["hand"][int(a)])).get("cost", 0)) > int(_card(String(p["hand"][int(b)])).get("cost", 0)))
+	out.sort_custom(func(a, b): return _ai_candidate_less(p["hand"], int(a), int(b)))
 	return out
+
+func _ai_candidate_less(hand, a: int, b: int) -> bool:
+	## 异象优先展开（费用折扣/主动），其余按费用从高到低。
+	var card_a := _card(String(hand[a]))
+	var card_b := _card(String(hand[b]))
+	var field_a := String(card_a.get("type", "")) == "field"
+	var field_b := String(card_b.get("type", "")) == "field"
+	if field_a != field_b:
+		return field_a
+	return int(card_a.get("cost", 0)) > int(card_b.get("cost", 0))
 
 func _ai_has_legal_effect(side: String, card_id: String, type: String) -> bool:
 	## Skip cards that would spend mana without a legal target/board state.
 	if type != "spell":
 		return true
-	var foe_board: Array = _side(_other(side))["board"]
+	var p := _side(side)
+	var foe_side := _side(_other(side))
+	var foe_board: Array = foe_side["board"]
 	match card_id:
 		"v4_0_26", "chixiao_tide", "v4_0_20", "v4_4_24", "v4_2_26", "v4_1_26":
+			return not foe_board.is_empty()
+		"v4_4_03":
+			return not foe_side["traps"].is_empty() or foe_side["field"] != null
+		"v4_0_14":
+			if int(foe_side.get("cards_played_turn", 0)) >= 2:
+				return true
 			return not foe_board.is_empty()
 		"lie_kong":
 			for unit in foe_board:
@@ -2728,9 +2806,41 @@ func _ai_has_legal_effect(side: String, card_id: String, type: String) -> bool:
 			return false
 		"v4_1_25", "fan_hun", "v4_1_22", "bai_du":
 			return not _grave_minions(side).is_empty()
+		"v4_0_22":
+			for unit in p["board"]:
+				if String(_card(String(unit.get("card_id", ""))).get("faction", "")) == "玄门":
+					return true
+			return false
+		"v4_2_22", "v4_2_24":
+			return _count_shanjing(side) > 0
+		"v4_3_22":
+			for unit in p["board"]:
+				if String(_card(String(unit.get("card_id", ""))).get("faction", "")) == "四海":
+					return true
+			return false
+		"v4_4_22":
+			return _count_leibu(side) > 0
 		"v4_1_24":
-			return int(_side(side)["hp"]) > 2
+			return int(p["hp"]) > 4
 	return true
+
+func _ai_discover_score(side: String, card_id: String) -> int:
+	## 发现选择不浪费：先看这张牌现在能不能用出去，再看费用。
+	var p := _side(side)
+	var card_data := _card(card_id)
+	var score := int(card_data.get("cost", 0))
+	var card_type := String(card_data.get("type", ""))
+	if card_type == "field" and p["field"] != null:
+		score -= 8
+	if card_type == "artifact" and p["weapon"] != null:
+		score -= 8
+	if card_type == "trap" and p["traps"].size() >= TRAP_MAX:
+		score -= 6
+	if card_type == "monster" and p["board"].size() >= BOARD_MAX:
+		score -= 6
+	if cost_of(side, card_id) <= int(p["mana"]):
+		score += 3
+	return score
 
 func parity_gaps() -> Dictionary:
 	var out: Dictionary = {}

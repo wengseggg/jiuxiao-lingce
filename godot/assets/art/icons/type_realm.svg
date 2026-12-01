@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 九霄灵策 · 元素/类型图标：秘境（extra）｜256×256 透明底
+       八边金框 + 类型色 #8fe2a8（与 card_view.gd::_chip_style 同源色） -->
+  <path d="M 229.6 170.1 L 170.1 229.6 L 85.9 229.6 L 26.4 170.1 L 26.4 85.9 L 85.9 26.4 L 170.1 26.4 L 229.6 85.9 Z"
+        fill="#071116" fill-opacity="0.45" stroke="#e8c574" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M 217.4 165.0 L 165.0 217.4 L 90.9 217.4 L 38.4 165.0 L 38.4 90.9 L 90.9 38.4 L 165.0 38.4 L 217.4 90.9 Z"
+        fill="none" stroke="#e8c574" stroke-width="1.2" stroke-opacity="0.3" stroke-linejoin="round"/>
+  <!-- 秘境：嵌套菱形 + 灵环 -->
+  <path d="M 128 58 L 198 128 L 128 198 L 58 128 Z" fill="#8fe2a8" fill-opacity="0.12" stroke="#8fe2a8" stroke-width="4.5" stroke-linejoin="round"/>
+  <circle cx="128" cy="128" r="44" fill="none" stroke="#e8c574" stroke-width="4"/>
+  <circle cx="128" cy="128" r="34" fill="none" stroke="#8fe2a8" stroke-width="1.6" stroke-opacity="0.5"/>
+  <path d="M 128 106 L 150 128 L 128 150 L 106 128 Z" fill="#8fe2a8" fill-opacity="0.55" stroke="#e8c574" stroke-width="3" stroke-linejoin="round"/>
+  <g fill="#e8c574" fill-opacity="0.55">
+    <circle cx="128" cy="36" r="5"/>
+    <circle cx="220" cy="128" r="5"/>
+    <circle cx="128" cy="220" r="5"/>
+    <circle cx="36" cy="128" r="5"/>
+  </g>
+</svg>

@@ -5,8 +5,27 @@ signal detail_requested(card_id: String)
 
 ## Full-art card surface for the battlefield/hand. Effect text is tooltip-only.
 
+# 门派徽记（与主页/编成页共用 assets/ui/badges/*.svg）
+const FACTION_BADGE := {
+	"玄门": "res://assets/ui/badges/badge_men.svg",
+	"四海": "res://assets/ui/badges/badge_hai.svg",
+	"山精": "res://assets/ui/badges/badge_forest.svg",
+	"九幽": "res://assets/ui/badges/badge_ghost.svg",
+	"雷部": "res://assets/ui/badges/badge_thunder.svg",
+	"中立": "res://assets/ui/badges/badge_neutral.svg",
+}
+
+# 统一视觉 token：深青底 + 金 + 青玉 + 灰绿文字（与主页 CTA / 全界面一致）
+const C_GOLD := Color(0.910, 0.773, 0.455)
+const C_GOLD_DIM := Color(0.700, 0.550, 0.300)
+const C_ROSE := Color(1.000, 0.624, 0.624)
+const C_TEXT := Color(0.949, 0.875, 0.690)
+
+static var _badge_cache: Dictionary = {}
+
 var _selected := false
 var _exhausted := false
+var _targetable := false
 var _card_id := ""
 
 func setup(card_id: String, card_data: Dictionary, art: Texture2D, size: Vector2, show_stats: bool = true, extra_keywords: Array = []) -> void:
@@ -20,11 +39,12 @@ func setup(card_id: String, card_data: Dictionary, art: Texture2D, size: Vector2
 	focus_mode = Control.FOCUS_NONE
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	tooltip_text = "%s\n%s" % [String(card_data.get("name", card_id)), String(card_data.get("text", ""))]
-	_apply_style(Color(0.035, 0.065, 0.075, 0.97), Color(0.70, 0.55, 0.30, 0.95), 2)
+	var s: float = clampf(size.x / 108.0, 0.66, 1.25)
+	var pad := roundf(4.0 * s)
+	_apply_style(Color(0.035, 0.065, 0.075, 0.97), C_GOLD_DIM, 2)
 	mouse_entered.connect(_on_hover.bind(true))
 	mouse_exited.connect(_on_hover.bind(false))
 	resized.connect(func(): pivot_offset = size * 0.5)
-	var s: float = clampf(size.x / 108.0, 0.66, 1.25)
 	var faction := String(card_data.get("faction", "中立"))
 	var card_type := String(card_data.get("type", "monster"))
 	var fac_color := _faction_color(faction)
@@ -102,15 +122,15 @@ func setup(card_id: String, card_data: Dictionary, art: Texture2D, size: Vector2
 		top_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(top_shade)
 
-	# Cost gem.
+	# Cost gem（统一 14s 字号 / 4s 内边距）。
 	var cost_panel := Panel.new()
-	cost_panel.position = Vector2(4, 4)
-	cost_panel.size = Vector2(23 * s, 23 * s)
+	cost_panel.position = Vector2(pad, pad)
+	cost_panel.size = Vector2(22.0 * s, 22.0 * s)
 	var cost_style := StyleBoxFlat.new()
-	cost_style.bg_color = Color(0.07, 0.10, 0.10, 0.96)
-	cost_style.border_color = Color(0.92, 0.78, 0.44, 0.95)
-	cost_style.set_border_width_all(1)
-	cost_style.set_corner_radius_all(int(5 * s))
+	cost_style.bg_color = Color(0.06, 0.11, 0.11, 0.96)
+	cost_style.border_color = C_GOLD
+	cost_style.set_border_width_all(2)
+	cost_style.set_corner_radius_all(int(6 * s))
 	cost_panel.add_theme_stylebox_override("panel", cost_style)
 	cost_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(cost_panel)
@@ -124,24 +144,58 @@ func setup(card_id: String, card_data: Dictionary, art: Texture2D, size: Vector2
 	cost.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cost_panel.add_child(cost)
 
-	# Faction / type ribbon.
+	# 门派角标（SVG 徽记，右上角；缺图时退回门派首字）。
+	var badge_size := roundf(18.0 * s)
+	var badge_pos := Vector2(size.x - pad - badge_size, pad)
+	var badge_panel := Panel.new()
+	badge_panel.position = badge_pos - Vector2(1, 1)
+	badge_panel.size = Vector2(badge_size + 2.0, badge_size + 2.0)
+	var badge_panel_style := StyleBoxFlat.new()
+	badge_panel_style.bg_color = Color(0.02, 0.05, 0.06, 0.55)
+	badge_panel_style.set_corner_radius_all(int((badge_size + 2.0) * 0.5))
+	badge_panel.add_theme_stylebox_override("panel", badge_panel_style)
+	badge_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(badge_panel)
+	var badge := TextureRect.new()
+	badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	badge.custom_minimum_size = Vector2(badge_size, badge_size)
+	badge.texture = _badge_texture(faction)
+	badge.position = badge_pos
+	badge.size = Vector2(badge_size, badge_size)
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(badge)
+	if badge.texture == null:
+		var fallback := Label.new()
+		fallback.text = faction.substr(0, 1)
+		fallback.position = badge.position
+		fallback.size = badge.size
+		fallback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		fallback.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		fallback.add_theme_font_size_override("font_size", int(10 * s))
+		fallback.add_theme_color_override("font_color", fac_color)
+		fallback.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(fallback)
+
+	# 类型签（门派由角标表示，不再重复文字）。
 	var type_text: String = String({"monster": "灵兽", "spell": "术法", "trap": "符阵", "field": "异象", "artifact": "法宝"}.get(card_type, "卡牌"))
 	var meta := Label.new()
-	meta.text = "%s · %s" % [type_text, faction]
-	meta.position = Vector2(5, 29 * s)
-	meta.size = Vector2(62 * s, 12 * s)
+	meta.text = type_text
+	meta.position = Vector2(pad, 27.0 * s)
+	meta.size = Vector2(56.0 * s, 12.0 * s)
 	meta.add_theme_font_size_override("font_size", int(8 * s))
 	meta.add_theme_color_override("font_color", fac_color.lightened(0.22))
 	meta.clip_text = true
 	meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(meta)
 
-	# Keyword chips, top-right.
+	# Keyword chips, top-right below the faction badge.
 	var keywords := HBoxContainer.new()
 	keywords.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	keywords.offset_left = -58 * s
-	keywords.offset_right = -4
-	keywords.offset_top = 4
+	keywords.offset_right = -pad
+	keywords.offset_top = 26.0 * s
+	keywords.offset_bottom = 42.0 * s
 	keywords.alignment = BoxContainer.ALIGNMENT_END
 	keywords.add_theme_constant_override("separation", 2)
 	keywords.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -159,7 +213,7 @@ func setup(card_id: String, card_data: Dictionary, art: Texture2D, size: Vector2
 		keywords.add_child(chip)
 	add_child(keywords)
 
-	# Name plate.
+	# Name plate（统一 11s 字号 / 上下 4s 内边距）。
 	var plate := Panel.new()
 	plate.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	plate.offset_top = -25 * s
@@ -174,11 +228,11 @@ func setup(card_id: String, card_data: Dictionary, art: Texture2D, size: Vector2
 	name.text = String(card_data.get("name", card_id))
 	name.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	name.offset_left = 5
-	name.offset_right = -24 * s
+	name.offset_right = -22 * s
 	name.offset_top = -20 * s
-	name.offset_bottom = -2
+	name.offset_bottom = -3
 	name.add_theme_font_size_override("font_size", int(11 * s))
-	name.add_theme_color_override("font_color", Color("#f3dfb0"))
+	name.add_theme_color_override("font_color", C_TEXT)
 	name.add_theme_color_override("font_outline_color", Color("#080b0e"))
 	name.add_theme_constant_override("outline_size", 3)
 	name.clip_text = true
@@ -188,8 +242,8 @@ func setup(card_id: String, card_data: Dictionary, art: Texture2D, size: Vector2
 	if show_stats and card_type == "monster":
 		var stats := Label.new()
 		stats.text = "攻 %d   命 %d" % [int(card_data.get("atk", 0)), int(card_data.get("hp", 0))]
-		stats.position = Vector2(4, size.y - 36 * s)
-		stats.size = Vector2(size.x - 8, 14 * s)
+		stats.position = Vector2(pad, size.y - 40 * s)
+		stats.size = Vector2(size.x - pad * 2.0, 14 * s)
 		stats.z_index = 5
 		stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		stats.add_theme_font_size_override("font_size", int(9 * s))
@@ -199,18 +253,19 @@ func setup(card_id: String, card_data: Dictionary, art: Texture2D, size: Vector2
 		stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(stats)
 
-	# Small detail affordance in the name plate.
+	# 详情按钮（统一 9s 字号 / 3px 内边距）。
 	var detail := Button.new()
 	detail.text = "详"
 	detail.add_theme_font_size_override("font_size", int(9 * s))
 	detail.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	detail.offset_left = -21 * s
-	detail.offset_top = -21 * s
+	detail.offset_left = -19 * s
+	detail.offset_top = -19 * s
 	detail.offset_right = -3
 	detail.offset_bottom = -3
 	detail.mouse_filter = Control.MOUSE_FILTER_STOP
+	detail.add_theme_color_override("font_color", C_TEXT)
 	detail.add_theme_stylebox_override("normal", _mini_style(Color(0.06, 0.10, 0.10, 0.95), Color(0.62, 0.54, 0.36, 0.9)))
-	detail.add_theme_stylebox_override("hover", _mini_style(Color(0.12, 0.18, 0.16, 0.95), Color("#f3dfb0")))
+	detail.add_theme_stylebox_override("hover", _mini_style(Color(0.12, 0.18, 0.16, 0.95), C_TEXT))
 	detail.pressed.connect(func(): detail_requested.emit(_card_id))
 	add_child(detail)
 
@@ -222,27 +277,53 @@ func _on_hover(entered: bool) -> void:
 	tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_property(self, "scale", Vector2(1.06, 1.06) if entered else Vector2.ONE, 0.10)
 
+## 选中：金边加粗 + 提亮；目标：玫红边；不可出牌：灰边压暗。
 func set_selected(value: bool) -> void:
 	_selected = value
-	if value:
-		_apply_style(Color(0.10, 0.14, 0.15, 0.98), Color("#f3dfb0"), 3)
-	else:
-		_apply_style(Color(0.06, 0.09, 0.12, 0.95), Color(0.20, 0.28, 0.26, 1.0), 1)
+	_refresh_state()
 
 func set_exhausted(value: bool) -> void:
 	_exhausted = value
-	modulate = Color(0.55, 0.55, 0.6) if value else Color.WHITE
+	_refresh_state()
+
+func set_targetable(value: bool) -> void:
+	_targetable = value
+	_refresh_state()
+
+func set_unplayable(value: bool) -> void:
+	disabled = value
+	_refresh_state()
+
+func _refresh_state() -> void:
+	if _selected:
+		_apply_style(Color(0.10, 0.15, 0.145, 0.98), C_GOLD, 3)
+	elif _targetable:
+		_apply_style(Color(0.13, 0.075, 0.08, 0.98), C_ROSE, 3)
+	else:
+		_apply_style(Color(0.035, 0.065, 0.075, 0.97), C_GOLD_DIM, 2)
+	if _exhausted:
+		modulate = Color(0.55, 0.57, 0.60, 1.0)
+	elif disabled:
+		modulate = Color(0.62, 0.65, 0.64, 1.0)
+	else:
+		modulate = Color.WHITE
 
 func _apply_style(fill: Color, border: Color, width: int) -> void:
+	add_theme_stylebox_override("normal", _style(fill, border, width))
+	add_theme_stylebox_override("hover", _style(fill.lightened(0.08), border.lightened(0.20), width))
+	add_theme_stylebox_override("pressed", _style(fill.darkened(0.10), border, width))
+	add_theme_stylebox_override("focus", _style(fill, border, width))
+	var dim := fill.darkened(0.35)
+	dim.a = fill.a
+	add_theme_stylebox_override("disabled", _style(dim, Color(0.24, 0.30, 0.29, 0.85), 1))
+
+func _style(fill: Color, border: Color, width: int) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = fill
 	style.border_color = border
-	style.set_border_width_all(width)
+	style.set_border_width_all(maxi(1, width))
 	style.set_corner_radius_all(6)
-	add_theme_stylebox_override("normal", style)
-	add_theme_stylebox_override("hover", style)
-	add_theme_stylebox_override("pressed", style)
-	add_theme_stylebox_override("focus", style)
+	return style
 
 func _mini_style(fill: Color, border: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -285,3 +366,13 @@ func _faction_color(faction: String) -> Color:
 		"九幽": return Color("#c9a7ff")
 		"雷部": return Color("#ffe08a")
 		_: return Color("#c7d6d1")
+
+func _badge_texture(faction: String) -> Texture2D:
+	var path := String(FACTION_BADGE.get(faction, FACTION_BADGE["中立"]))
+	if _badge_cache.has(path):
+		return _badge_cache[path]
+	var tex: Texture2D = null
+	if ResourceLoader.exists(path):
+		tex = load(path) as Texture2D
+	_badge_cache[path] = tex
+	return tex

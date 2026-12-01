@@ -1,16 +1,19 @@
 extends SceneTree
 
-## 音频资源探针：确认 40s 音乐 + 6 个音效真的导入、能加载、能循环、能经 AudioManager 播放。
+## 音频资源探针（第二轮）：确认 2 首 BGM + 10 个音效真的导入、能加载、能循环、能经 AudioManager 播放，
+## 并验证 play_music("home"/"battle") 切歌、旧签名 play_music(false, fade) 兼容、play_defeat() 可用。
 ##
 ## 用法（不需要打开编辑器）：
 ##   GODOT_BIN=/root/.local/godot/Godot_v4.7.2-stable_linux.arm64
 ##   "$GODOT_BIN" --headless --path . --script res://assets/audio/tools/probe_audio.gd
 ##
 ## 期望最后一行：AUDIO PROBE PASS
-## 缺文件、时长不符、音乐没进循环模式、missing_assets() 非空 → 打印 FAIL 并以退出码 1 结束。
+## 缺文件、时长不符、音乐没进循环模式、切歌失败、missing_assets() 非空 → 打印 FAIL 并以退出码 1 结束。
 
-const MUSIC_PATH := "res://assets/audio/music/main_theme.wav"
-const MUSIC_SECONDS := 40.0
+const MUSIC_SPEC := {
+	"home": ["res://assets/audio/music/main_theme.wav", 40.0],
+	"battle": ["res://assets/audio/music/battle_theme.wav", 36.0],
+}
 const SFX_SPEC := {
 	"click": 0.09,
 	"draw": 0.30,
@@ -18,6 +21,10 @@ const SFX_SPEC := {
 	"attack": 0.36,
 	"damage": 0.42,
 	"win": 1.60,
+	"defeat": 2.20,
+	"turn_start": 0.60,
+	"block": 0.30,
+	"back": 0.12,
 }
 const TOLERANCE := 0.02
 
@@ -29,36 +36,70 @@ func _init() -> void:
 func _run() -> void:
 	var failures: Array = []
 
-	var music := _check(MUSIC_PATH, MUSIC_SECONDS, failures)
-	var manager: Variant = _manager()
-	if manager == null:
-		failures.append("audio_manager.gd 实例化失败")
-	elif music != null:
-		if not bool(manager.play_music()):
-			failures.append("play_music() 返回 false")
-		var stream: AudioStream = manager.get_music_stream()
-		if stream is AudioStreamWAV:
-			var wav := stream as AudioStreamWAV
-			print("MUSIC loop_mode=%d loop_end=%d mix_rate=%d" % [wav.loop_mode, wav.loop_end, wav.mix_rate])
-			if wav.loop_mode == AudioStreamWAV.LOOP_DISABLED:
-				failures.append("音乐没有进入循环模式")
-		print("MUSIC playing=%s volume=%.2f" % [str(manager.is_music_playing()), float(manager.get_music_volume())])
-		manager.stop_music()
+	for track in MUSIC_SPEC.keys():
+		var spec: Array = MUSIC_SPEC[track]
+		_check(String(spec[0]), float(spec[1]), failures)
 
 	for key in SFX_SPEC.keys():
 		_check("res://assets/audio/sfx/%s.wav" % String(key), float(SFX_SPEC[key]), failures)
 
-	if manager != null:
+	var manager: Variant = _manager()
+	if manager == null:
+		failures.append("audio_manager.gd 实例化失败")
+	else:
+		# 1) 按场景切歌
+		for track in MUSIC_SPEC.keys():
+			if not bool(manager.play_music(String(track))):
+				failures.append("play_music(%s) 返回 false" % String(track))
+				continue
+			var current := String(manager.get_music_track())
+			var stream: AudioStream = manager.get_music_stream()
+			var loop_ok := false
+			if stream is AudioStreamWAV:
+				var wav := stream as AudioStreamWAV
+				loop_ok = wav.loop_mode != AudioStreamWAV.LOOP_DISABLED
+				print("MUSIC %s loop_mode=%d loop_end=%d mix_rate=%d" % [
+					track, wav.loop_mode, wav.loop_end, wav.mix_rate
+				])
+			print("MUSIC track=%s playing=%s volume=%.2f" % [
+				current, str(manager.is_music_playing()), float(manager.get_music_volume())
+			])
+			if current != String(track):
+				failures.append("切歌失败：期望 %s，实际 %s" % [String(track), current])
+			if not loop_ok:
+				failures.append("%s BGM 没有进入循环模式" % String(track))
+			manager.stop_music()
+
+		# 2) 旧签名兼容：play_music(false, 0.5) 应保持/回到 home 并淡入
+		if not bool(manager.play_music(false, 0.5)):
+			failures.append("旧签名 play_music(false, 0.5) 不再兼容")
+		else:
+			print("MUSIC legacy play_music(false, 0.5) ok track=%s" % String(manager.get_music_track()))
+		manager.stop_music()
+
+		# 3) 失败提示
+		if not bool(manager.play_defeat()):
+			failures.append("play_defeat() 返回 false")
+
+		# 4) 10 个音效
 		for key in SFX_SPEC.keys():
 			if not bool(manager.play_sfx(String(key))):
 				failures.append("play_sfx(%s) 返回 false" % String(key))
+		# 5) 别名
+		for alias in ["tap", "hurt", "guard", "turn", "lose", "return"]:
+			if not bool(manager.play_sfx(String(alias))):
+				failures.append("别名 play_sfx(%s) 返回 false" % String(alias))
+
 		var missing: Array = manager.missing_assets()
 		print("MISSING %s" % str(missing))
 		if not missing.is_empty():
 			failures.append("missing_assets() 非空：%s" % str(missing))
+		print("AVAILABLE music=%s sfx=%s" % [
+			str(manager.available_music()), str(manager.available_sfx())
+		])
 
 	if failures.is_empty():
-		print("AUDIO PROBE PASS music=%.3fs sfx=%d" % [MUSIC_SECONDS, SFX_SPEC.size()])
+		print("AUDIO PROBE PASS tracks=2 sfx=%d" % SFX_SPEC.size())
 		quit(0)
 		return
 	for item in failures:

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <!-- 九霄灵策 · 门派横幅：中立（NEUTRAL）｜16:9 640×360｜深青底 + 门派色 #c7d6d1 + 金线 -->
+  <defs>
+    <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="360">
+      <stop offset="0" stop-color="#0b2530"/>
+      <stop offset="0.58" stop-color="#071116"/>
+      <stop offset="1" stop-color="#04090c"/>
+    </linearGradient>
+    <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="128" cy="180" r="245">
+      <stop offset="0" stop-color="#c7d6d1" stop-opacity="0.26"/>
+      <stop offset="0.52" stop-color="#c7d6d1" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#c7d6d1" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="horizon" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="640" y2="0">
+      <stop offset="0" stop-color="#e8c574" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#e8c574" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#sky)"/>
+  <rect width="640" height="360" fill="url(#glow)"/>
+  <path d="M 0 262 H 640" fill="none" stroke="url(#horizon)" stroke-width="1.4"/>
+  <!-- 门派母题：阴阳双印 -->
+  <g fill="none" stroke="#c7d6d1" opacity="0.15" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M 480 74 L 600 194 L 480 314 L 360 194 Z" stroke-width="3"/>
+    <path d="M 480 108 V 280" stroke-width="2"/>
+    <circle cx="456" cy="194" r="16" stroke-width="3"/>
+    <circle cx="504" cy="194" r="16" stroke-width="3"/>
+  </g>
+  <rect x="14" y="14" width="612" height="332" rx="8" fill="none" stroke="#e8c574" stroke-width="1.4" stroke-opacity="0.42"/>
+  <g fill="none" stroke="#e8c574" stroke-width="2.8" stroke-linecap="square" stroke-opacity="0.8">
+    <path d="M 14 46 V 14 H 46"/>
+    <path d="M 594 14 H 626 V 46"/>
+    <path d="M 626 314 V 346 H 594"/>
+    <path d="M 46 346 H 14 V 314"/>
+  </g>
+  <circle cx="128" cy="180" r="66" fill="none" stroke="#e8c574" stroke-width="3"/>
+  <circle cx="128" cy="180" r="55" fill="#071116" fill-opacity="0.32"/>
+  <circle cx="128" cy="180" r="58" fill="none" stroke="#e8c574" stroke-width="1.2" stroke-opacity="0.35"/>
+  <g transform="translate(128 180) scale(0.52) translate(-128 -128)">
+    <path d="M 128 62 L 186 128 L 128 194 L 70 128 Z" fill="#c7d6d1" fill-opacity="0.14" stroke="#e8c574" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M 128 88 V 168" fill="none" stroke="#e8c574" stroke-width="3" stroke-opacity="0.5" stroke-linecap="round"/>
+    <circle cx="109" cy="128" r="10" fill="#071116" fill-opacity="0.7" stroke="#c7d6d1" stroke-width="3.5"/>
+    <circle cx="147" cy="128" r="10" fill="#c7d6d1" fill-opacity="0.9" stroke="#e8c574" stroke-width="3.5"/>
+  </g>
+  <path d="M 44 292 H 168" fill="none" stroke="#c7d6d1" stroke-width="2" stroke-opacity="0.55"/>
+  <g fill="#c7d6d1" fill-opacity="0.55">
+    <path d="M 44 300 L 49 306 L 44 312 L 39 306 Z"/>
+    <path d="M 60 300 L 65 306 L 60 312 L 55 306 Z"/>
+    <path d="M 76 300 L 81 306 L 76 312 L 71 306 Z"/>
+  </g>
+</svg>

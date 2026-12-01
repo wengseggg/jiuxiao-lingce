@@ -1,17 +1,22 @@
 class_name BattleVfx
 extends Control
 
-## 战斗特效层（Godot 4.7 · GL Compatibility · 手机优先）。
+## 战斗特效层 v2（Godot 4.7 · GL Compatibility · 手机优先）。
 ##
 ## 职责
 ## - 唯一入口：play(kind, global_pos, data = {})
-## - 对象池：跳字 / 光环、符文 / 粒子 / 刀光 / 碎片 / 卡影，
+## - 对象池：跳字 / 光环、符文 / 光柱 / 粒子 / 刀光 / 碎片 / 卡影，
 ##   整局对局的热路径上不再 new 节点
 ## - 全体发射器共享的粒子硬上限（80；精简模式 40）
+## - 连续重特效 / 掉帧时自动降级（v2），不改 set_low_spec 状态，只削装饰层
 ## - 空闲时 process 自动关闭，进入特效时才打开
 ##
 ## 刻意与布局解耦：调用方传 viewport/global 坐标，管理器自己换算到本地空间。
 ## 它不读写 battle_screen.gd、战斗引擎或任何 data。接入配方见 docs/vfx.md。
+##
+## v2 增量：破盾碎片分阶段炸开（环上起爆 + 重力弧线 + 亮边）、攻击朝向解析
+## （Vector2 / 数值 dir / angle / from 四种来源）、召唤五层结构（双环 + 反向双符文
+## + 光柱 + 双段粒子 + 名字）、卡影拖尾与残影、AutoDegrade 性能保护。
 
 signal effect_played(kind: String, global_pos: Vector2)
 signal idle
@@ -27,15 +32,26 @@ const MAX_ACTIVE := 28
 const LOW_SPEC_ACTIVE := 12
 ## 层级：压在战场之上、选择/换牌/详情弹层（900/1000/1100）之下。
 const Z_LAYER := 700
+## 性能保护（v2）：连续重特效 / 掉帧时自动降级。
+## 掉帧判定：平滑帧率低于 AUTO_DEGRADE_FPS 进入降级，高于 AUTO_RECOVER_FPS 恢复。
+const AUTO_DEGRADE_FPS := 42.0
+const AUTO_RECOVER_FPS := 55.0
+## 窗口内重特效（粒子/光柱/卡影）数量达到上限时，本批特效降级。
+const HEAVY_WINDOW := 1.2
+const HEAVY_LIMIT := 8
+const LOW_SPEC_HEAVY_LIMIT := 5
+## 降级时粒子的二次缩放（在精简模式缩放之上叠加）。
+const DEGRADE_SCALE := 0.5
 ## 每种池的容量上限；池满时丢弃新特效而不是无限增长。
 const POOL_CAPS := {
 	"float": 18,
 	"ring": 10,
-	"rune": 3,
+	"rune": 4,
+	"beam": 4,
 	"burst": 10,
 	"shard": 14,
 	"slash": 6,
-	"card": 3
+	"card": 5
 }
 const SettingsScreenScript := preload("res://scripts/ui/settings_screen.gd")
 
@@ -59,6 +75,13 @@ var _auto_low_spec := true
 var _follow_settings := true
 var _settings_animations := true
 var _idle_announced := true
+
+# 性能保护状态（v2）
+var _auto_degrade := true
+var _degraded := false
+var _fps_avg := 60.0
+var _heavy_stamps: Array = []
+var _degrade_hits := 0
 
 var _active: Array = []
 var _pools: Dictionary = {}
@@ -173,6 +196,24 @@ func live_particles() -> int:
 func particle_budget() -> int:
 	return LOW_SPEC_PARTICLES if _low_spec else MAX_PARTICLES
 
+# ------------------------------------------------- v2 性能保护（AutoDegrade）
+
+## 当前是否处于自动降级。降级不动 set_low_spec 状态，只是本批特效少装饰/少粒子。
+func is_auto_degraded() -> bool:
+	return _should_degrade()
+
+## 关掉自动降级（例如桌面端想固定全特效）；测试里也可用来隔离性能逻辑。
+func set_auto_degrade(on: bool) -> void:
+	_auto_degrade = on
+	if not on:
+		_degraded = false
+
+## 清空帧率/重特效窗口状态，让保护重新从“健康”开始。
+func reset_perf_guard() -> void:
+	_degraded = false
+	_fps_avg = 60.0
+	_heavy_stamps.clear()
+
 ## 调试/冒烟测试用的快照，不要当成业务接口。
 func stats() -> Dictionary:
 	var pool_sizes := {}
@@ -184,6 +225,10 @@ func stats() -> Dictionary:
 		"live_particles": _live_particles,
 		"budget": particle_budget(),
 		"low_spec": _low_spec,
+		"degraded": _should_degrade(),
+		"fps": snappedf(_fps_avg, 0.1),
+		"heavy_window": _heavy_stamps.size(),
+		"degrade_hits": _degrade_hits,
 		"enabled": _enabled,
 		"processing": is_processing(),
 		"pools": pool_sizes
@@ -234,82 +279,177 @@ func _play_damage(local: Vector2, data: Dictionary) -> void:
 		_float_text(text, color, local + Vector2(0.0, -8.0), font_size, 0.68 if crit else 0.55, rise)
 	if bool(data.get("ring", true)):
 		_ring_effect(local, color, 42.0 if crit else 30.0, 0.34, crit)
+		if crit and not _light_mode():
+			_ring_effect(local, GOLD, 24.0, 0.26, false)
 	if bool(data.get("burst", true)):
-		var want := 22 if crit else 12
-		if _low_spec:
-			want = int(round(float(want) * LOW_SPEC_SCALE))
-		_burst_effect(local, want, color, 175.0 if crit else 120.0, 0.42, 140.0)
+		_burst_effect(local, 22 if crit else 12, color, 175.0 if crit else 120.0, 0.42, 140.0)
 
 func _play_summon(local: Vector2, data: Dictionary) -> void:
 	var color := _data_color(data, GOLD)
-	var duration := 0.7 if _low_spec else 0.9
-	_ring_effect(local, GOLD, 54.0, duration * 1.05, false)
-	if not _low_spec:
-		_ring_effect(local, TEAL, 34.0, duration * 0.8, false)
-		_rune_effect(local, GOLD, duration)
-	var want := 26
-	if _low_spec:
-		want = int(round(float(want) * LOW_SPEC_SCALE))
-	_burst_effect(local, want, color, 130.0, 0.85, -80.0)
+	var light := _light_mode()
+	var duration := 0.62 if light else 0.9
+	# 层次 1：中心金环（最宽，打底）
+	_ring_effect(local, GOLD, 58.0, duration * 1.05, false)
+	# 层次 2：内青环 + 内外反向双符文
+	if not light:
+		_ring_effect(local, TEAL, 36.0, duration * 0.82, false)
+		_rune_effect(local, GOLD, duration, 1.0)
+		_rune_effect(local, GOLD_DIM, duration * 0.88, -1.0)
+	# 层次 3：上升光柱
+	if not light:
+		_beam_effect(local, color, duration * 1.05)
+	# 层次 4：上升金尘 + 顶端收束
+	_burst_effect(local + Vector2(0.0, 8.0), 26, color, 130.0, 0.85, -90.0)
+	if not light:
+		_burst_effect(local + Vector2(0.0, -50.0), 12, GOLD, 90.0, 0.55, -15.0)
+	# 层次 5：名字跳字
 	var banner := String(data.get("text", ""))
 	if not banner.is_empty():
-		_float_text(banner, color, local + Vector2(0.0, -38.0), 20, 0.85, 18.0)
+		_float_text(banner, color, local + Vector2(0.0, -54.0), 20, 0.9, 16.0)
 
 func _play_attack(local: Vector2, data: Dictionary) -> void:
 	var color := _data_color(data, GOLD)
-	var angle := deg_to_rad(-18.0)
+	var light := _light_mode()
+	var aim := _resolve_attack_aim(local, data)
+	var angle: float = aim["angle"]
+	var sweep: float = aim["sweep"]
+	var duration := 0.24 if light else 0.32
+	_slash_effect(local, color, angle, duration, sweep)
+	var tip := local + Vector2(cos(angle), sin(angle)) * 42.0
+	_burst_effect(tip, 10, color, 160.0, 0.3, 80.0)
+	if not light:
+		_ring_effect(tip, color, 24.0, 0.22, false)
+
+## 攻击朝向解析，优先级：from(Vector2 起点) > dir > angle > 默认向上。
+## dir 支持 Vector2（朝向向量）和数值（>0 从左往右砍，<0 从右往左砍）——
+## battle_screen 目前传的是 {"dir": 1.0} / {"dir": -1.0}。
+func _resolve_attack_aim(local: Vector2, data: Dictionary) -> Dictionary:
+	var raw_from: Variant = data.get("from", null)
+	if raw_from is Vector2:
+		var from_global: Vector2 = raw_from
+		var from_local := _to_local(from_global)
+		var delta := local - from_local
+		if delta.length_squared() > 64.0:
+			return {"angle": delta.angle(), "sweep": 1.0}
 	var raw_dir: Variant = data.get("dir", null)
 	if raw_dir is Vector2:
 		var dir_vec: Vector2 = raw_dir
 		if dir_vec.length_squared() > 0.0001:
-			angle = dir_vec.angle()
-	elif data.has("angle"):
-		angle = deg_to_rad(float(data["angle"]))
-
-	_slash_effect(local, color, angle, 0.26 if _low_spec else 0.34)
-	var want := 6 if _low_spec else 10
-	var tip := local + Vector2(cos(angle), sin(angle)) * 34.0
-	_burst_effect(tip, want, color, 150.0, 0.3, 90.0)
-	if not _low_spec:
-		_ring_effect(local, color, 44.0, 0.24, false)
+			return {"angle": dir_vec.angle(), "sweep": 1.0}
+	if typeof(raw_dir) == TYPE_FLOAT or typeof(raw_dir) == TYPE_INT:
+		if float(raw_dir) < 0.0:
+			return {"angle": PI, "sweep": -1.0}
+		return {"angle": 0.0, "sweep": 1.0}
+	if data.has("angle"):
+		return {"angle": deg_to_rad(float(data["angle"])), "sweep": 1.0}
+	# 默认：战斗页上下对置，刀光向上（从玩家区砍向对方区）。
+	return {"angle": -PI * 0.5, "sweep": 1.0}
 
 func _play_shield_break(local: Vector2, data: Dictionary) -> void:
 	var color := _data_color(data, SHIELD_COLOR)
-	_ring_effect(local, SHIELD_COLOR, 38.0, 0.3, false)
-	var shards := 4 if _low_spec else 6
+	var light := _light_mode()
+	# 阶段 1：护盾本体高亮（两圈），随后炸开
+	_ring_effect(local, SHIELD_COLOR, 40.0, 0.24, false)
+	if not light:
+		_ring_effect(local, GOLD, 33.0, 0.3, false)
+	var shards := 4 if light else 6
+	if not _low_spec and not light:
+		shards = 8
+	var start_radius := 30.0
 	var i := 0
 	while i < shards:
-		_shard_effect(local, color, TAU * float(i) / float(shards), 0.36)
+		var ang := TAU * float(i) / float(shards) + 0.2
+		var start := local + Vector2(cos(ang), sin(ang)) * start_radius
+		_shard_effect(start, color, ang, 0.42, 0.05)
 		i += 1
-	if not _low_spec:
-		_burst_effect(local, 14, color, 180.0, 0.4, 160.0)
+	# 阶段 2：粉尘 + 金色碎屑（低配/降级只留碎片本体）
+	if not light:
+		_burst_effect(local, 16, color, 200.0, 0.45, 260.0)
+		_burst_effect(local, 8, GOLD, 90.0, 0.5, 40.0)
 	var banner := String(data.get("text", "破"))
 	if not banner.is_empty():
-		_float_text(banner, GOLD, local + Vector2(0.0, -24.0), 22, 0.55, 20.0)
+		_float_text(banner, GOLD, local + Vector2(0.0, -26.0), 24, 0.5, 22.0)
 
 func _play_card_play(local: Vector2, data: Dictionary) -> void:
+	var light := _light_mode()
 	var card := _acquire("card") as Node2D
 	if card == null:
 		return
-	var start := local + Vector2(0.0, 96.0)
+	var start := local + Vector2(0.0, 104.0)
 	var raw_from: Variant = data.get("from", null)
 	if raw_from is Vector2:
 		var from_global: Vector2 = raw_from
 		start = _to_local(from_global)
-	var duration := 0.2 if _low_spec else 0.26
+	var duration := 0.22 if light else 0.28
 	card.position = start
 	card.rotation = 0.0
-	card.scale = Vector2.ONE * (1.0 if _low_spec else 1.18)
+	card.scale = Vector2.ONE * (1.0 if light else 1.16)
 	card.modulate = Color(1, 1, 1, 1)
-	_register(card, "card", duration + 0.25, true)
+	var body := card.get_child(0) as CanvasItem
+	if body != null:
+		body.visible = true
+	var border := card.get_child(1) as Line2D
+	if border != null:
+		border.visible = true
+		border.default_color = Color(GOLD.r, GOLD.g, GOLD.b, 0.95)
+	var glyph := card.get_child(2) as CanvasItem
+	if glyph != null:
+		glyph.visible = true
+	var trail := card.get_child(3) as Line2D
+	if trail != null:
+		trail.visible = not light
+		if trail.visible:
+			# 短拖尾：从卡牌往“来向”拖 52px，跟随卡牌移动，不会越过落点。
+			var motion := local - start
+			if motion.length_squared() < 1.0:
+				motion = Vector2(0.0, -1.0)
+			trail.points = PackedVector2Array([Vector2.ZERO, -motion.normalized() * 52.0])
+			trail.width = 3.0
+			trail.default_color = Color(GOLD.r, GOLD.g, GOLD.b, 0.55)
+			trail.scale = Vector2(1.0, 1.0)
+			trail.modulate = Color(1, 1, 1, 1)
+	_register(card, "card", duration + 0.3, true)
 	var tw := create_tween()
 	_track_tween(card, tw)
 	tw.set_parallel(true)
 	tw.tween_property(card, "position", local, duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(card, "scale", Vector2.ONE * 0.84, duration + 0.08)
-	tw.tween_property(card, "modulate:a", 0.0, duration * 0.6).set_delay(duration * 0.4)
+	tw.tween_property(card, "scale", Vector2.ONE * 0.86, duration + 0.08)
+	tw.tween_property(card, "rotation", 0.06, duration)
+	tw.tween_property(card, "modulate:a", 0.0, duration * 0.55).set_delay(duration * 0.45)
+	if trail != null and trail.visible:
+		tw.tween_property(trail, "scale", Vector2(1.0, 0.3), duration * 0.8)
+		tw.tween_property(trail, "modulate:a", 0.0, duration)
 	tw.chain().tween_callback(_finish.bind(card, "card"))
-	_ring_effect(local, GOLD, 30.0, 0.3, false)
+	# 落点光环 + 两段残影（低配/降级时省略）
+	_ring_effect(local, GOLD, 30.0, 0.32, false)
+	if not light:
+		_card_ghost(start, local, 0.35, duration, 0.30)
+		_card_ghost(start, local, 0.7, duration, 0.18)
+
+## 卡影残影：沿 from->to 的路径在不同进度上留两张低透明度金边剪影。
+func _card_ghost(from_pos: Vector2, to_pos: Vector2, progress: float, duration: float, alpha: float) -> void:
+	var ghost := _acquire("card") as Node2D
+	if ghost == null:
+		return
+	var glyph := ghost.get_child(2) as CanvasItem
+	if glyph != null:
+		glyph.visible = false
+	var trail := ghost.get_child(3) as CanvasItem
+	if trail != null:
+		trail.visible = false
+	var start := from_pos.lerp(to_pos, clampf(progress, 0.05, 0.92))
+	ghost.position = start
+	ghost.rotation = 0.04
+	ghost.scale = Vector2.ONE * 1.06
+	ghost.modulate = Color(1.0, 0.92, 0.74, alpha)
+	_register(ghost, "card", duration + 0.2, false)
+	var tw := create_tween()
+	_track_tween(ghost, tw)
+	tw.set_parallel(true)
+	tw.tween_property(ghost, "position", to_pos, duration * 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(ghost, "scale", Vector2.ONE * 0.88, duration * 0.5)
+	tw.tween_property(ghost, "modulate:a", 0.0, duration * 0.45)
+	tw.chain().tween_callback(_finish.bind(ghost, "card"))
 
 # ---------------------------------------------------------------- primitives
 
@@ -360,7 +500,7 @@ func _ring_effect(local: Vector2, color: Color, radius: float, duration: float, 
 	tw.tween_property(ring, "modulate:a", 0.0, duration).set_ease(Tween.EASE_IN)
 	tw.chain().tween_callback(_finish.bind(ring, "ring"))
 
-func _rune_effect(local: Vector2, color: Color, duration: float) -> void:
+func _rune_effect(local: Vector2, color: Color, duration: float, spin: float = 1.0) -> void:
 	var rune := _acquire("rune") as Node2D
 	if rune == null:
 		return
@@ -376,54 +516,112 @@ func _rune_effect(local: Vector2, color: Color, duration: float) -> void:
 	var tw := create_tween()
 	_track_tween(rune, tw)
 	tw.set_parallel(true)
-	tw.tween_property(rune, "rotation", TAU * 0.32, duration)
+	# spin 符号决定顺/逆时针；内外双符文用相反符号叠出层次。
+	tw.tween_property(rune, "rotation", TAU * 0.32 * spin, duration)
 	tw.tween_property(rune, "scale", Vector2.ONE * 1.35, duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(rune, "modulate:a", 0.0, duration).set_ease(Tween.EASE_IN)
 	tw.chain().tween_callback(_finish.bind(rune, "rune"))
 
-func _slash_effect(local: Vector2, color: Color, angle: float, duration: float) -> void:
+## 召唤光柱：三层多边形（外辉/柱身/内芯）+ 两侧亮边，从地面向上抽起再淡出。
+func _beam_effect(local: Vector2, color: Color, duration: float) -> void:
+	var beam := _acquire("beam") as Node2D
+	if beam == null:
+		return
+	var glow := beam.get_child(0) as Polygon2D
+	if glow != null:
+		glow.color = Color(color.r, color.g, color.b, 0.22)
+	var body := beam.get_child(1) as Polygon2D
+	if body != null:
+		body.color = Color(1.0, 0.95, 0.8, 0.42)
+	var edge_left := beam.get_child(2) as Line2D
+	if edge_left != null:
+		edge_left.default_color = Color(1.0, 1.0, 0.92, 0.6)
+	var edge_right := beam.get_child(3) as Line2D
+	if edge_right != null:
+		edge_right.default_color = Color(1.0, 1.0, 0.92, 0.6)
+	beam.position = local + Vector2(0.0, 16.0)
+	beam.rotation = 0.0
+	beam.scale = Vector2(0.7, 0.2)
+	beam.modulate = Color(1, 1, 1, 1)
+	_register(beam, "beam", duration + 0.25, true)
+	var tw := create_tween()
+	_track_tween(beam, tw)
+	tw.set_parallel(true)
+	tw.tween_property(beam, "scale", Vector2(1.0, 1.0), duration * 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(beam, "modulate:a", 0.0, duration * 0.5).set_delay(duration * 0.5)
+	tw.chain().tween_callback(_finish.bind(beam, "beam"))
+
+## 刀光：主新月 + 亮芯 + 内层残月 + 刀尖楔形；sweep 的正负决定扫动方向。
+func _slash_effect(local: Vector2, color: Color, angle: float, duration: float, sweep: float) -> void:
 	var slash := _acquire("slash") as Node2D
 	if slash == null:
 		return
+	var light := _light_mode()
 	var body := slash.get_child(0) as Polygon2D
 	if body != null:
-		body.color = Color(color.r, color.g, color.b, 0.8)
+		body.color = Color(color.r, color.g, color.b, 0.82)
 	var core := slash.get_child(1) as Line2D
 	if core != null:
 		core.default_color = Color(1.0, 0.98, 0.9, 0.95)
-		core.width = 1.5 if _low_spec else 2.0
+		core.width = 1.6 if light else 2.2
+	var inner := slash.get_child(2) as Polygon2D
+	if inner != null:
+		inner.visible = not light
+		inner.color = Color(1.0, 0.94, 0.78, 0.34)
+		inner.rotation = -sweep * 0.6
+		inner.modulate = Color(1, 1, 1, 1)
+	var tip := slash.get_child(3) as Polygon2D
+	if tip != null:
+		tip.visible = not light
+		tip.color = Color(color.r, color.g, color.b, 0.9)
+		tip.position = Vector2(72.0, 0.0)
+		tip.rotation = 0.0
+		tip.scale = Vector2(0.2, 0.2)
+		tip.modulate = Color(1, 1, 1, 1)
 	slash.position = local
-	slash.rotation = angle - 0.45
-	slash.scale = Vector2(0.45, 0.55)
+	slash.rotation = angle - sweep * 0.45
+	slash.scale = Vector2(0.42, 0.52)
 	slash.modulate = Color(1, 1, 1, 1)
-	_register(slash, "slash", duration + 0.2, false)
+	_register(slash, "slash", duration + 0.22, false)
 	var tw := create_tween()
 	_track_tween(slash, tw)
 	tw.set_parallel(true)
-	tw.tween_property(slash, "rotation", angle + 0.35, duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(slash, "scale", Vector2(1.15, 1.0), duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(slash, "modulate:a", 0.0, duration * 0.7).set_delay(duration * 0.3)
+	tw.tween_property(slash, "rotation", angle + sweep * 0.32, duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(slash, "scale", Vector2(1.16, 1.0), duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(slash, "modulate:a", 0.0, duration * 0.65).set_delay(duration * 0.35)
+	if inner != null and inner.visible:
+		tw.tween_property(inner, "rotation", sweep * 0.2, duration)
+	if tip != null and tip.visible:
+		tw.tween_property(tip, "scale", Vector2.ONE, duration * 0.5)
+		tw.tween_property(tip, "modulate:a", 0.0, duration * 0.5).set_delay(duration * 0.4)
 	tw.chain().tween_callback(_finish.bind(slash, "slash"))
 
-func _shard_effect(local: Vector2, color: Color, angle: float, duration: float) -> void:
+## 护盾碎片：从护环位置起爆，带重力弧线、旋转、收缩与亮边。
+func _shard_effect(local: Vector2, color: Color, angle: float, duration: float, delay: float) -> void:
 	var shard := _acquire("shard") as Node2D
 	if shard == null:
 		return
 	var poly := shard.get_child(0) as Polygon2D
 	if poly != null:
-		poly.color = Color(color.r, color.g, color.b, 0.9)
+		poly.color = Color(color.r, color.g, color.b, 0.92)
+	var edge := shard.get_child(1) as Line2D
+	if edge != null:
+		edge.default_color = Color(1.0, 1.0, 1.0, 0.85)
+		edge.width = 1.0 if _low_spec else 1.3
 	shard.position = local
 	shard.rotation = angle
-	shard.scale = Vector2.ONE
+	shard.scale = Vector2.ONE * (0.9 if _light_mode() else 1.15)
 	shard.modulate = Color(1, 1, 1, 1)
-	_register(shard, "shard", duration + 0.2, false)
+	_register(shard, "shard", duration + delay + 0.2, false)
 	var dir_vec := Vector2(cos(angle), sin(angle))
+	var target := local + dir_vec * 74.0 + Vector2(0.0, 22.0)
 	var tw := create_tween()
 	_track_tween(shard, tw)
 	tw.set_parallel(true)
-	tw.tween_property(shard, "position", local + dir_vec * 62.0, duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(shard, "rotation", angle + 1.6, duration)
-	tw.tween_property(shard, "modulate:a", 0.0, duration * 0.8).set_delay(duration * 0.2)
+	tw.tween_property(shard, "position", target, duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT).set_delay(delay)
+	tw.tween_property(shard, "rotation", angle + 2.4, duration).set_delay(delay)
+	tw.tween_property(shard, "scale", shard.scale * 0.45, duration).set_delay(delay)
+	tw.tween_property(shard, "modulate:a", 0.0, duration * 0.75).set_delay(delay + duration * 0.25)
 	tw.chain().tween_callback(_finish.bind(shard, "shard"))
 
 func _burst_effect(local: Vector2, want: int, color: Color, speed: float, lifetime: float, gravity_y: float) -> void:
@@ -488,6 +686,8 @@ func _make(pool_key: String) -> Node:
 			return _make_ring()
 		"rune":
 			return _make_rune()
+		"beam":
+			return _make_beam()
 		"burst":
 			return _make_burst()
 		"shard":
@@ -561,6 +761,16 @@ func _make_shard() -> Node2D:
 	])
 	poly.color = SHIELD_COLOR
 	root.add_child(poly)
+	# 亮边：让碎片在深青底上有“玻璃碴”高光
+	var edge := Line2D.new()
+	edge.points = PackedVector2Array([
+		Vector2(-9, 1),
+		Vector2(6, 0),
+		Vector2(-4, -10),
+	])
+	edge.width = 1.0
+	edge.default_color = Color(1.0, 1.0, 1.0, 0.85)
+	root.add_child(edge)
 	return root
 
 func _make_slash() -> Node2D:
@@ -572,9 +782,57 @@ func _make_slash() -> Node2D:
 	root.add_child(crescent)
 	var core := Line2D.new()
 	core.points = PackedVector2Array([Vector2(-70, 0), Vector2(70, 0)])
-	core.width = 2.0
+	core.width = 2.2
 	core.default_color = Color(1.0, 0.98, 0.9, 0.95)
 	root.add_child(core)
+	# 内层残月（错位反向，形成双层刀光）
+	var inner := Polygon2D.new()
+	inner.polygon = _crescent_points(58.0, 34.0, 0.5)
+	inner.color = Color(1.0, 0.94, 0.78, 0.34)
+	root.add_child(inner)
+	# 刀尖楔形
+	var tip := Polygon2D.new()
+	tip.polygon = PackedVector2Array([
+		Vector2(-8, -6),
+		Vector2(16, 0),
+		Vector2(-8, 6),
+	])
+	tip.color = Color(GOLD.r, GOLD.g, GOLD.b, 0.9)
+	root.add_child(tip)
+	return root
+
+## 召唤光柱：外辉 / 柱身 / 内芯三层多边形 + 两侧亮边。
+func _make_beam() -> Node2D:
+	var root := Node2D.new()
+	root.z_index = 70
+	var glow := Polygon2D.new()
+	glow.polygon = PackedVector2Array([
+		Vector2(-30, 0),
+		Vector2(30, 0),
+		Vector2(42, -180),
+		Vector2(-42, -180),
+	])
+	glow.color = Color(GOLD.r, GOLD.g, GOLD.b, 0.22)
+	root.add_child(glow)
+	var body := Polygon2D.new()
+	body.polygon = PackedVector2Array([
+		Vector2(-12, 0),
+		Vector2(12, 0),
+		Vector2(22, -160),
+		Vector2(-22, -160),
+	])
+	body.color = Color(1.0, 0.95, 0.8, 0.42)
+	root.add_child(body)
+	var edge_left := Line2D.new()
+	edge_left.points = PackedVector2Array([Vector2(-12, 0), Vector2(-22, -160)])
+	edge_left.width = 1.5
+	edge_left.default_color = Color(1.0, 1.0, 0.92, 0.6)
+	root.add_child(edge_left)
+	var edge_right := Line2D.new()
+	edge_right.points = PackedVector2Array([Vector2(12, 0), Vector2(22, -160)])
+	edge_right.width = 1.5
+	edge_right.default_color = Color(1.0, 1.0, 0.92, 0.6)
+	root.add_child(edge_right)
 	return root
 
 func _make_card() -> Node2D:
@@ -611,6 +869,12 @@ func _make_card() -> Node2D:
 	glyph.width = 1.5
 	glyph.default_color = Color(1.0, 0.92, 0.72, 0.8)
 	root.add_child(glyph)
+	# 拖尾：从卡牌指向落点的金色引导线
+	var trail := Line2D.new()
+	trail.points = PackedVector2Array([Vector2.ZERO, Vector2(0.0, -104.0)])
+	trail.width = 3.0
+	trail.default_color = Color(GOLD.r, GOLD.g, GOLD.b, 0.55)
+	root.add_child(trail)
 	return root
 
 # ---------------------------------------------------------------- lifecycle
@@ -622,6 +886,8 @@ func _register(node: Node, pool_key: String, lifetime: float, heavy: bool) -> vo
 		"until": _now() + maxf(lifetime, 0.05),
 		"heavy": heavy
 	})
+	if heavy:
+		_note_heavy()
 	_update_idle()
 
 func _finish(node: Node, _pool_key: String) -> void:
@@ -673,10 +939,16 @@ func _update_idle() -> void:
 		_idle_announced = false
 	elif not _idle_announced:
 		_idle_announced = true
+		# 回到空闲 = 画面已经安静下来，性能保护重新从健康状态起步。
+		_degraded = false
+		_fps_avg = 60.0
+		_heavy_stamps.clear()
 		idle.emit()
 
 ## 兜底回收：tween 负责正常结束，这里只处理异常（节点被外部释放/提前隐藏）。
-func _process(_delta: float) -> void:
+## 同时做帧率采样（v2 性能保护的数据源）。
+func _process(delta: float) -> void:
+	_track_frame(delta)
 	var now := _now()
 	var i := _active.size() - 1
 	while i >= 0:
@@ -717,12 +989,70 @@ func _animations_allowed() -> bool:
 		return true
 	return _settings_animations
 
+## 粒子预算：先按精简模式 / 自动降级缩放请求量，再用全局硬上限夹住。
+## 硬上限不变：普通 80、精简 40（降级只是让单次请求更小，不突破上限）。
 func _take_particle_budget(want: int) -> int:
+	if want <= 0:
+		return 0
+	var scaled := want
+	if _low_spec:
+		scaled = int(round(float(scaled) * LOW_SPEC_SCALE))
+	if _should_degrade():
+		scaled = int(round(float(scaled) * DEGRADE_SCALE))
+	scaled = maxi(scaled, 1)
 	var cap := particle_budget()
 	var room := cap - _live_particles
-	if room <= 0 or want <= 0:
+	if room <= 0:
 		return 0
-	return clampi(want, 1, mini(room, 24))
+	return clampi(scaled, 1, mini(room, 24))
+
+# ------------------------------------------------- v2 自动降级内部实现
+
+## 本批特效是否走“轻量版”：精简模式或自动降级都算。
+func _light_mode() -> bool:
+	return _low_spec or _should_degrade()
+
+## 是否应该降级：掉帧（_degraded）、窗口内重特效太多、或粒子已占 75% 预算。
+func _should_degrade() -> bool:
+	if not _auto_degrade:
+		return false
+	if _degraded or _too_many_heavy():
+		return true
+	return _live_particles >= int(float(particle_budget()) * 0.75)
+
+func _too_many_heavy() -> bool:
+	_prune_heavy_stamps()
+	var limit := LOW_SPEC_HEAVY_LIMIT if _low_spec else HEAVY_LIMIT
+	return _heavy_stamps.size() >= limit
+
+func _prune_heavy_stamps() -> void:
+	var cutoff := _now_ms() - int(round(HEAVY_WINDOW * 1000.0))
+	var kept: Array = []
+	for stamp in _heavy_stamps:
+		if int(stamp) >= cutoff:
+			kept.append(stamp)
+	_heavy_stamps = kept
+
+func _note_heavy() -> void:
+	_prune_heavy_stamps()
+	_heavy_stamps.append(_now_ms())
+
+func _now_ms() -> int:
+	return Time.get_ticks_msec()
+
+## 帧率采样 + 降级迟滞：低于 AUTO_DEGRADE_FPS 降级，高于 AUTO_RECOVER_FPS 恢复。
+func _track_frame(delta: float) -> void:
+	if delta <= 0.0001:
+		return
+	var instant := minf(1.0 / delta, 240.0)
+	_fps_avg = lerpf(_fps_avg, instant, 0.12)
+	if not _auto_degrade:
+		return
+	if not _degraded and _fps_avg < AUTO_DEGRADE_FPS:
+		_degraded = true
+		_degrade_hits += 1
+	elif _degraded and _fps_avg > AUTO_RECOVER_FPS:
+		_degraded = false
 
 func _to_local(global_pos: Vector2) -> Vector2:
 	if not is_inside_tree():

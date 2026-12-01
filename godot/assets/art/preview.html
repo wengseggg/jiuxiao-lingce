@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>九霄灵策 · assets/art 预览（第二批）</title>
+<style>
+  :root{--ink:#071116;--gold:#e8c574;--jade:#78e7d2}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:#c9d6d2;font:14px/1.7 -apple-system,"Noto Sans CJK SC",sans-serif;padding:26px 30px 60px}
+  h1{font-size:19px;color:#f2e3bd;letter-spacing:.08em;margin:0 0 4px}
+  h2{font-size:13px;color:var(--gold);letter-spacing:.14em;margin:30px 0 10px;font-weight:600}
+  p.note{color:#6f827e;font-size:12px;margin:0 0 16px}
+  .grid{display:flex;flex-wrap:wrap;gap:12px}
+  .card{background:#0b1a1d;border:1px solid #1e3335;border-radius:8px;overflow:hidden;width:300px}
+  .card img{display:block;width:100%}
+  .card b{display:block;padding:7px 10px 0;font-size:12px;color:#e9dcb8;font-weight:500}
+  .card span{display:block;padding:0 10px 8px;font-size:11px;color:#667975}
+  .bgcard{width:400px}
+  .row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
+  .iconbox{text-align:center}
+  .iconbox img{display:block;margin:0 auto 6px}
+  .iconbox b{font-size:12px;color:#e9dcb8;font-weight:500}
+  .iconbox span{display:block;font-size:11px;color:#667975}
+  .sim{position:relative;width:640px;max-width:100%;border-radius:8px;overflow:hidden;border:1px solid #1e3335}
+  .sim img{display:block;width:100%}
+  .sim .ui{position:absolute;left:14px;top:12px;font-size:11px;color:#f2e3bd;letter-spacing:.1em;text-shadow:0 1px 6px #000}
+  .sim .ui2{position:absolute;left:14px;top:34px;font-size:10px;color:#8f9e9a;text-shadow:0 1px 6px #000}
+  .sim .btn{position:absolute;right:12px;bottom:12px;font-size:10px;color:#071116;background:var(--gold);border-radius:5px;padding:4px 10px}
+  code{background:#0d2024;border:1px solid #1e3335;border-radius:4px;padding:1px 5px;color:#a8c7c1;font-size:12px}
+</style>
+</head>
+<body>
+<h1>九霄灵策 · assets/art 预览（第二批）</h1>
+<p class="note">开发用预览页，Godot 不导入 .html。左：矢量交付件；右：UI 叠字可读性试摆。</p>
+
+<h2>门派横幅 · 16:9（640×360）</h2>
+<div class="grid">
+  <div class="card"><img src="banners/banner_men.svg"><b>玄门 MEN</b><span>#8fffe0</span></div>
+  <div class="card"><img src="banners/banner_hai.svg"><b>四海 HAI</b><span>#7fe8ff</span></div>
+  <div class="card"><img src="banners/banner_forest.svg"><b>山精 FOREST</b><span>#8be081</span></div>
+  <div class="card"><img src="banners/banner_ghost.svg"><b>九幽 GHOST</b><span>#c9a7ff</span></div>
+  <div class="card"><img src="banners/banner_thunder.svg"><b>雷部 THUNDER</b><span>#ffe08a</span></div>
+  <div class="card"><img src="banners/banner_neutral.svg"><b>中立 NEUTRAL</b><span>#c7d6d1</span></div>
+</div>
+
+<h2>背景 · 1280×720（暗色低对比）</h2>
+<div class="row">
+  <div class="card"><img src="backgrounds/bg_cloud_gate.svg"><b>bg_cloud_gate · 云海山门</b><span>主页 / 试炼入口 / 通用对局</span></div>
+  <div class="card"><img src="backgrounds/bg_underworld.svg"><b>bg_underworld · 冥府幽都</b><span>九幽系 / 冥府相关对局</span></div>
+  <div class="card"><img src="backgrounds/bg_thunder_sky.svg"><b>bg_thunder_sky · 雷部天穹</b><span>雷部系 / 高压对局</span></div>
+</div>
+
+<h2>卡背 · 256×360</h2>
+<div class="row">
+  <div class="iconbox"><img src="cardback.svg" width="128" height="180"><b>cardback.svg</b><span>128×180 显示</span></div>
+  <div class="iconbox"><img src="cardback.svg" width="256" height="360"><b>cardback.svg</b><span>原始 256×360</span></div>
+</div>
+
+<h2>元素/类型图标 · 256×256（透明底）</h2>
+<div class="row">
+  <div class="iconbox"><img src="icons/type_anomaly.svg" width="96" height="96"><b>异象</b><span>#8fd7ff</span></div>
+  <div class="iconbox"><img src="icons/type_trap.svg" width="96" height="96"><b>符阵</b><span>#ff9b9b</span></div>
+  <div class="iconbox"><img src="icons/type_artifact.svg" width="96" height="96"><b>法宝</b><span>#ffd28a</span></div>
+  <div class="iconbox"><img src="icons/type_realm.svg" width="96" height="96"><b>秘境</b><span>#8fe2a8</span></div>
+  <div class="iconbox"><img src="icons/type_anomaly.svg" width="32" height="32"><b>32px</b><span>卡面芯片尺寸</span></div>
+  <div class="iconbox"><img src="icons/type_trap.svg" width="32" height="32"><b>32px</b><span>卡面芯片尺寸</span></div>
+  <div class="iconbox"><img src="icons/type_artifact.svg" width="32" height="32"><b>32px</b><span>卡面芯片尺寸</span></div>
+  <div class="iconbox"><img src="icons/type_realm.svg" width="32" height="32"><b>32px</b><span>卡面芯片尺寸</span></div>
+</div>
+
+<h2>UI 叠字可读性试摆</h2>
+<div class="sim">
+  <img src="backgrounds/bg_underworld.svg">
+  <div class="ui">冥 府 幽 都</div>
+  <div class="ui2">命火 24 · 修为 3/5 · 冥河护命已生效</div>
+  <div class="btn">结束回合</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="360" viewBox="0 0 256 360">
+  <!-- 九霄灵策 · 卡背｜256×360（约 3:4，可按 0.75 比例缩放）｜深青底 + 金纹 + 青玉 -->
+  <defs>
+    <linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="360">
+      <stop offset="0" stop-color="#0a2029"/>
+      <stop offset="0.45" stop-color="#071116"/>
+      <stop offset="1" stop-color="#04090c"/>
+    </linearGradient>
+    <radialGradient id="core" gradientUnits="userSpaceOnUse" cx="128" cy="180" r="130">
+      <stop offset="0" stop-color="#78e7d2" stop-opacity="0.16"/>
+      <stop offset="0.55" stop-color="#78e7d2" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#78e7d2" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="1.5" y="1.5" width="253" height="357" rx="14" fill="url(#bg)" stroke="#e8c574" stroke-width="3"/>
+  <rect x="1.5" y="1.5" width="253" height="357" rx="14" fill="url(#core)"/>
+  <rect x="10" y="10" width="236" height="340" rx="9" fill="none" stroke="#e8c574" stroke-width="1.2" stroke-opacity="0.4"/>
+  <!-- 四角括 -->
+  <g fill="none" stroke="#e8c574" stroke-width="2" stroke-linecap="square" stroke-opacity="0.75">
+    <path d="M 10 38 V 10 H 38"/>
+    <path d="M 218 10 H 246 V 38"/>
+    <path d="M 246 322 V 350 H 218"/>
+    <path d="M 38 350 H 10 V 322"/>
+  </g>
+  <!-- 上下菱纹带 -->
+  <g fill="#e8c574" fill-opacity="0.35">
+    <path d="M 48 32 L 54 38 L 48 44 L 42 38 Z"/>
+    <path d="M 88 32 L 94 38 L 88 44 L 82 38 Z"/>
+    <path d="M 128 32 L 134 38 L 128 44 L 122 38 Z"/>
+    <path d="M 168 32 L 174 38 L 168 44 L 162 38 Z"/>
+    <path d="M 208 32 L 214 38 L 208 44 L 202 38 Z"/>
+    <path d="M 48 316 L 54 322 L 48 328 L 42 322 Z"/>
+    <path d="M 88 316 L 94 322 L 88 328 L 82 322 Z"/>
+    <path d="M 128 316 L 134 322 L 128 328 L 122 322 Z"/>
+    <path d="M 168 316 L 174 322 L 168 328 L 162 322 Z"/>
+    <path d="M 208 316 L 214 322 L 208 328 L 202 322 Z"/>
+  </g>
+  <!-- 中央徽盘 -->
+  <circle cx="128" cy="180" r="74" fill="#071116" fill-opacity="0.55" stroke="#e8c574" stroke-width="2.5"/>
+  <circle cx="128" cy="180" r="64" fill="none" stroke="#e8c574" stroke-width="1" stroke-opacity="0.35"/>
+  <path d="M 128 136 L 172 180 L 128 224 L 84 180 Z" fill="#78e7d2" fill-opacity="0.16" stroke="#e8c574" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M 128 152 L 156 180 L 128 208 L 100 180 Z" fill="none" stroke="#e8c574" stroke-width="1.4" stroke-opacity="0.55" stroke-linejoin="round"/>
+  <path d="M 128 166 L 142 180 L 128 194 L 114 180 Z" fill="#78e7d2" fill-opacity="0.45" stroke="#78e7d2" stroke-width="1.6" stroke-linejoin="round"/>
+  <!-- 四向小菱 + 卷云 -->
+  <g fill="#78e7d2" fill-opacity="0.5">
+    <circle cx="128" cy="92" r="3"/>
+    <circle cx="128" cy="268" r="3"/>
+    <circle cx="46" cy="180" r="3"/>
+    <circle cx="210" cy="180" r="3"/>
+  </g>
+  <g fill="none" stroke="#e8c574" stroke-width="1.6" stroke-opacity="0.45" stroke-linecap="round">
+    <path d="M 60 120 C 44 132 44 152 58 162"/>
+    <path d="M 196 120 C 212 132 212 152 198 162"/>
+    <path d="M 60 240 C 44 228 44 208 58 198"/>
+    <path d="M 196 240 C 212 228 212 208 198 198"/>
+  </g>
+  <!-- 中轴细线 -->
+  <path d="M 128 50 V 100 M 128 260 V 310" fill="none" stroke="#e8c574" stroke-width="1.2" stroke-opacity="0.28"/>
+</svg>

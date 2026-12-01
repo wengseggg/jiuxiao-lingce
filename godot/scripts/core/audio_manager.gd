@@ -1,26 +1,40 @@
 class_name AudioManager
 extends Node
 
-## 九霄灵策 · 音频管理器（v1，纯播放层）
+## 九霄灵策 · 音频管理器（v2，纯播放层）
 ##
 ## 设计约束：
 ## - 只负责“把声音放出来”，不读战斗状态、不改 UI、不改玩法；是否接入主页/战斗由 UI 侧决定。
 ## - 未注册 autoload（project.godot 不在本模块修改范围），因此用惰性单例：
+##     AudioManager.instance().play_music("home")
+##     AudioManager.instance().play_music("battle", true, 0.8)
 ##     AudioManager.instance().play_sfx("click")
-##     AudioManager.instance().play_music()
+##     AudioManager.instance().play_defeat()
 ##     AudioManager.instance().set_music_volume(0.6)
 ##   也可以在别的脚本里 preload 本文件后 load(...).instance()。
-## - 静态快捷方法 AudioManager.sfx("attack") / AudioManager.music() 在拿不到单例时静默返回 false，
-##   绝不因为音频问题打断游戏逻辑。
+## - 静态快捷方法 AudioManager.music("battle") / .sfx("attack") / .defeat() 在拿不到单例时
+##   静默返回 false，绝不因为音频问题打断游戏逻辑。
+## - 场景切歌：play_music("home" | "battle")；同一首已在播时不会重头开始。
+## - 兼容 v1 旧签名：play_music(false, 0.8) 仍按「restart, fade_in」解释（home_screen 已在用）。
 ## - 资源缺失时用内置程序化合成顶替：没有 assets/audio/** 也不会失声，
 ##   有正式 wav/ogg 文件时优先用文件。
 
-const MUSIC_PATHS: Array = [
-	"res://assets/audio/music/main_theme.ogg",
-	"res://assets/audio/music/main_theme.wav",
-]
+const MUSIC_TRACKS := {
+	"home": [
+		"res://assets/audio/music/main_theme.ogg",
+		"res://assets/audio/music/main_theme.wav",
+	],
+	"battle": [
+		"res://assets/audio/music/battle_theme.ogg",
+		"res://assets/audio/music/battle_theme.wav",
+	],
+}
+const DEFAULT_TRACK := "home"
 const SFX_DIR := "res://assets/audio/sfx/"
-const SFX_NAMES: Array = ["click", "draw", "summon", "attack", "damage", "win"]
+const SFX_NAMES: Array = [
+	"click", "draw", "summon", "attack", "damage", "win",
+	"defeat", "turn_start", "block", "back",
+]
 const SFX_ALIASES := {
 	"tap": "click",
 	"press": "click",
@@ -35,8 +49,22 @@ const SFX_ALIASES := {
 	"hurt": "damage",
 	"damaged": "damage",
 	"victory": "win",
-	"defeat": "win",
-	"lose": "win",
+	"defeat": "defeat",
+	"lose": "defeat",
+	"lost": "defeat",
+	"game_over": "defeat",
+	"turn": "turn_start",
+	"turn_begin": "turn_start",
+	"round_start": "turn_start",
+	"new_turn": "turn_start",
+	"guard": "block",
+	"shield": "block",
+	"blocked": "block",
+	"armor": "block",
+	"back": "back",
+	"return": "back",
+	"cancel": "back",
+	"close": "back",
 }
 const SFX_POOL_SIZE := 8
 const DEFAULT_MUSIC_VOLUME := 0.55
@@ -47,7 +75,6 @@ const SILENT_DB := -80.0
 const FALLBACK_MUSIC_RATE := 8000
 const FALLBACK_MUSIC_SECONDS := 12.0
 const FALLBACK_SFX_RATE := 22050
-
 static var _singleton: Node = null
 
 var music_player: AudioStreamPlayer = null
@@ -57,9 +84,11 @@ var sfx_volume := DEFAULT_SFX_VOLUME
 var music_stream: AudioStream = null
 
 var _sfx_cache := {}
+var _music_streams := {}
 var _next_player := 0
-var _music_loaded := false
+var _current_track := ""
 var _want_loop := false
+var _music_tween: Tween = null
 
 
 # ---------------------------------------------------------------- 单例
@@ -87,11 +116,18 @@ static func sfx(sfx_name: String, pitch: float = 1.0) -> bool:
 	return bool(manager.play_sfx(sfx_name, pitch))
 
 
-static func music() -> bool:
+static func music(track: Variant = DEFAULT_TRACK) -> bool:
 	var manager: Variant = instance()
 	if manager == null:
 		return false
-	return bool(manager.play_music())
+	return bool(manager.play_music(track))
+
+
+static func defeat() -> bool:
+	var manager: Variant = instance()
+	if manager == null:
+		return false
+	return bool(manager.play_defeat())
 
 
 static func volume(value: float) -> void:
@@ -155,47 +191,71 @@ func play_sfx(sfx_name: String, pitch: float = 1.0, volume_db: float = 0.0) -> b
 	return true
 
 
-## 播放主界面氛围音乐。restart=true 时从头播放。
-func play_music(restart: bool = false, fade_in: float = 0.0) -> bool:
+## 播放/切换 BGM。track = "home" | "battle"（也接受 main_theme/battle_theme/menu/fight）。
+## 同一首已在播放且 restart=false 时直接返回 true，不会重头开始。
+## 兼容 v1 旧签名：play_music(false, 0.8) → 第一参数是 bool 时按 (restart, fade_in) 解释，
+## 并保持当前曲目（home_screen._on_music() 已在用这种写法）。
+func play_music(track: Variant = DEFAULT_TRACK, restart: Variant = false, fade_in: Variant = 0.0) -> bool:
+	var track_name := DEFAULT_TRACK
+	var do_restart := false
+	var fade := 0.0
+	if typeof(track) == TYPE_BOOL:
+		do_restart = bool(track)
+		if typeof(restart) != TYPE_BOOL:
+			fade = float(restart)
+		track_name = _current_track if _current_track != "" else DEFAULT_TRACK
+	else:
+		track_name = _normalize_track(track)
+		do_restart = bool(restart)
+		fade = float(fade_in)
 	_ensure_players()
 	if music_player == null:
 		return false
-	if not _music_loaded:
-		music_stream = _load_music()
-		_music_loaded = true
-	if music_stream == null:
+	var stream := _music_stream_for(track_name)
+	if stream == null:
 		return false
-	if music_player.playing and not restart:
+	if music_player.playing and not do_restart and _current_track == track_name:
 		_want_loop = true
 		return true
-	music_player.stream = music_stream
+	_current_track = track_name
+	music_stream = stream
+	music_player.stream = stream
 	_want_loop = true
+	_kill_music_tween()
 	if not music_player.finished.is_connected(_on_music_finished):
 		music_player.finished.connect(_on_music_finished)
 	var target_db := _volume_to_db(music_volume)
-	if fade_in > 0.0 and is_inside_tree():
+	if fade > 0.0 and is_inside_tree():
 		music_player.volume_db = SILENT_DB
 		music_player.play()
-		var tween := create_tween()
-		tween.tween_property(music_player, "volume_db", target_db, maxf(0.05, fade_in))
+		_music_tween = create_tween()
+		_music_tween.tween_property(music_player, "volume_db", target_db, maxf(0.05, fade))
 	else:
 		music_player.volume_db = target_db
 		music_player.play()
 	return true
 
 
+## 失败结算：BGM 淡出 + 播 2.2s 失败提示音。
+func play_defeat(fade_out: float = 0.8) -> bool:
+	_want_loop = false
+	stop_music(fade_out)
+	return play_sfx("defeat")
+
+
 func stop_music(fade_out: float = 0.0) -> void:
 	_want_loop = false
 	if music_player == null or not is_instance_valid(music_player):
 		return
+	_kill_music_tween()
 	if not music_player.playing:
 		return
 	if fade_out <= 0.0 or not is_inside_tree():
 		music_player.stop()
 		return
-	var tween := create_tween()
-	tween.tween_property(music_player, "volume_db", SILENT_DB, maxf(0.05, fade_out))
-	tween.tween_callback(music_player.stop)
+	_music_tween = create_tween()
+	_music_tween.tween_property(music_player, "volume_db", SILENT_DB, maxf(0.05, fade_out))
+	_music_tween.tween_callback(music_player.stop)
 
 
 ## 兜底续播：如果导入后的 wav 没带上循环点（例如被压成 QOA/Disk 且拿不到帧数），
@@ -207,6 +267,12 @@ func _on_music_finished() -> void:
 		return
 	music_player.stream = music_stream
 	music_player.play()
+
+
+func _kill_music_tween() -> void:
+	if _music_tween != null and _music_tween.is_valid():
+		_music_tween.kill()
+	_music_tween = null
 
 
 ## 音乐音量，0.0–1.0 线性。超过范围自动夹紧。
@@ -236,6 +302,20 @@ func get_music_stream() -> AudioStream:
 	return music_stream
 
 
+## 当前曲目："home" / "battle"（还没播过时返回空串）。
+func get_music_track() -> String:
+	return _current_track
+
+
+## 已经存在的 BGM 曲目（调试/QA 用）。
+func available_music() -> Array:
+	var found: Array = []
+	for track_name in MUSIC_TRACKS.keys():
+		if _music_path(String(track_name)) != "":
+			found.append(track_name)
+	return found
+
+
 ## 已经存在的音效文件（调试/QA 用）。
 func available_sfx() -> Array:
 	var found: Array = []
@@ -251,8 +331,11 @@ func missing_assets() -> Array:
 	for key in SFX_NAMES:
 		if _sfx_file_path(String(key)) == "":
 			missing.append(SFX_DIR + String(key) + ".wav")
-	if _music_path() == "":
-		missing.append("res://assets/audio/music/main_theme.wav")
+	for track_name in MUSIC_TRACKS.keys():
+		if _music_path(String(track_name)) != "":
+			continue
+		var candidates: Array = MUSIC_TRACKS[track_name]
+		missing.append(String(candidates[1]))
 	return missing
 
 
@@ -289,22 +372,42 @@ func _sfx_stream(key: String) -> AudioStream:
 	return stream
 
 
-func _music_path() -> String:
-	for path in MUSIC_PATHS:
+func _normalize_track(value: Variant) -> String:
+	if typeof(value) == TYPE_STRING or typeof(value) == TYPE_STRING_NAME:
+		var key := String(value).strip_edges().to_lower()
+		if MUSIC_TRACKS.has(key):
+			return key
+		if key == "main_theme" or key == "main" or key == "menu" or key == "home_theme":
+			return "home"
+		if key == "battle_theme" or key == "fight" or key == "combat":
+			return "battle"
+	return DEFAULT_TRACK
+
+
+func _music_path(track_name: String) -> String:
+	if not MUSIC_TRACKS.has(track_name):
+		return ""
+	var candidates: Array = MUSIC_TRACKS[track_name]
+	for path in candidates:
 		if ResourceLoader.exists(String(path)):
 			return String(path)
 	return ""
 
 
-func _load_music() -> AudioStream:
-	var path := _music_path()
+func _music_stream_for(track_name: String) -> AudioStream:
+	if _music_streams.has(track_name):
+		return _music_streams[track_name] as AudioStream
+	var stream: AudioStream = null
+	var path := _music_path(track_name)
 	if path != "":
 		var loaded := load(path) as AudioStream
 		if loaded != null:
-			var looped := _force_loop(loaded)
-			if looped != null:
-				return looped
-	return _synth_music()
+			stream = _force_loop(loaded)
+	if stream == null:
+		stream = _synth_music(track_name)
+	if stream != null:
+		_music_streams[track_name] = stream
+	return stream
 
 
 ## 让外部 wav/ogg 循环：脚本里强制开循环，省得依赖导入面板设置。
@@ -378,6 +481,14 @@ func _synth_sfx(key: String) -> AudioStream:
 			return _pack_wav(_thud(0.40), FALLBACK_SFX_RATE)
 		"win":
 			return _pack_wav(_arpeggio(1.5), FALLBACK_SFX_RATE)
+		"defeat":
+			return _pack_wav(_sweep(430.0, 150.0, 1.9, 0.85), FALLBACK_SFX_RATE)
+		"turn_start":
+			return _pack_wav(_sweep(190.0, 340.0, 0.55, 0.70), FALLBACK_SFX_RATE)
+		"block":
+			return _pack_wav(_blip(620.0, 0.26, 0.085, 0.75), FALLBACK_SFX_RATE)
+		"back":
+			return _pack_wav(_sweep(780.0, 420.0, 0.13, 0.60), FALLBACK_SFX_RATE)
 	return null
 
 
@@ -463,22 +574,32 @@ func _arpeggio(seconds: float) -> PackedFloat32Array:
 
 # ---------------------------------------------------------------- 兜底合成：音乐
 
-func _synth_music() -> AudioStream:
+func _synth_music(track_name: String = DEFAULT_TRACK) -> AudioStream:
 	var rate := FALLBACK_MUSIC_RATE
 	var total := int(FALLBACK_MUSIC_SECONDS * rate)
 	var samples := PackedFloat32Array()
 	samples.resize(total)
+	var battle := track_name == "battle"
+	var base: Array = [[73.42, 0.30], [110.0, 0.17], [146.83, 0.13], [196.0, 0.07]]
+	if battle:
+		base = [[73.42, 0.34], [110.0, 0.18], [174.61, 0.10], [220.0, 0.06]]
 	var voices: Array = []
-	for voice in [[73.42, 0.30], [110.0, 0.17], [146.83, 0.13], [196.0, 0.07]]:
+	for voice in base:
 		voices.append([_loop_freq(float(voice[0]), FALLBACK_MUSIC_SECONDS), float(voice[1])])
 	for index in range(total):
 		var t := float(index) / float(rate)
 		var tremble := 0.70 + 0.30 * sin(TAU * t / FALLBACK_MUSIC_SECONDS)
+		var pulse := 1.0
+		if battle:
+			# 0.5s 一拍的压迫脉冲（只在兜底里用，正式战斗曲是太鼓 + ostinato）
+			pulse = 0.62 + 0.38 * exp(-fmod(t, 0.5) / 0.10)
 		var value := 0.0
 		for voice in voices:
-			value += float(voice[1]) * tremble * sin(TAU * float(voice[0]) * t)
+			value += float(voice[1]) * tremble * pulse * sin(TAU * float(voice[0]) * t)
 		samples[index] = value
-	var bells := [[0.0, 293.66], [1.5, 440.0], [3.0, 349.23], [4.5, 523.25], [7.0, 392.0], [9.0, 587.33]]
+	var bells: Array = [[0.0, 293.66], [1.5, 440.0], [3.0, 349.23], [4.5, 523.25], [7.0, 392.0], [9.0, 587.33]]
+	if battle:
+		bells = [[0.0, 587.33], [3.0, 440.0], [6.0, 523.25], [9.0, 392.0]]
 	for bell in bells:
 		samples = _add_synth_bell(samples, rate, float(bell[0]), float(bell[1]), 2.0, 0.20)
 	var wav := _pack_wav(samples, rate)

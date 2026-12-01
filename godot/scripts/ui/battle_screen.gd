@@ -50,6 +50,8 @@ var enemy_mana_crystals: Array = []
 var player_mana_crystals: Array = []
 var enemy_zone_labels: Array = []
 var player_zone_labels: Array = []
+var enemy_zone_slots: Array = []
+var player_zone_slots: Array = []
 var enemy_deck_label: Label
 var enemy_extra_label: Label
 var enemy_grave_label: Label
@@ -147,6 +149,10 @@ func _build_ui() -> void:
 	new_button.position = Vector2(940, 9)
 	new_button.size = Vector2(112, 36)
 	new_button.add_theme_font_size_override("font_size", 12)
+	new_button.add_theme_color_override("font_color", Color("#e8c574"))
+	new_button.add_theme_stylebox_override("normal", _action_style(Color(0.035, 0.075, 0.077, 0.9), Color(0.34, 0.46, 0.40, 0.85)))
+	new_button.add_theme_stylebox_override("hover", _action_style(Color(0.08, 0.13, 0.11, 0.95), Color(0.91, 0.77, 0.45)))
+	new_button.add_theme_stylebox_override("pressed", _action_style(Color(0.05, 0.10, 0.09, 0.95), Color(0.91, 0.77, 0.45)))
 	new_button.pressed.connect(new_game)
 	add_child(new_button)
 
@@ -162,7 +168,7 @@ func _build_ui() -> void:
 	enemy_hand_row.add_theme_constant_override("separation", 4)
 	enemy_hand_frame.add_child(enemy_hand_row)
 
-	enemy_zone_labels = _build_zone_row(Rect2(392, 104, 496, 28), true)
+	enemy_zone_labels = _build_zone_row(Rect2(392, 104, 496, 28), true, enemy_zone_slots)
 	var enemy_frame := _panel_at(null, Rect2(392, 136, 496, 132), Color(0.10, 0.055, 0.055, 0.62), Color(0.85, 0.42, 0.32, 0.72))
 	enemy_board = HBoxContainer.new()
 	enemy_board.position = Vector2(8, 4)
@@ -183,7 +189,7 @@ func _build_ui() -> void:
 	player_board.add_theme_constant_override("separation", 4)
 	player_frame.add_child(player_board)
 
-	player_zone_labels = _build_zone_row(Rect2(392, 472, 496, 28))
+	player_zone_labels = _build_zone_row(Rect2(392, 472, 496, 28), false, player_zone_slots)
 
 	# 侧堆（卡组/秘境/冥府）与角色已在 _build_side_blocks 中作为独立块创建。
 
@@ -224,20 +230,30 @@ func _build_ui() -> void:
 	log_panel.add_child(log_sub)
 	log_view = RichTextLabel.new()
 	log_view.position = Vector2(12, 58)
-	log_view.size = Vector2(152, 498)
+	log_view.size = Vector2(152, 490)
 	log_view.scroll_following = true
+	log_view.clip_contents = true
 	log_view.add_theme_font_size_override("normal_font_size", 11)
 	log_view.add_theme_color_override("default_color", Color(0.78, 0.84, 0.78))
 	log_panel.add_child(log_view)
+	var log_rule := ColorRect.new()
+	log_rule.position = Vector2(12, 552)
+	log_rule.size = Vector2(152, 1)
+	log_rule.color = Color(0.72, 0.60, 0.32, 0.35)
+	log_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	log_panel.add_child(log_rule)
 
 	end_button = Button.new()
 	end_button.text = "结束回合"
 	end_button.position = Vector2(10, 562)
 	end_button.size = Vector2(76, 34)
 	end_button.add_theme_font_size_override("font_size", 11)
-	end_button.add_theme_stylebox_override("normal", _action_style(Color("#6d4a16"), Color("#e8c574")))
-	end_button.add_theme_stylebox_override("hover", _action_style(Color("#8a5f1d"), Color("#ffe2a1")))
-	end_button.add_theme_stylebox_override("pressed", _action_style(Color("#4c330f"), Color("#f3dfb0")))
+	end_button.add_theme_color_override("font_color", Color(0.06, 0.09, 0.08))
+	end_button.add_theme_color_override("font_disabled_color", Color(0.55, 0.60, 0.57))
+	end_button.add_theme_stylebox_override("normal", _action_style(Color(0.79, 0.59, 0.24), Color(1.0, 0.89, 0.63)))
+	end_button.add_theme_stylebox_override("hover", _action_style(Color(0.88, 0.68, 0.32), Color(1.0, 0.96, 0.85)))
+	end_button.add_theme_stylebox_override("pressed", _action_style(Color(0.60, 0.42, 0.16), Color(0.95, 0.87, 0.69)))
+	end_button.add_theme_stylebox_override("disabled", _action_style(Color(0.10, 0.15, 0.14, 0.85), Color(0.28, 0.36, 0.32, 0.8)))
 	end_button.pressed.connect(_on_end_turn)
 	log_panel.add_child(end_button)
 	var hero_attack_button := Button.new()
@@ -245,8 +261,9 @@ func _build_ui() -> void:
 	hero_attack_button.position = Vector2(90, 562)
 	hero_attack_button.size = Vector2(76, 34)
 	hero_attack_button.add_theme_font_size_override("font_size", 11)
-	hero_attack_button.add_theme_stylebox_override("normal", _action_style(Color("#12352c"), Color("#4f9a72")))
-	hero_attack_button.add_theme_stylebox_override("hover", _action_style(Color("#1a4a3d"), Color("#8fe2a8")))
+	hero_attack_button.add_theme_color_override("font_color", Color("#78e7d2"))
+	hero_attack_button.add_theme_stylebox_override("normal", _action_style(Color(0.035, 0.12, 0.10, 0.95), Color(0.47, 0.91, 0.82)))
+	hero_attack_button.add_theme_stylebox_override("hover", _action_style(Color(0.06, 0.18, 0.15, 0.98), Color(0.62, 0.96, 0.88)))
 	hero_attack_button.pressed.connect(_on_hero_attack)
 	log_panel.add_child(hero_attack_button)
 	enemy_hero_button = Button.new()
@@ -254,8 +271,9 @@ func _build_ui() -> void:
 	enemy_hero_button.position = Vector2(10, 600)
 	enemy_hero_button.size = Vector2(156, 34)
 	enemy_hero_button.add_theme_font_size_override("font_size", 11)
-	enemy_hero_button.add_theme_stylebox_override("normal", _action_style(Color("#3a1d1a"), Color("#d9534f")))
-	enemy_hero_button.add_theme_stylebox_override("hover", _action_style(Color("#542823"), Color("#ff9f9f")))
+	enemy_hero_button.add_theme_color_override("font_color", Color("#ff9f9f"))
+	enemy_hero_button.add_theme_stylebox_override("normal", _action_style(Color(0.17, 0.06, 0.06, 0.95), Color(0.85, 0.42, 0.42)))
+	enemy_hero_button.add_theme_stylebox_override("hover", _action_style(Color(0.26, 0.09, 0.09, 0.98), Color(1.0, 0.62, 0.62)))
 	enemy_hero_button.pressed.connect(_on_enemy_target.bind(-1))
 	log_panel.add_child(enemy_hero_button)
 	vfx = BattleVfx.new()
@@ -508,7 +526,7 @@ func _update_mana(panels: Array, mana: int, max_mana: int) -> void:
 			style.border_color = Color(0.14, 0.20, 0.18, 0.8)
 		panel.add_theme_stylebox_override("panel", style)
 
-func _build_zone_row(rect: Rect2, reverse: bool = false) -> Array:
+func _build_zone_row(rect: Rect2, reverse: bool = false, slots_out: Array = []) -> Array:
 	var row := HBoxContainer.new()
 	row.position = rect.position
 	row.size = rect.size
@@ -518,6 +536,7 @@ func _build_zone_row(rect: Rect2, reverse: bool = false) -> Array:
 	# reverse 只改变视觉排布（对方镜像为 法宝 → 符阵×3 → 异象）。
 	var labels: Array = []
 	labels.resize(5)
+	slots_out.resize(5)
 	var slot_width := (rect.size.x - 12.0) / 5.0
 	for pos in range(5):
 		var idx := (4 - pos) if reverse else pos
@@ -525,8 +544,8 @@ func _build_zone_row(rect: Rect2, reverse: bool = false) -> Array:
 		slot.custom_minimum_size = Vector2(slot_width, rect.size.y)
 		var style := StyleBoxFlat.new()
 		style.bg_color = Color(0.035, 0.085, 0.085, 0.88)
-		style.border_color = Color(0.55, 0.46, 0.28, 0.55) if idx == 0 else Color(0.28, 0.42, 0.37, 0.55)
-		style.set_border_width_all(2)
+		style.border_color = Color(0.30, 0.42, 0.38, 0.65)
+		style.set_border_width_all(1)
 		style.set_corner_radius_all(7)
 		slot.add_theme_stylebox_override("panel", style)
 		var label := Label.new()
@@ -535,14 +554,15 @@ func _build_zone_row(rect: Rect2, reverse: bool = false) -> Array:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		label.add_theme_font_size_override("font_size", 9)
-		label.add_theme_color_override("font_color", Color(0.72, 0.78, 0.67))
+		label.add_theme_color_override("font_color", Color(0.62, 0.68, 0.62))
 		label.clip_text = true
 		slot.add_child(label)
 		row.add_child(slot)
 		labels[idx] = label
+		slots_out[idx] = slot
 	return labels
 
-func _update_zone_labels(labels: Array, side: Dictionary) -> void:
+func _update_zone_labels(labels: Array, side: Dictionary, slots: Array = []) -> void:
 	if labels.size() < 5:
 		return
 	var field_name := "—"
@@ -558,6 +578,29 @@ func _update_zone_labels(labels: Array, side: Dictionary) -> void:
 	if side.get("weapon", null) != null:
 		weapon_name = String(game_data.card(String(side["weapon"].get("card_id", ""))).get("name", "—"))
 	labels[4].text = "法宝 · %s" % weapon_name
+	# 支援槽统一高亮：异象=青玉、符阵=金、法宝=金亮，空槽低对比。
+	if slots.size() < 5:
+		return
+	var filled := [false, false, false, false, false]
+	filled[0] = side.get("field", null) != null
+	for i in range(3):
+		filled[i + 1] = i < Array(side.get("traps", [])).size()
+	filled[4] = side.get("weapon", null) != null
+	var tints := [
+		Color(0.47, 0.91, 0.82), Color(0.72, 0.60, 0.32), Color(0.72, 0.60, 0.32),
+		Color(0.72, 0.60, 0.32), Color(0.91, 0.77, 0.46),
+	]
+	for i in range(5):
+		var slot := slots[i] as Panel
+		if slot == null:
+			continue
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.06, 0.13, 0.13, 0.94) if filled[i] else Color(0.03, 0.075, 0.075, 0.85)
+		style.border_color = tints[i] if filled[i] else Color(0.24, 0.34, 0.31, 0.6)
+		style.set_border_width_all(2 if filled[i] else 1)
+		style.set_corner_radius_all(7)
+		slot.add_theme_stylebox_override("panel", style)
+		labels[i].add_theme_color_override("font_color", Color(0.90, 0.93, 0.85) if filled[i] else Color(0.50, 0.57, 0.52))
 
 func _panel_at(parent: Control, rect: Rect2, fill: Color, border: Color) -> Panel:
 	var panel := Panel.new()
@@ -631,6 +674,8 @@ func start_trial(trial: Dictionary) -> void:
 
 func new_game() -> void:
 	selected_unit = -1
+	if vfx != null:
+		vfx.clear_all()
 	var hero_id := loadout_hero
 	var faction := loadout_faction
 	var deck: Array = loadout_deck
@@ -681,69 +726,126 @@ func _build_detail_layer() -> void:
 	detail_layer.visible = false
 	add_child(detail_layer)
 
+# ---------------------------------------------------------------------------
+# Unified modal shell: deep-teal translucent scrim, gilt border, clear title
+# hierarchy and home-CTA style buttons. Shared by mulligan / choice / detail.
+# ---------------------------------------------------------------------------
+
+func _modal_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.031, 0.075, 0.082, 0.97)
+	style.border_color = Color(0.72, 0.60, 0.32, 0.95)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(12)
+	style.shadow_color = Color(0.0, 0.0, 0.0, 0.5)
+	style.shadow_size = 18
+	return style
+
+func _modal_root(layer: Control, panel_size: Vector2) -> VBoxContainer:
+	var scrim := ColorRect.new()
+	scrim.color = Color(0.02, 0.055, 0.062, 0.80)
+	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(scrim)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = panel_size
+	panel.add_theme_stylebox_override("panel", _modal_style())
+	center.add_child(panel)
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 20)
+	panel.add_child(margin)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	margin.add_child(box)
+	return box
+
+func _modal_heading(box: VBoxContainer, kicker: String, title_text: String, hint_text: String) -> void:
+	var kicker_label := Label.new()
+	kicker_label.text = kicker
+	kicker_label.add_theme_font_size_override("font_size", 10)
+	kicker_label.add_theme_color_override("font_color", Color("#78e7d2"))
+	box.add_child(kicker_label)
+	var title := Label.new()
+	title.text = title_text
+	title.add_theme_font_size_override("font_size", 26)
+	title.add_theme_color_override("font_color", Color("#e8c574"))
+	box.add_child(title)
+	var rule := ColorRect.new()
+	rule.custom_minimum_size = Vector2(0, 2)
+	rule.color = Color(0.72, 0.60, 0.32, 0.55)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(rule)
+	if hint_text != "":
+		var hint := Label.new()
+		hint.text = hint_text
+		hint.add_theme_font_size_override("font_size", 12)
+		hint.add_theme_color_override("font_color", Color("#9fb1ad"))
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(hint)
+
+func _modal_button(text: String, primary: bool, min_size: Vector2) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = min_size
+	button.add_theme_font_size_override("font_size", 15 if primary else 12)
+	if primary:
+		button.add_theme_color_override("font_color", Color(0.06, 0.09, 0.08))
+		button.add_theme_stylebox_override("normal", _action_style(Color(0.79, 0.59, 0.24), Color(1.0, 0.89, 0.63)))
+		button.add_theme_stylebox_override("hover", _action_style(Color(0.88, 0.68, 0.32), Color(1.0, 0.96, 0.85)))
+		button.add_theme_stylebox_override("pressed", _action_style(Color(0.60, 0.42, 0.16), Color(0.95, 0.87, 0.69)))
+	else:
+		button.add_theme_color_override("font_color", Color("#e8c574"))
+		button.add_theme_stylebox_override("normal", _action_style(Color(0.035, 0.075, 0.077, 0.9), Color(0.34, 0.46, 0.40, 0.85)))
+		button.add_theme_stylebox_override("hover", _action_style(Color(0.08, 0.13, 0.11, 0.95), Color(0.91, 0.77, 0.45)))
+		button.add_theme_stylebox_override("pressed", _action_style(Color(0.05, 0.10, 0.09, 0.95), Color(0.91, 0.77, 0.45)))
+	return button
+
 func _show_card_detail(card_id: String) -> void:
 	if detail_layer == null or card_id == "":
 		return
 	for child in detail_layer.get_children():
 		child.queue_free()
 	detail_layer.visible = true
-	var bg := ColorRect.new()
-	bg.color = Color(0.02, 0.03, 0.05, 0.94)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_STOP
-	detail_layer.add_child(bg)
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	detail_layer.add_child(center)
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(820, 430)
-	center.add_child(panel)
-	var margin := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 18)
-	panel.add_child(margin)
+	var box := _modal_root(detail_layer, Vector2(780, 440))
+	var card_data := game_data.card(card_id)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 18)
-	margin.add_child(row)
-	var art_path := String(game_data.art.get(card_id, ""))
-	if art_path != "" and ResourceLoader.exists(art_path):
-		var art := TextureRect.new()
-		art.texture = load(art_path)
-		art.custom_minimum_size = Vector2(280, 390)
-		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		row.add_child(art)
+	row.add_theme_constant_override("separation", 22)
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(row)
+	var face := CardViewScript.new()
+	face.setup(card_id, card_data, _card_art(card_id), Vector2(232, 300), true)
+	row.add_child(face)
 	var info := VBoxContainer.new()
 	info.add_theme_constant_override("separation", 8)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(info)
-	var card_data := game_data.card(card_id)
-	var title := Label.new()
-	title.text = String(card_data.get("name", card_id))
-	title.add_theme_font_size_override("font_size", 28)
-	title.add_theme_color_override("font_color", Color("#f3dfb0"))
-	info.add_child(title)
+	_modal_heading(info, "CARD  ·  卡牌详情", String(card_data.get("name", card_id)), "")
 	var meta := Label.new()
-	meta.text = "%d费  ·  %s  ·  %d/%d" % [
+	meta.text = "%d 费  ·  %s  ·  攻 %d / 命 %d" % [
 		int(card_data.get("cost", 0)), String(card_data.get("type", "")),
 		int(card_data.get("atk", 0)), int(card_data.get("hp", 0)),
 	]
-	meta.add_theme_font_size_override("font_size", 18)
-	meta.add_theme_color_override("font_color", Color("#9fb1ad"))
+	meta.add_theme_font_size_override("font_size", 16)
+	meta.add_theme_color_override("font_color", Color("#e8c574"))
 	info.add_child(meta)
 	var text := Label.new()
 	text.text = String(card_data.get("text", ""))
-	text.add_theme_font_size_override("font_size", 22)
+	text.add_theme_font_size_override("font_size", 18)
 	text.add_theme_color_override("font_color", Color("#e8f3ea"))
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.custom_minimum_size = Vector2(420, 180)
 	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	info.add_child(text)
-	var close := Button.new()
-	close.text = "关闭"
-	close.custom_minimum_size = Vector2(120, 44)
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_END
+	actions.add_theme_constant_override("separation", 10)
+	box.add_child(actions)
+	var close := _modal_button("关闭  ·  Esc", true, Vector2(170, 44))
 	close.pressed.connect(func(): detail_layer.visible = false)
-	info.add_child(close)
+	actions.add_child(close)
 
 func _build_choice_layer() -> void:
 	choice_layer = Control.new()
@@ -762,50 +864,22 @@ func _show_choice() -> void:
 	for child in choice_layer.get_children():
 		child.queue_free()
 	choice_layer.visible = true
-	var bg := ColorRect.new()
-	bg.color = Color(0.02, 0.03, 0.06, 0.92)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	choice_layer.add_child(bg)
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	choice_layer.add_child(center)
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(760, 360)
-	center.add_child(panel)
-	var margin := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 18)
-	panel.add_child(margin)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
-	margin.add_child(box)
-	var title := Label.new()
-	title.text = String(pending.get("source", "观星"))
-	title.add_theme_font_size_override("font_size", 24)
-	title.add_theme_color_override("font_color", Color("#f3dfb0"))
-	box.add_child(title)
-	var hint := Label.new()
-	hint.text = "从发现的牌中选择一张加入手牌。"
-	hint.add_theme_color_override("font_color", Color("#9fb1ad"))
-	box.add_child(hint)
+	var box := _modal_root(choice_layer, Vector2(720, 316))
+	_modal_heading(box, "DISCOVER  ·  异象发现", String(pending.get("source", "观星")),
+		"从发现的牌中选择一张加入手牌。")
 	var cards := HBoxContainer.new()
-	cards.add_theme_constant_override("separation", 12)
+	cards.add_theme_constant_override("separation", 16)
 	cards.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(cards)
 	var entries: Array = Array(pending.get("entries", []))
 	for i in range(entries.size()):
 		var card_id := String(entries[i])
 		var card_data := game_data.card(card_id)
-		var button := Button.new()
-		button.text = "%d费  %s" % [int(card_data.get("cost", 0)), String(card_data.get("name", card_id))]
-		button.custom_minimum_size = Vector2(210, 120)
-		button.tooltip_text = String(card_data.get("text", ""))
-		var art_path := String(game_data.art.get(card_id, ""))
-		if art_path != "" and ResourceLoader.exists(art_path):
-			button.icon = load(art_path) as Texture2D
-			button.add_theme_constant_override("icon_max_width", 44)
-		button.pressed.connect(_on_choice_pick.bind(i))
-		cards.add_child(button)
+		var card := CardViewScript.new()
+		card.setup(card_id, card_data, _card_art(card_id), Vector2(112, 148), true)
+		card.pressed.connect(_on_choice_pick.bind(i))
+		card.connect("detail_requested", Callable(self, "_show_card_detail"))
+		cards.add_child(card)
 
 func _on_choice_pick(index: int) -> void:
 	if engine == null:
@@ -821,67 +895,37 @@ func _show_mulligan() -> void:
 		child.queue_free()
 	mulligan_selected.clear()
 	mulligan_layer.visible = true
-	var bg := ColorRect.new()
-	bg.color = Color(0.02, 0.03, 0.06, 0.94)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mulligan_layer.add_child(bg)
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mulligan_layer.add_child(center)
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(900, 420)
-	center.add_child(panel)
-	var margin := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 20)
-	panel.add_child(margin)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
-	margin.add_child(box)
-	var title := Label.new()
-	title.text = "起手换牌"
-	title.add_theme_font_size_override("font_size", 24)
-	title.add_theme_color_override("font_color", Color("#f3dfb0"))
-	box.add_child(title)
-	var hint := Label.new()
-	hint.text = "点击要替换的牌，然后开始对局；换掉的牌会洗回命簿并抽回同样数量。"
-	hint.add_theme_color_override("font_color", Color("#9fb1ad"))
-	box.add_child(hint)
+	var box := _modal_root(mulligan_layer, Vector2(780, 368))
+	_modal_heading(box, "MULLIGAN  ·  起手调度", "起手换牌",
+		"点卡面标记替换，再开始对局；换掉的牌会洗回命簿并抽回同样数量。")
 	var cards := HBoxContainer.new()
-	cards.add_theme_constant_override("separation", 12)
+	cards.add_theme_constant_override("separation", 16)
 	cards.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(cards)
 	var p: Dictionary = engine.state["player"]
 	for i in range(p["hand"].size()):
 		var card_id := String(p["hand"][i])
 		var card_data := game_data.card(card_id)
-		var button := Button.new()
-		button.toggle_mode = true
-		button.text = "%d费  %s" % [int(card_data.get("cost", 0)), String(card_data.get("name", card_id))]
-		button.custom_minimum_size = Vector2(210, 120)
-		button.tooltip_text = String(card_data.get("text", ""))
-		var art_path := String(game_data.art.get(card_id, ""))
-		if art_path != "" and ResourceLoader.exists(art_path):
-			button.icon = load(art_path) as Texture2D
-			button.add_theme_constant_override("icon_max_width", 44)
-		button.toggled.connect(func(on: bool): _on_mulligan_toggled(i, on))
-		cards.add_child(button)
+		var card := CardViewScript.new()
+		card.setup(card_id, card_data, _card_art(card_id), Vector2(112, 148), true)
+		card.pressed.connect(_toggle_mulligan.bind(i, card))
+		card.connect("detail_requested", Callable(self, "_show_card_detail"))
+		cards.add_child(card)
 	var actions := HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_END
 	actions.add_theme_constant_override("separation", 10)
 	box.add_child(actions)
-	mulligan_confirm = Button.new()
-	mulligan_confirm.text = "开始对局"
-	mulligan_confirm.custom_minimum_size = Vector2(180, 46)
+	mulligan_confirm = _modal_button("开始对局", true, Vector2(190, 46))
 	mulligan_confirm.pressed.connect(confirm_mulligan)
 	actions.add_child(mulligan_confirm)
 
-func _on_mulligan_toggled(index: int, on: bool) -> void:
-	if on:
-		if not mulligan_selected.has(index):
-			mulligan_selected.append(index)
-	else:
+func _toggle_mulligan(index: int, card) -> void:
+	if mulligan_selected.has(index):
 		mulligan_selected.erase(index)
+		card.set_selected(false)
+	else:
+		mulligan_selected.append(index)
+		card.set_selected(true)
 	if mulligan_confirm != null:
 		mulligan_confirm.text = "开始对局" if mulligan_selected.is_empty() else "换 %d 张并开始" % mulligan_selected.size()
 
@@ -941,20 +985,34 @@ func _card_art(card_id: String) -> Texture2D:
 	art_cache[card_id] = tex
 	return tex
 
+func _guard_ids(board: Array) -> Array:
+	var ids: Array = []
+	for unit in board:
+		if Array(unit.get("keywords", [])).has("guard") or bool(unit.get("guard", false)):
+			ids.append(int(unit.get("uid", -1)))
+	return ids
+
 func _fill_slots(box: HBoxContainer, board: Array, own: bool) -> void:
 	_clear(box)
+	var targetable_ids: Array = []
+	if not own and selected_unit >= 0:
+		var guards := _guard_ids(board)
+		for unit in board:
+			var uid := int(unit.get("uid", -1))
+			if guards.is_empty() or guards.has(uid):
+				targetable_ids.append(uid)
 	for i in range(5):
 		var slot := Panel.new()
 		slot.custom_minimum_size = Vector2(92, 120)
 		var slot_style := StyleBoxFlat.new()
-		slot_style.bg_color = Color(0.03, 0.06, 0.07, 0.55)
-		slot_style.border_color = Color(0.18, 0.28, 0.26, 0.55)
-		slot_style.set_border_width_all(2)
+		slot_style.bg_color = Color(0.03, 0.06, 0.07, 0.5)
+		slot_style.border_color = Color(0.30, 0.55, 0.46, 0.45) if own else Color(0.55, 0.32, 0.30, 0.45)
+		slot_style.set_border_width_all(1)
 		slot_style.set_corner_radius_all(7)
 		slot.add_theme_stylebox_override("panel", slot_style)
 		if i < board.size():
 			var unit: Dictionary = board[i]
-			var card: Button = _unit_card(unit, own)
+			var card: Button = _unit_card(unit, own, targetable_ids.has(int(unit.get("uid", -1))))
 			card.position = Vector2(1, 1)
 			card.size = Vector2(88, 116)
 			if own:
@@ -974,7 +1032,7 @@ func _fill_slots(box: HBoxContainer, board: Array, own: bool) -> void:
 			slot.add_child(empty)
 		box.add_child(slot)
 
-func _unit_card(unit: Dictionary, own: bool) -> Button:
+func _unit_card(unit: Dictionary, own: bool, targetable: bool = false) -> Button:
 	var card_id := String(unit.get("card_id", ""))
 	var card_data := game_data.card(card_id)
 	var keywords: Array = []
@@ -985,6 +1043,7 @@ func _unit_card(unit: Dictionary, own: bool) -> Button:
 	var card := CardViewScript.new()
 	card.setup(card_id, card_data, _card_art(card_id), Vector2(88, 116), true, keywords)
 	card.set_selected(own and selected_unit == int(unit.get("uid", -1)))
+	card.set_targetable(not own and targetable)
 	card.set_exhausted(bool(unit.get("exhausted", false)))
 	return card
 
@@ -994,6 +1053,7 @@ func _animations_on() -> bool:
 func _show_turn_banner(text: String) -> void:
 	# Keep the battlefield clean; the top turn badge already shows the phase.
 	message_label.text = text
+	AudioManager.sfx("turn_start")
 func _spawn_float(text: String, color: Color) -> void:
 	if not _animations_on():
 		return
@@ -1024,6 +1084,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if mulligan_layer != null and mulligan_layer.visible:
 		return
 	if detail_layer != null and detail_layer.visible:
+		if event.keycode == KEY_ESCAPE:
+			detail_layer.visible = false
+			get_viewport().set_input_as_handled()
 		return
 	if event.keycode == KEY_SPACE:
 		_on_end_turn()
@@ -1038,7 +1101,10 @@ func _refresh() -> void:
 	var s: Dictionary = engine.state
 	var over := bool(s.get("game_over", false))
 	if over and not _last_game_over:
-		AudioManager.sfx("win")
+		if String(s.get("winner", "")) == "player":
+			AudioManager.sfx("win")
+		else:
+			AudioManager.defeat()
 	_last_game_over = over
 	var p: Dictionary = s["player"]
 	var e: Dictionary = s["enemy"]
@@ -1066,8 +1132,15 @@ func _refresh() -> void:
 	if enemy_mana_bar != null:
 		enemy_mana_bar.max_value = 10
 		enemy_mana_bar.value = int(e["mana"])
-	_update_zone_labels(enemy_zone_labels, e)
-	_update_zone_labels(player_zone_labels, p)
+	_update_zone_labels(enemy_zone_labels, e, enemy_zone_slots)
+	_update_zone_labels(player_zone_labels, p, player_zone_slots)
+	if enemy_hero_button != null:
+		var hero_targetable := selected_unit >= 0 and _guard_ids(e["board"]).is_empty()
+		enemy_hero_button.add_theme_stylebox_override("normal", _action_style(
+			Color(0.30, 0.10, 0.10, 0.98) if hero_targetable else Color(0.17, 0.06, 0.06, 0.95),
+			Color(1.0, 0.62, 0.62) if hero_targetable else Color(0.85, 0.42, 0.42)))
+		enemy_hero_button.add_theme_stylebox_override("hover", _action_style(
+			Color(0.40, 0.13, 0.13, 0.98), Color(1.0, 0.72, 0.72)))
 	if enemy_deck_label != null:
 		enemy_deck_label.text = "卡组 · %d" % Array(e["deck"]).size()
 	if enemy_extra_label != null:
@@ -1129,8 +1202,9 @@ func _refresh() -> void:
 			ability.text = ACTIVE_ABILITY_LABELS[active_id]
 			ability.custom_minimum_size = Vector2(96, 30)
 			ability.add_theme_font_size_override("font_size", 11)
-			ability.add_theme_stylebox_override("normal", _action_style(Color("#12352c"), Color("#4f9a72")))
-			ability.add_theme_stylebox_override("hover", _action_style(Color("#1a4a3d"), Color("#8fe2a8")))
+			ability.add_theme_color_override("font_color", Color("#78e7d2"))
+			ability.add_theme_stylebox_override("normal", _action_style(Color(0.035, 0.12, 0.10, 0.95), Color(0.47, 0.91, 0.82)))
+			ability.add_theme_stylebox_override("hover", _action_style(Color(0.06, 0.18, 0.15, 0.98), Color(0.62, 0.96, 0.88)))
 			ability.pressed.connect(_on_activated.bind(int(unit["uid"])))
 			ability_row.add_child(ability)
 	var field_data: Variant = p.get("field", null)
@@ -1142,8 +1216,9 @@ func _refresh() -> void:
 			field_button.text = "领域 · %s" % field_name
 			field_button.custom_minimum_size = Vector2(150, 30)
 			field_button.add_theme_font_size_override("font_size", 11)
-			field_button.add_theme_stylebox_override("normal", _action_style(Color("#3a2b10"), Color("#c9a957")))
-			field_button.add_theme_stylebox_override("hover", _action_style(Color("#5a4218"), Color("#ffe2a1")))
+			field_button.add_theme_color_override("font_color", Color("#e8c574"))
+			field_button.add_theme_stylebox_override("normal", _action_style(Color(0.10, 0.085, 0.045, 0.95), Color(0.72, 0.60, 0.32)))
+			field_button.add_theme_stylebox_override("hover", _action_style(Color(0.18, 0.14, 0.06, 0.98), Color(0.91, 0.77, 0.45)))
 			field_button.pressed.connect(_on_field_activated)
 			ability_row.add_child(field_button)
 	for i in range(p["hand"].size()):
@@ -1153,7 +1228,7 @@ func _refresh() -> void:
 		wrap.add_theme_constant_override("separation", 2)
 		var button := CardViewScript.new()
 		button.setup(card_id, card_data, _card_art(card_id), Vector2(110, 146), true)
-		button.disabled = s["turn"] != "player" or engine.cost_of("player", card_id) > int(p["mana"]) or bool(s["game_over"])
+		button.set_unplayable(s["turn"] != "player" or engine.cost_of("player", card_id) > int(p["mana"]) or bool(s["game_over"]))
 		button.pressed.connect(_on_hand_card.bind(i))
 		button.connect("detail_requested", Callable(self, "_show_card_detail"))
 		wrap.custom_minimum_size = Vector2(110, 146)
@@ -1163,6 +1238,10 @@ func _refresh() -> void:
 			var special := Button.new()
 			special.text = "特殊召唤"
 			special.custom_minimum_size = Vector2(84, 22)
+			special.add_theme_font_size_override("font_size", 10)
+			special.add_theme_color_override("font_color", Color("#e8c574"))
+			special.add_theme_stylebox_override("normal", _action_style(Color(0.10, 0.085, 0.045, 0.95), Color(0.72, 0.60, 0.32)))
+			special.add_theme_stylebox_override("hover", _action_style(Color(0.18, 0.14, 0.06, 0.98), Color(0.91, 0.77, 0.45)))
 			special.pressed.connect(_on_special_summon.bind(i))
 			wrap.add_child(special)
 		hand_box.add_child(wrap)
@@ -1261,10 +1340,24 @@ func _on_enemy_target(uid: int) -> void:
 		return
 	var target: Variant = "hero" if uid < 0 else uid
 	var foe_before := int(engine.state["enemy"]["hp"])
+	var shield_before := 0
+	if uid >= 0:
+		for unit in engine.state["enemy"]["board"]:
+			if int(unit.get("uid", -1)) == uid:
+				shield_before = int(unit.get("shield", 0))
+				break
 	if vfx != null:
-		vfx.play("attack", Vector2(640, 360), {"dir": 1.0})
+		vfx.play("attack", Vector2(760, 340), {"dir": 1.0})
 	AudioManager.sfx("attack")
 	var ok := engine.attack("player", selected_unit, target)
+	if ok and uid >= 0:
+		var shield_after := 0
+		for unit in engine.state["enemy"]["board"]:
+			if int(unit.get("uid", -1)) == uid:
+				shield_after = int(unit.get("shield", 0))
+				break
+		if shield_after < shield_before and vfx != null:
+			vfx.play("shield_break", Vector2(760, 340), {"value": shield_before - shield_after})
 	message_label.text = "" if ok else "这个目标当前不能攻击。"
 	if ok:
 		var lost := foe_before - int(engine.state["enemy"]["hp"])
@@ -1320,5 +1413,8 @@ func _on_end_turn() -> void:
 	await get_tree().create_timer(0.7).timeout
 	if engine == null or bool(engine.state["game_over"]):
 		return
+	var player_hp_before := int(engine.state["player"]["hp"])
 	engine.ai_take_turn()
+	if vfx != null and int(engine.state["player"]["hp"]) < player_hp_before:
+		vfx.play("damage", Vector2(1060, 520), {})
 	_refresh()

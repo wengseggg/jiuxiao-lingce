@@ -12,17 +12,42 @@ GODOT_BIN=/path/to/Godot_v4.7.2-stable_win64.exe bash test.sh
 覆盖：
 
 - `tests/run_tests.gd`：153 项规则 / 引擎断言
-- `tests/ui_smoke.gd`：卡组编辑器可加载预组、卡图网格非空、雷部门派切换
-- `tests/battle_ui_smoke.gd`：起手换牌、手动发现、编辑器传入卡组
-- `tests/settings_smoke.gd`：设置页节点、动画开关持久化、界面缩放
-- `tests/gallery_smoke.gd`：249 张图鉴渲染、灵兽筛选、搜索
-- `tests/main_smoke.gd`：主页 / 设置 / 玩法说明 / 试炼接线
-- `tests/trial_smoke.gd`：25 关列表、试炼手牌/场面/修为开局
-- `tests/home_smoke.gd`：两英雄切换、预组横条、进入对局信号
+- `tests/ui_layout_checks.gd`：全界面布局回归共享工具（越界 / 不透明大黑块 / 铺满底图 / 控件查找 / CardView 字段自检），被下面各 smoke 预加载
+- `tests/ui_smoke.gd`：卡组编辑器可加载预组、卡图网格非空、雷部门派切换；布局（底图/无越界/无大黑框/5 列卡池）、卡面字段、详情弹层开关
+- `tests/battle_ui_smoke.gd`：起手换牌、手动发现、编辑器传入卡组；五格支援槽、我方异象在左 / 敌方异象在右、侧堆「卡组 / 秘境 / 冥府」label；换牌 / 选择 / 详情三个弹层与卡面字段、全屏布局
+- `tests/settings_smoke.gd`：设置页节点、动画开关持久化、界面缩放；统一布局（三组卡片 + 恢复默认 + 返回提示）
+- `tests/gallery_smoke.gd`：249 张图鉴渲染、灵兽筛选、搜索；统一布局、卡面字段、卡牌详情层开关
+- `tests/main_smoke.gd`：主页 / 设置 / 玩法说明 / 试炼接线；六个非战斗界面逐屏布局检查、玩法说明四分节 + 滚动、关于页
+- `tests/trial_smoke.gd`：25 关列表、试炼手牌/场面/修为开局；统一布局、列表行（难度 / 目标 / 提示 / 奖励 / 起手修为）
+- `tests/home_smoke.gd`：两英雄切换、预组横条、进入对局信号；菜单列宽 <= 230、菜单区无大黑底、立绘背景覆盖视口、无越界
+- `tests/ui_layout_regression.gd`：主页 / 战斗布局项的独立冒烟（`godot --headless --path . --script res://tests/ui_layout_regression.gd`，可按需手动跑）
 - `tests/handtrap_smoke.gd`：截雷 / 雾隐灵 / 护脉灵符 / 灵脉月灵
 - `tests/spell_parity_smoke.gd`：7 张新法术
 - `tests/monster_effects_smoke.gd`：10 张新灵兽
 - `tests/remaining_effects_smoke.gd`：25 张收尾卡效果
+
+## v5.7 变更验收（全界面 UI 统一）
+
+| 项 | 验收 |
+|---|---|
+| 主页 | 菜单列宽 <= 230、无大黑底、立绘铺满、无越界（`home_smoke.gd`、`main_smoke.gd`） |
+| 编成 | 底图/无越界/无大黑框、5 列卡池、卡组栏存在、卡面字段、详情层（`ui_smoke.gd`） |
+| 图鉴 | 底图/无越界/无大黑框、标题 + 搜索/类型/门派/费用筛选、8 列网格、卡面字段、详情层开关（`gallery_smoke.gd`） |
+| 试炼 | 底图/无越界/无大黑框、25 关、难度筛选、行内目标/提示/奖励/起手修为（`trial_smoke.gd`） |
+| 说明 | 底图/无越界、四个分节、可滚动、关于页版本信息（`main_smoke.gd`） |
+| 设置 | 底图/无越界/无大黑框、三组卡片、开关/缩放、恢复默认、返回提示（`settings_smoke.gd`） |
+| 战斗 | 五格支援槽与异象左右顺序、侧堆 label、换牌/选择/详情弹层可开可关、卡面字段、全屏布局（`battle_ui_smoke.gd`） |
+| 卡面 CardView | 费用 / 名称 / 类型 / 攻命 / 「详」齐全，门派徽记不遮字（各 smoke 共用 `ui_layout_checks.gd`） |
+
+## v5.5 变更验收
+
+| 项 | 验收 |
+|---|---|
+| 主页菜单 | 左侧菜单列宽 <= 230，菜单区无大黑底（`home_smoke.gd`） |
+| 主页背景 | `main-menu.webp` 覆盖视口，不出现整屏大黑底（`home_smoke.gd`） |
+| 战斗支援槽 | 五格：异象 / 符阵×3 / 法宝；我方异象在左、敌方异象在右（`battle_ui_smoke.gd`） |
+| 战斗侧堆 | 敌我两侧均有「卡组 / 秘境 / 冥府」label（`battle_ui_smoke.gd`） |
+| 打包前置 | `export_presets.cfg` 含 Android / Windows Desktop；`test.sh` 全绿 |
 
 ## v4.3 变更验收
 

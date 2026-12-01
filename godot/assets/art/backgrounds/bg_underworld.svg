@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <!-- 九霄灵策 · 背景：冥府幽都｜1280×720｜暗紫低对比，右侧留白给 UI 文字 -->
+  <defs>
+    <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="720">
+      <stop offset="0" stop-color="#0d0a1c"/>
+      <stop offset="0.5" stop-color="#071116"/>
+      <stop offset="1" stop-color="#04060a"/>
+    </linearGradient>
+    <radialGradient id="haze" gradientUnits="userSpaceOnUse" cx="260" cy="150" r="380">
+      <stop offset="0" stop-color="#c9a7ff" stop-opacity="0.13"/>
+      <stop offset="0.5" stop-color="#c9a7ff" stop-opacity="0.04"/>
+      <stop offset="1" stop-color="#c9a7ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vig" gradientUnits="userSpaceOnUse" cx="640" cy="360" r="760">
+      <stop offset="0.55" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.58"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#sky)"/>
+  <rect width="1280" height="720" fill="url(#haze)"/>
+  <!-- 幽月 -->
+  <path d="M 1010 40 A 100 100 0 0 0 1010 240" fill="none" stroke="#c9a7ff" stroke-width="30" stroke-opacity="0.22" stroke-linecap="round"/>
+  <path d="M 1010 64 A 76 76 0 0 0 1010 216" fill="none" stroke="#c9a7ff" stroke-width="1.5" stroke-opacity="0.16"/>
+  <!-- 锯齿远峰 -->
+  <path d="M 0 500 L 90 430 L 150 470 L 220 396 L 290 466 L 360 420 L 430 492 L 520 448 L 600 500 V 720 H 0 Z" fill="#0a0714" fill-opacity="0.95"/>
+  <path d="M 700 506 L 790 442 L 850 480 L 930 424 L 1010 486 L 1100 444 L 1180 498 L 1280 460 V 720 H 700 Z" fill="#0a0714" fill-opacity="0.85"/>
+  <!-- 石碑阵 -->
+  <g fill="#07060f" stroke="#c9a7ff" stroke-width="1.4" stroke-opacity="0.12">
+    <path d="M 96 596 V 500 A 26 26 0 0 1 148 500 V 596 Z"/>
+    <path d="M 186 596 V 528 A 22 22 0 0 1 230 528 V 596 Z"/>
+    <path d="M 268 610 V 494 A 30 30 0 0 1 328 494 V 610 Z"/>
+    <path d="M 372 600 V 520 A 24 24 0 0 1 420 520 V 600 Z"/>
+    <path d="M 830 600 V 506 A 26 26 0 0 1 882 506 V 600 Z"/>
+    <path d="M 912 606 V 522 A 22 22 0 0 1 956 522 V 606 Z"/>
+    <path d="M 1080 600 V 512 A 28 28 0 0 1 1136 512 V 600 Z"/>
+  </g>
+  <!-- 冥河 -->
+  <path d="M 0 640 Q 320 616 640 638 T 1280 630 V 720 H 0 Z" fill="#100a1c" fill-opacity="0.9"/>
+  <path d="M 0 640 Q 320 616 640 638 T 1280 630" fill="none" stroke="#e8c574" stroke-width="1.4" stroke-opacity="0.14"/>
+  <g fill="#c9a7ff" fill-opacity="0.06">
+    <ellipse cx="260" cy="672" rx="150" ry="7"/>
+    <ellipse cx="640" cy="686" rx="190" ry="6"/>
+    <ellipse cx="1010" cy="668" rx="140" ry="5"/>
+  </g>
+  <!-- 奈何石桥 -->
+  <g fill="#060710" stroke="#e8c574" stroke-width="1.4" stroke-opacity="0.14">
+    <path d="M 470 636 A 180 180 0 0 1 830 636 L 830 660 L 470 660 Z"/>
+    <path d="M 492 636 A 158 158 0 0 1 808 636" fill="none" stroke="#c9a7ff" stroke-opacity="0.1"/>
+  </g>
+  <g fill="#c9a7ff" fill-opacity="0.05">
+    <path d="M 0 420 Q 320 396 640 418 T 1280 408 V 470 Q 640 448 0 476 Z"/>
+    <path d="M 0 548 Q 400 528 800 544 T 1280 536 V 566 Q 640 552 0 572 Z"/>
+  </g>
+  <!-- 鬼火 -->
+  <g fill="#c9a7ff">
+    <circle cx="330" cy="560" r="4" fill-opacity="0.28"/>
+    <circle cx="330" cy="572" r="2" fill-opacity="0.16"/>
+    <circle cx="700" cy="540" r="3.4" fill-opacity="0.24"/>
+    <circle cx="1010" cy="566" r="3" fill-opacity="0.2"/>
+    <circle cx="160" cy="518" r="2.6" fill-opacity="0.2"/>
+    <circle cx="1196" cy="540" r="2.6" fill-opacity="0.18"/>
+  </g>
+  <rect width="1280" height="720" fill="url(#vig)"/>
+</svg>

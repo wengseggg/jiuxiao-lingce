@@ -57,7 +57,10 @@ func _ready() -> void:
 	back_button.position = Vector2(10, 8)
 	back_button.z_index = 500
 	back_button.add_theme_font_size_override("font_size", 14)
-	back_button.pressed.connect(func(): _show(home))
+	back_button.pressed.connect(func():
+		AudioManager.sfx("back")
+		_show(home)
+	)
 	add_child(back_button)
 
 	home.battle_requested.connect(func(hero_id: String, faction: String, deck: Array, extra: Array):
@@ -78,7 +81,6 @@ func _ready() -> void:
 		_show(battle)
 	)
 	_show(home)
-	AudioManager.music()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -88,6 +90,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _show(screen: Control) -> void:
 	current_screen = screen
+	if screen == battle:
+		AudioManager.music("battle")
+	elif screen == home:
+		AudioManager.music("home")
 	for child in [home, editor, battle, trials, gallery, rules, settings]:
 		if child != null:
 			child.visible = child == screen

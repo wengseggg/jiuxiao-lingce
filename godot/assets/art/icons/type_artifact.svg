@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 九霄灵策 · 元素/类型图标：法宝（artifact）｜256×256 透明底
+       八边金框 + 类型色 #ffd28a（与 card_view.gd::_chip_style 同源色） -->
+  <path d="M 229.6 170.1 L 170.1 229.6 L 85.9 229.6 L 26.4 170.1 L 26.4 85.9 L 85.9 26.4 L 170.1 26.4 L 229.6 85.9 Z"
+        fill="#071116" fill-opacity="0.45" stroke="#e8c574" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M 217.4 165.0 L 165.0 217.4 L 90.9 217.4 L 38.4 165.0 L 38.4 90.9 L 90.9 38.4 L 165.0 38.4 L 217.4 90.9 Z"
+        fill="none" stroke="#e8c574" stroke-width="1.2" stroke-opacity="0.3" stroke-linejoin="round"/>
+  <!-- 法宝：宝珠 + 八向符光 -->
+  <circle cx="128" cy="128" r="62" fill="#ffd28a" fill-opacity="0.16" stroke="#e8c574" stroke-width="4"/>
+  <circle cx="128" cy="128" r="50" fill="none" stroke="#ffd28a" stroke-width="1.6" stroke-opacity="0.45"/>
+  <g stroke="#ffd28a" stroke-width="4" stroke-opacity="0.65" stroke-linecap="round">
+    <path d="M 128 60 V 48"/>
+    <path d="M 128 196 V 208"/>
+    <path d="M 60 128 H 48"/>
+    <path d="M 196 128 H 208"/>
+    <path d="M 176.1 79.9 L 184.6 71.4"/>
+    <path d="M 79.9 176.1 L 71.4 184.6"/>
+    <path d="M 176.1 176.1 L 184.6 184.6"/>
+    <path d="M 79.9 79.9 L 71.4 71.4"/>
+  </g>
+  <path d="M 128 102 L 154 128 L 128 154 L 102 128 Z" fill="#ffd28a" fill-opacity="0.55" stroke="#e8c574" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M 128 118 L 138 128 L 128 138 L 118 128 Z" fill="#071116" fill-opacity="0.55" stroke="#e8c574" stroke-width="1.8" stroke-linejoin="round"/>
+</svg>
