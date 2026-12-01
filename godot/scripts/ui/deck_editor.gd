@@ -709,7 +709,8 @@ func _show_detail(card_id: String) -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	bg.gui_input.connect(func(event: InputEvent):
-		if event is InputEventMouseButton and event.pressed:
+		if (event is InputEventMouseButton and event.pressed) \
+				or (event is InputEventScreenTouch and event.pressed):
 			detail_layer.visible = false
 	)
 	detail_layer.add_child(bg)
@@ -765,6 +766,12 @@ func _show_detail(card_id: String) -> void:
 	close.custom_minimum_size = Vector2(110, 42)
 	close.pressed.connect(func(): detail_layer.visible = false)
 	info.add_child(close)
+
+func close_overlay() -> bool:
+	if detail_layer != null and detail_layer.visible:
+		detail_layer.visible = false
+		return true
+	return false
 
 # ---------------------------------------------------------------------------
 # Deck mutations (unchanged behaviour)

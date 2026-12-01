@@ -173,7 +173,8 @@ func _show_detail(card_id: String) -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	bg.gui_input.connect(func(event: InputEvent):
-		if event is InputEventMouseButton and event.pressed:
+		if (event is InputEventMouseButton and event.pressed) \
+				or (event is InputEventScreenTouch and event.pressed):
 			detail_layer.visible = false
 	)
 	detail_layer.add_child(bg)
@@ -263,6 +264,27 @@ func _show_detail(card_id: String) -> void:
 	close.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	close.pressed.connect(func(): detail_layer.visible = false)
 	info.add_child(close)
+
+	# 手机上没有鼠标、底部按钮也可能被手势栏挡住；固定右上角关闭，任何尺寸都能点到。
+	var top_close := UIThemeScript.button("× 关闭", "ghost")
+	top_close.custom_minimum_size = Vector2(86, 42)
+	top_close.anchor_left = 1.0
+	top_close.anchor_right = 1.0
+	top_close.anchor_top = 0.0
+	top_close.anchor_bottom = 0.0
+	top_close.offset_left = -100
+	top_close.offset_right = -14
+	top_close.offset_top = 14
+	top_close.offset_bottom = 56
+	top_close.z_index = 20
+	top_close.pressed.connect(func(): detail_layer.visible = false)
+	detail_layer.add_child(top_close)
+
+func close_overlay() -> bool:
+	if detail_layer != null and detail_layer.visible:
+		detail_layer.visible = false
+		return true
+	return false
 
 func type_label(type_id: String) -> String:
 	match type_id:

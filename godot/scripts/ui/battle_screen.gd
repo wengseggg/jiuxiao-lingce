@@ -1088,6 +1088,12 @@ func _spawn_float(text: String, color: Color) -> void:
 	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.55)
 	tween.tween_callback(label.queue_free)
 
+func close_overlay() -> bool:
+	if detail_layer != null and detail_layer.visible:
+		detail_layer.visible = false
+		return true
+	return false
+
 func _unhandled_input(event: InputEvent) -> void:
 	if engine == null or not (event is InputEventKey) or not event.pressed or event.echo:
 		return

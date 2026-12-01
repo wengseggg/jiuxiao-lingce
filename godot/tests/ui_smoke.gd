@@ -42,6 +42,27 @@ func _run() -> void:
 		and LayoutChecks.find_button(editor.pool_box, "详") != null \
 		and LayoutChecks.has_scroll(editor)
 
+	# 卡池拖动：卡面按钮上的上下拖动必须带动父级 ScrollContainer（任意卡面可翻）。
+	var drag_ok := false
+	var pool_card: Control = null
+	for pool_child in editor.pool_box.get_children():
+		var faces := LayoutChecks.card_faces(pool_child)
+		if not faces.is_empty():
+			pool_card = faces[0]
+			break
+	if pool_card != null:
+		var scroll: Node = pool_card.get_parent()
+		while scroll != null and not (scroll is ScrollContainer):
+			scroll = scroll.get_parent()
+		if scroll is ScrollContainer:
+			var before: int = scroll.scroll_vertical
+			var drag_event := InputEventScreenDrag.new()
+			drag_event.relative = Vector2(0, -60)
+			pool_card._on_card_drag(drag_event)
+			await process_frame
+			drag_ok = scroll.scroll_vertical > before
+	layout_ok = layout_ok and drag_ok
+
 	# 卡面字段探针（图鉴 / 编成 / 战斗共用同一套 CardView）。
 	var monster_id := ""
 	for key in data.cards:
@@ -85,8 +106,8 @@ func _run() -> void:
 			thunder_deck.size(), str(thunder_result["ok"]), str(thunder_deck.has("ling_hu")),
 		])
 		ok = ok and thunder_deck.size() == 30 and bool(thunder_result["ok"]) and thunder_deck.has("ling_hu")
-	print("UI layout=%s card=%s detail=%s bounds=%s blacks=%s" % [
-		str(layout_ok), str(card_ok), str(detail_ok), str(bounds), str(blacks),
+	print("UI layout=%s card=%s detail=%s drag=%s bounds=%s blacks=%s" % [
+		str(layout_ok), str(card_ok), str(detail_ok), str(drag_ok), str(bounds), str(blacks),
 	])
 	editor.queue_free()
 	quit(0 if ok and layout_ok and card_ok and detail_ok else 1)

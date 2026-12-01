@@ -44,6 +44,7 @@ func setup(card_id: String, card_data: Dictionary, art: Texture2D, size: Vector2
 	_apply_style(Color(0.035, 0.065, 0.075, 0.97), C_GOLD_DIM, 2)
 	mouse_entered.connect(_on_hover.bind(true))
 	mouse_exited.connect(_on_hover.bind(false))
+	gui_input.connect(_on_card_drag)
 	resized.connect(func(): pivot_offset = size * 0.5)
 	var faction := String(card_data.get("faction", "中立"))
 	var card_type := String(card_data.get("type", "monster"))
@@ -268,6 +269,23 @@ func setup(card_id: String, card_data: Dictionary, art: Texture2D, size: Vector2
 	detail.add_theme_stylebox_override("hover", _mini_style(Color(0.12, 0.18, 0.16, 0.95), C_TEXT))
 	detail.pressed.connect(func(): detail_requested.emit(_card_id))
 	add_child(detail)
+
+func _on_card_drag(event: InputEvent) -> void:
+	# 卡面按钮会吃掉触摸拖动；把拖动转给最近的 ScrollContainer，
+	# 这样在卡池任意卡面上都能上下翻动，同时保留点击。
+	var drag_y := 0.0
+	if event is InputEventScreenDrag:
+		drag_y = event.relative.y
+	elif event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		drag_y = event.relative.y
+	if absf(drag_y) < 0.5:
+		return
+	var node: Node = get_parent()
+	while node != null and not (node is ScrollContainer):
+		node = node.get_parent()
+	if node is ScrollContainer:
+		node.scroll_vertical -= int(drag_y)
+		accept_event()
 
 func _on_hover(entered: bool) -> void:
 	if disabled:

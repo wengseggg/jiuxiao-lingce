@@ -16,6 +16,8 @@ func _run() -> void:
 	var main = packed.instantiate()
 	get_root().add_child(main)
 	await process_frame
+	main._ensure_all()
+	await process_frame
 	await process_frame
 	var settings_ok: bool = main.settings != null and main.settings is SettingsScreen
 	var rules_ok: bool = main.rules != null and main.rules is InfoScreen

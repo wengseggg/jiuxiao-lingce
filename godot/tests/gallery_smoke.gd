@@ -74,9 +74,15 @@ func _run() -> void:
 		and LayoutChecks.find_label_containing(screen.detail_layer, monster_name) != null
 	var close_button := LayoutChecks.find_button_containing(screen.detail_layer, "关闭")
 	var detail_bounds := LayoutChecks.out_of_bounds(screen.detail_layer, VIEW)
-	var detail_ok: bool = detail_open and close_button != null and detail_bounds.is_empty()
-	if close_button != null:
-		close_button.emit_signal("pressed")
+	var detail_ok: bool = detail_open and close_button != null and detail_bounds.is_empty() \
+		and screen.close_overlay() and not screen.detail_layer.visible
+	screen._show_detail(monster_id)
+	await process_frame
+	await process_frame
+	var top_close := LayoutChecks.find_button_containing(screen.detail_layer, "× 关闭")
+	detail_ok = detail_ok and top_close != null
+	if top_close != null:
+		top_close.emit_signal("pressed")
 		await process_frame
 		detail_ok = detail_ok and not screen.detail_layer.visible
 
