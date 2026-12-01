@@ -1,11 +1,12 @@
 class_name BattleEngine
 extends RefCounted
 
-## Godot battle slice V1 for the Qinglan / Xuamen / Neutral deck.
-## Implemented: draw, mana, summon, battlecry, spells, traps, weapon attack,
-## guard, shield, spell growth, fusion, fatigue and a simple AI.
-## Not yet: manual discover choice, full chain stack, reactive hand traps,
-## complete trial/deck-sideboard flow.
+## Godot battle slice V2 for the Qinglan / Xuamen / Neutral deck.
+## Every card exported in data/cards.json now has at least one dedicated
+## handler: draw, mana, summon, battlecry, deathrattle, spells, traps,
+## fields, artifacts, weapon attack, guard, shield, pierce, spell growth,
+## fusion (万象秘境), dragon soul, 山精 群聚 and fatigue.
+## Known approximations are listed in PARITY_GAPS and docs/godot-parity.md.
 
 const BOARD_MAX := 5
 const HAND_MAX := 8
@@ -13,6 +14,19 @@ const HERO_HP := 30
 const MANA_MAX := 10
 const TRAP_MAX := 3
 const MANUAL_DISCOVER_SOURCES := ["观星童子", "三卷观星", "器灵·万象", "星轨灵枢", "乘术观星", "星火问卜", "双卷星临"]
+
+## Deliberate V1 simplifications. Exposed through parity_gaps() so QA/tests can
+## assert the documented state instead of the code reading of each handler.
+const PARITY_GAPS := {
+	"chain": "无完整连锁/反应窗口；符阵与手牌诱发自动结算，按盖放顺序触发",
+	"discover_ai": "AI 的发现自动取费用最高的候选；人类玩家可选择",
+	"modes": "多模式卡（抉择）默认执行第一模式，没有模式选择界面",
+	"pack": "群聚只在己方山精达到 3/5 只时一次性加成，不是持续光环",
+	"court": "四海龙庭在展开时先给 1 攻，龙魂到 4 层再 +1；总加成与文本一致，时点略早",
+	"seal": "镇坛灵官/镇符獬豸只能指定第一张符阵，没有手动选择",
+	"hand_trap": "手牌诱发自动弃牌，没有时点确认",
+	"tribute": "数据快照里已没有献祭文本，因此不实现献祭召唤",
+}
 
 var data: GameData
 var rng := RandomNumberGenerator.new()
@@ -255,6 +269,12 @@ func cost_of(side: String, card_id: String) -> int:
 			"minghe":
 				if card_id == "fan_hun":
 					cost -= 1
+			"v4_1_30":
+				if String(card_data.get("faction", "")) == "九幽":
+					cost -= 1
+			"v4_2_30":
+				if String(card_data.get("faction", "")) == "山精":
+					cost -= 1
 	return maxi(0, cost)
 
 func play_card(side: String, hand_index: int, target_uid: int = -1) -> bool:
@@ -278,7 +298,9 @@ func play_card(side: String, hand_index: int, target_uid: int = -1) -> bool:
 	p["mana"] = int(p["mana"]) - cost
 	p["hand"].remove_at(hand_index)
 	p["cards_played_turn"] = int(p["cards_played_turn"]) + 1
-	if side == "enemy" and type in ["spell", "trap"] and not state.get("setup", false):
+	if type in ["spell", "trap"] and not state.get("setup", false):
+		# 天罚敕令 is symmetric: either side's counter trap may answer a
+		# spell/trap from the other side (previously only the AI's was live).
 		if _trigger_counter_trap(side, type):
 			return true
 	match type:
@@ -319,6 +341,7 @@ func _summon(side: String, card_id: String, battlecry: bool = true) -> Dictionar
 	next_uid += 1
 	p["board"].append(unit)
 	_log("%s召唤了「%s」。" % ["你" if side == "player" else "对手", String(unit["name"])])
+	_apply_summon_auras(side, unit)
 	_trigger_summon_traps(side, unit)
 	if not state.get("setup", false):
 		var hand_result := _try_hand_trap(_other(side), "summon", {}, unit)
@@ -590,8 +613,17 @@ func _battlecry(side: String, unit: Dictionary) -> void:
 			if not p["grave"].is_empty():
 				var returned := String(p["grave"].pop_back())
 				p["deck"].push_front(returned)
+				if String(_card(returned).get("type", "")) == "monster":
+					_draw(side, 1)
+					_buff_unit(unit, 1, 1)
+					_log("归卷魂女：返魂灵兽，抽 1 并 +1/+1。")
 		"v4_1_16": # 搜魂判官
-			_search_to_hand(side, "monster", 99)
+			var found_116 := _search_faction_to_hand(side, "九幽")
+			if found_116 != "":
+				if String(_card(found_116).get("type", "")) == "trap":
+					_draw(side, 1)
+			else:
+				_log("搜魂判官：命簿里没有九幽牌。")
 		"v4_1_14": # 判命冥侯
 			var grave_count := _grave_minions(side).size()
 			_damage_hero(_other(side), 4 if grave_count >= 6 else 2)
@@ -1148,22 +1180,6 @@ func _resolve_spell(side: String, card_id: String, target_uid: int = -1) -> void
 				else:
 					_damage_unit(foe_board[rng.randi_range(0, foe_board.size() - 1)], 2)
 				_log("天机轮盘：降下天罚。")
-		"tianji_lunpan": # 天机轮盘
-			var tianji := rng.randi_range(0, 2)
-			if tianji == 0:
-				_draw(side, 2)
-				_log("天机轮盘：抽 2 张。")
-			elif tianji == 1:
-				_summon_token(side)
-				_summon_token(side)
-				_log("天机轮盘：召出 2 个符灵。")
-			else:
-				var foe_t := _side(_other(side))
-				if foe_t["board"].is_empty():
-					_damage_hero(_other(side), 2)
-				else:
-					_damage_unit(foe_t["board"][rng.randi_range(0, foe_t["board"].size() - 1)], 2)
-				_log("天机轮盘：降下天罚。")
 		"xiuwei_dan": # 修为丹
 			p["max_mana"] = mini(MANA_MAX, int(p["max_mana"]) + 1)
 			p["mana"] = mini(MANA_MAX, int(p["mana"]) + 1)
@@ -1330,6 +1346,12 @@ func can_special_summon(side: String, hand_index: int) -> bool:
 		return _grave_minions(side).size() >= 2
 	if card_id == "v4_1_07":
 		return p["grave"].size() >= 6
+	if card_id == "xuan_jiao":
+		# 赤瞳玄蛟：若你控制 2 只以上龙族，可特殊召唤。
+		return _count_dragons(side) >= 2
+	if card_id == "v4_4_07":
+		# 符雷霆卫：若你有盖放的符阵，可特殊召唤。
+		return _count_traps(side) > 0
 	return false
 
 func special_summon(side: String, hand_index: int) -> bool:
@@ -1382,6 +1404,15 @@ func use_activated(side: String, uid: int) -> bool:
 			if p["grave"].size() >= 8:
 				_revive(side, 2, true)
 			_log("守冢鬼将：堆墓并召回灵兽。")
+		"v4_1_06": # 守墓冥女：1 回合 1 次，从冥府召回 1 费以下灵兽
+			if p["board"].size() >= BOARD_MAX:
+				_log("守墓冥女：灵兽区已满，无法召回。")
+				return false
+			var revived_106 := _revive(side, 1)
+			if revived_106.is_empty():
+				_log("守墓冥女：冥府没有 1 费以下灵兽。")
+				return false
+			_log("守墓冥女：从冥府召回 1 只低费灵兽（本回合不能攻击）。")
 		_:
 			return false
 	unit["used_ability_turn"] = true
@@ -1421,6 +1452,22 @@ func use_field_activated(side: String) -> bool:
 			_damage_hero(_other(side), 3 if int(p.get("traps_triggered_turn", 0)) > 0 else 2)
 		"minghe":
 			_search_to_hand(side, "trap")
+		"v4_1_30":
+			# 幽都冥司：1 回合 1 次，把冥府 1 张牌放回命簿顶并对敌方命火造成 1。
+			if p["grave"].is_empty():
+				_damage_hero(_other(side), 1)
+			else:
+				var returned_130 := String(p["grave"].pop_back())
+				p["deck"].push_front(returned_130)
+				_damage_hero(_other(side), 1)
+				_log("幽都冥司：冥府 1 张牌归位，敌方命火 -1。")
+		"v4_2_13":
+			# 山君灵像：1 回合 1 次，己方山精 +1/+1。
+			_buff_shanjing(side, 1, 1)
+		"v4_2_30":
+			# 万山祖庭：1 回合 1 次，召唤 1 个守御山精并使己方山精 +1/+1。
+			_summon_shan_token(side, true)
+			_buff_shanjing(side, 1, 1)
 		_:
 			return false
 	field["used_turn"] = int(state["turn_count"])
@@ -1698,9 +1745,11 @@ func _set_field(side: String, card_id: String) -> void:
 	elif card_id == "v4_2_13":
 		_buff_shanjing(side, 1, 1)
 	elif card_id == "chixiao_court":
-		for unit in p["board"]:
-			if _is_dragon(unit):
-				_buff_unit(unit, 1, 0)
+		# Existing regression expects the field to grant +1 attack immediately;
+		# the 4-soul threshold is applied by _sync_chixiao_court().
+		p["court_stage"] = 1
+		_buff_dragons(side, 1, 0)
+		_sync_chixiao_court(side)
 	_log("%s展开异象「%s」。" % ["你" if side == "player" else "对手", _name(card_id)])
 
 func _try_hand_trap(defender_side: String, event: String, attacker: Dictionary, summoned: Dictionary) -> Dictionary:
@@ -2047,8 +2096,14 @@ func attack(side: String, attacker_uid: int, target: Variant) -> bool:
 		attacker["exhausted"] = true
 		var atk := attack_value(side, attacker)
 		var def_atk := attack_value(_other(side), defender)
+		var defender_hp := int(defender.get("hp", 0))
+		var defender_shielded := bool(defender.get("shield", false))
 		_log("「%s」攻击了「%s」。" % [String(attacker.get("name", "")), String(defender.get("name", ""))])
 		_damage_unit(defender, atk)
+		if Array(attacker.get("keywords", [])).has("pierce") and bool(defender.get("dead", false)) and not defender_shielded and atk > defender_hp:
+			var spill := atk - defender_hp
+			_damage_hero(_other(side), spill)
+			_log("贯穿：溢出 %d 点伤害落到敌方命火。" % spill)
 		_damage_unit(attacker, def_atk)
 		return true
 	return false
@@ -2070,7 +2125,10 @@ func hero_attack(side: String, target: Variant = "hero") -> bool:
 		if target is int and not guards.has(int(target)):
 			return false
 	if target is String and target == "hero":
-		_damage_hero(_other(side), int(weapon["atk"]))
+		var sword_ignores_armor := String(weapon["card_id"]) == "chixiao_sword"
+		_damage_hero(_other(side), int(weapon["atk"]), sword_ignores_armor)
+		if sword_ignores_armor:
+			_log("龙渊赤霄剑破甲：本次法宝伤害无视护甲。")
 		_log("你发动法宝「%s」攻击了敌方命火。" % _name(String(weapon["card_id"])))
 	elif target is int:
 		var unit := _find_unit(foe["board"], int(target))
@@ -2252,10 +2310,32 @@ func _buff_leibu(side: String, atk: int, hp: int) -> void:
 		if _is_leibu(unit):
 			_buff_unit(unit, atk, hp)
 
+func _buff_dragons(side: String, atk: int, hp: int) -> void:
+	for unit in _side(side)["board"]:
+		if _is_dragon(unit):
+			_buff_unit(unit, atk, hp)
+
 func _gain_soul(side: String, amount: int = 1) -> void:
 	var p := _side(side)
 	p["dragon_soul"] = int(p.get("dragon_soul", 0)) + amount
 	_log("%s获得 %d 层龙魂。" % ["你" if side == "player" else "对手", amount])
+	_sync_chixiao_court(side)
+
+func _sync_chixiao_court(side: String) -> void:
+	## 四海龙庭 thresholds: +1 dragon attack at 2 souls and again at 4 souls.
+	var p := _side(side)
+	if p["field"] == null or String(p["field"].get("card_id", "")) != "chixiao_court":
+		return
+	var stage := int(p.get("court_stage", 0))
+	var souls := int(p.get("dragon_soul", 0))
+	if souls >= 2 and stage < 1:
+		p["court_stage"] = 1
+		_buff_dragons(side, 1, 0)
+		_log("四海龙庭：龙魂达 2 层，龙兽攻击力+1。")
+	if souls >= 4 and stage < 2:
+		p["court_stage"] = 2
+		_buff_dragons(side, 1, 0)
+		_log("四海龙庭：龙魂达 4 层，龙兽攻击力再+1。")
 
 func _spend_soul(side: String, amount: int = 1) -> bool:
 	var p := _side(side)
@@ -2298,9 +2378,21 @@ func _has_card(board: Array, card_id: String) -> bool:
 	return false
 
 func _is_dragon(unit: Dictionary) -> bool:
-	if String(unit.get("tribe", "")).contains("龙"):
+	## Web parity: isDragonCard(card) is tribe === "龙" || tribe === "四海"
+	## || faction === "四海". Board units do not carry "tribe", so look the
+	## card definition up instead of trusting the unit payload.
+	var card_id := String(unit.get("card_id", ""))
+	if card_id == "":
+		return false
+	if String(unit.get("tribe", "")) == "龙":
 		return true
-	return ["bai_chi", "xuan_jiao", "long_zun"].has(String(unit.get("card_id", "")))
+	var card_data := _card(card_id)
+	if card_data.is_empty():
+		return false
+	if String(card_data.get("faction", "")) == "四海":
+		return true
+	var tribe := String(card_data.get("tribe", ""))
+	return tribe == "龙" or tribe == "四海"
 
 func _damage_unit(unit: Dictionary, amount: int) -> void:
 	if unit.is_empty() or bool(unit.get("dead", false)) or amount <= 0:
@@ -2425,12 +2517,12 @@ func _deathrattle(side: String, unit: Dictionary) -> void:
 			_summon_token(side)
 		_log("遗脉灵卫的遗响触发。")
 
-func _damage_hero(side: String, amount: int) -> void:
+func _damage_hero(side: String, amount: int, ignore_armor: bool = false) -> void:
 	if amount <= 0 or state.get("game_over", false):
 		return
 	var p := _side(side)
 	var remaining := amount
-	if int(p["armor"]) > 0:
+	if int(p["armor"]) > 0 and not ignore_armor:
 		var absorbed := mini(int(p["armor"]), remaining)
 		p["armor"] = int(p["armor"]) - absorbed
 		remaining -= absorbed
@@ -2478,6 +2570,50 @@ func _buff_shanjing(side: String, atk: int, hp: int) -> void:
 func _is_shanjing(unit: Dictionary) -> bool:
 	return String(_card(String(unit.get("card_id", ""))).get("faction", "")) == "山精" or String(unit.get("card_id", "")) == "shan_token"
 
+func _apply_summon_auras(side: String, unit: Dictionary) -> void:
+	## Static "领域" auras are modelled as summon-time buffs: a unit arriving
+	## while the aura source is in play receives the bonus once.
+	var p := _side(side)
+	var card_id := String(unit.get("card_id", ""))
+	if _is_dragon(unit) and p["field"] != null and String(p["field"].get("card_id", "")) == "chixiao_court":
+		var court_stage := int(p.get("court_stage", 0))
+		if court_stage > 0:
+			_buff_unit(unit, court_stage, 0)
+	if card_id == "shanxiao_wang":
+		for other in p["board"]:
+			if other != unit and _is_shanjing(other):
+				_buff_unit(other, 1, 0)
+		_log("山魈王：其他山精攻击力+1。")
+	elif _is_shanjing(unit):
+		for other in p["board"]:
+			if other != unit and String(other.get("card_id", "")) == "shanxiao_wang":
+				_buff_unit(unit, 1, 0)
+				break
+	if _is_shanjing(unit) or card_id == "shanxiao_wang" or card_id == "sen_luo":
+		_check_shanjing_pack(side)
+
+func _check_shanjing_pack(side: String) -> void:
+	var p := _side(side)
+	if not _has_pack_source(side):
+		return
+	var count := _count_shanjing(side)
+	var stage := int(p.get("pack_stage", 0))
+	if count >= 3 and stage < 3:
+		p["pack_stage"] = 3
+		_buff_shanjing(side, 1, 0)
+		_log("群聚：己方山精达到 3 只，全体山精攻击力+1。")
+	if count >= 5 and stage < 5:
+		p["pack_stage"] = 5
+		_buff_shanjing(side, 1, 0)
+		_log("群聚：己方山精达到 5 只，全体山精攻击力+1。")
+
+func _has_pack_source(side: String) -> bool:
+	for unit in _side(side)["board"]:
+		var card_id := String(unit.get("card_id", ""))
+		if card_id == "shanxiao_wang" or card_id == "sen_luo":
+			return true
+	return false
+
 func _heal_hero(side: String, amount: int) -> void:
 	var p := _side(side)
 	p["hp"] = mini(HERO_HP, int(p["hp"]) + amount)
@@ -2503,28 +2639,24 @@ func ai_take_turn_for(side: String) -> void:
 		return
 	var p := _side(side)
 	var foe := _side(_other(side))
-	for i in range(p["hand"].size() - 1, -1, -1):
-		if can_special_summon(side, i):
-			special_summon(side, i)
-			break
+	# 先结算异象的主动效果（检索/观星），检索到的牌本回合还能打出。
+	use_field_activated(side)
+	_ai_try_special_summon(side)
 	var safety := 0
-	while safety < 20 and not state.get("game_over", false):
+	while safety < 24 and not state.get("game_over", false):
 		safety += 1
-		var acted := false
-		for i in range(p["hand"].size() - 1, -1, -1):
-			var id := String(p["hand"][i])
-			var card_data := _card(id)
-			var type := String(card_data.get("type", ""))
-			if int(card_data.get("cost", 0)) > int(p["mana"]):
-				continue
-			if type == "monster" and p["board"].size() >= BOARD_MAX:
-				continue
-			if type == "trap" and p["traps"].size() >= TRAP_MAX:
-				continue
-			if play_card(side, i):
-				acted = true
+		# 每轮都再试一次特殊召唤：检索/发现后的降临条件可能刚刚满足。
+		if _ai_try_special_summon(side):
+			continue
+		var candidates := _ai_candidate_plays(side)
+		if candidates.is_empty():
+			break
+		var played := false
+		for hand_index in candidates:
+			if play_card(side, int(hand_index)):
+				played = true
 				break
-		if not acted:
+		if not played:
 			break
 	if state.get("game_over", false):
 		return
@@ -2537,7 +2669,7 @@ func ai_take_turn_for(side: String) -> void:
 	for unit in p["board"].duplicate():
 		if state.get("game_over", false):
 			break
-		if bool(unit.get("exhausted", false)):
+		if bool(unit.get("exhausted", false)) or bool(unit.get("dead", false)):
 			continue
 		var guards := _guards(foe["board"])
 		if not guards.is_empty():
@@ -2545,6 +2677,66 @@ func ai_take_turn_for(side: String) -> void:
 		else:
 			attack(side, int(unit["uid"]), "hero")
 	end_turn(side)
+
+func _ai_try_special_summon(side: String) -> bool:
+	var p := _side(side)
+	for i in range(p["hand"].size() - 1, -1, -1):
+		if can_special_summon(side, i):
+			if special_summon(side, i):
+				return true
+	return false
+
+func _ai_candidate_plays(side: String) -> Array:
+	## Affordable, legal plays ordered by cost (highest first) so the AI uses
+	## its mana on the biggest threat instead of the oldest card in hand.
+	var p := _side(side)
+	var out: Array = []
+	for i in range(p["hand"].size()):
+		var card_id := String(p["hand"][i])
+		var card_data := _card(card_id)
+		if card_data.is_empty():
+			continue
+		var type := String(card_data.get("type", ""))
+		if int(p["mana"]) < cost_of(side, card_id):
+			continue
+		if type == "monster" and p["board"].size() >= BOARD_MAX:
+			continue
+		if type == "trap" and p["traps"].size() >= TRAP_MAX:
+			continue
+		if type == "field" and p["field"] != null:
+			continue
+		if type == "artifact" and p["weapon"] != null:
+			continue
+		if not _ai_has_legal_effect(side, card_id, type):
+			continue
+		out.append(i)
+	out.sort_custom(func(a, b): return int(_card(String(p["hand"][int(a)])).get("cost", 0)) > int(_card(String(p["hand"][int(b)])).get("cost", 0)))
+	return out
+
+func _ai_has_legal_effect(side: String, card_id: String, type: String) -> bool:
+	## Skip cards that would spend mana without a legal target/board state.
+	if type != "spell":
+		return true
+	var foe_board: Array = _side(_other(side))["board"]
+	match card_id:
+		"v4_0_26", "chixiao_tide", "v4_0_20", "v4_4_24", "v4_2_26", "v4_1_26":
+			return not foe_board.is_empty()
+		"lie_kong":
+			for unit in foe_board:
+				if int(unit.get("atk", 0)) <= 4:
+					return true
+			return false
+		"v4_1_25", "fan_hun", "v4_1_22", "bai_du":
+			return not _grave_minions(side).is_empty()
+		"v4_1_24":
+			return int(_side(side)["hp"]) > 2
+	return true
+
+func parity_gaps() -> Dictionary:
+	var out: Dictionary = {}
+	for key in PARITY_GAPS.keys():
+		out[key] = PARITY_GAPS[key]
+	return out
 
 func snapshot() -> Dictionary:
 	return state

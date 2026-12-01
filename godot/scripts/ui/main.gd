@@ -78,6 +78,7 @@ func _ready() -> void:
 		_show(battle)
 	)
 	_show(home)
+	AudioManager.music()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
