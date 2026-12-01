@@ -9,7 +9,6 @@
     "tagline": "本命牌 + 玄门 + 中立 · 观星过牌，符阵护脸，玄门天师收尾",
     "deck": [
       "guanxing",
-      "guanxing",
       "v4_0_15",
       "v4_0_15",
       "v4_0_01",
@@ -22,7 +21,6 @@
       "yinling",
       "v4_0_24",
       "hujuan_fuzhen",
-      "ling_hu",
       "qinglan_night",
       "qinglan_seal",
       "v4_0_16",
@@ -37,7 +35,9 @@
       "v4_0_03",
       "xuan_pao",
       "v4_0_10",
-      "v4_0_07"
+      "v4_0_07",
+      "zhen_shi",
+      "v4_0_13"
     ],
     "extra": [
       "tian_shi",

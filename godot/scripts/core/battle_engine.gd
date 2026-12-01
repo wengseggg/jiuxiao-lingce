@@ -188,6 +188,10 @@ func _begin_turn(side: String) -> void:
 	var p := _side(side)
 	p["max_mana"] = mini(MANA_MAX, int(p["max_mana"]) + 1)
 	p["mana"] = int(p["max_mana"])
+	if side == "enemy" and int(state["turn_count"]) == 2 and not bool(state.get("second_bonus_used", false)):
+		_draw(side, 1)
+		state["second_bonus_used"] = true
+		_log("后手补偿：首回合多抽 1 张。")
 	p["spells_cast_turn"] = 0
 	p["cards_played_turn"] = 0
 	p["hero_attacked"] = false
@@ -2492,9 +2496,17 @@ func end_turn(side: String) -> bool:
 	return true
 
 func ai_take_turn() -> void:
-	if state.get("game_over", false) or state["turn"] != "enemy":
+	ai_take_turn_for("enemy")
+
+func ai_take_turn_for(side: String) -> void:
+	if state.get("game_over", false) or String(state["turn"]) != side:
 		return
-	var p := _side("enemy")
+	var p := _side(side)
+	var foe := _side(_other(side))
+	for i in range(p["hand"].size() - 1, -1, -1):
+		if can_special_summon(side, i):
+			special_summon(side, i)
+			break
 	var safety := 0
 	while safety < 20 and not state.get("game_over", false):
 		safety += 1
@@ -2509,25 +2521,30 @@ func ai_take_turn() -> void:
 				continue
 			if type == "trap" and p["traps"].size() >= TRAP_MAX:
 				continue
-			if play_card("enemy", i):
+			if play_card(side, i):
 				acted = true
 				break
 		if not acted:
 			break
 	if state.get("game_over", false):
 		return
-	hero_attack("enemy", _guards(_side("player")["board"])[0] if not _guards(_side("player")["board"]).is_empty() else "hero")
+	use_field_activated(side)
+	for unit in p["board"].duplicate():
+		if bool(unit.get("dead", false)):
+			continue
+		use_activated(side, int(unit.get("uid", -1)))
+	hero_attack(side, _guards(foe["board"])[0] if not _guards(foe["board"]).is_empty() else "hero")
 	for unit in p["board"].duplicate():
 		if state.get("game_over", false):
 			break
 		if bool(unit.get("exhausted", false)):
 			continue
-		var guards := _guards(_side("player")["board"])
+		var guards := _guards(foe["board"])
 		if not guards.is_empty():
-			attack("enemy", int(unit["uid"]), int(guards[0]))
+			attack(side, int(unit["uid"]), int(guards[0]))
 		else:
-			attack("enemy", int(unit["uid"]), "hero")
-	end_turn("enemy")
+			attack(side, int(unit["uid"]), "hero")
+	end_turn(side)
 
 func snapshot() -> Dictionary:
 	return state

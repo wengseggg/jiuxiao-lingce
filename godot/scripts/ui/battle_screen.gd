@@ -68,12 +68,12 @@ func _ready() -> void:
 func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
-	bg.color = Color("#061215")
+	bg.color = Color("#071116")
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 
 	var grad := Gradient.new()
-	grad.colors = PackedColorArray([Color("#0b2a2b"), Color("#081a1e"), Color("#030a0d")])
+	grad.colors = PackedColorArray([Color("#0b2a2b"), Color("#07161a"), Color("#041012")])
 	grad.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
 	var grad_tex := GradientTexture2D.new()
 	grad_tex.gradient = grad
@@ -400,8 +400,8 @@ func _update_shields(panels: Array, hp: int, tint: Color) -> void:
 	for i in range(panels.size()):
 		var panel: Panel = panels[i]
 		var style := StyleBoxFlat.new()
-		style.set_corner_radius_all(3)
-		style.set_border_width_all(1)
+		style.set_corner_radius_all(7)
+		style.set_border_width_all(2)
 		var active := hp > i * 6
 		style.bg_color = Color(tint.r, tint.g, tint.b, 0.82) if active else Color(0.04, 0.06, 0.07, 0.8)
 		style.border_color = tint.lightened(0.30) if active else Color(0.16, 0.22, 0.20, 0.8)
@@ -412,7 +412,7 @@ func _update_mana(panels: Array, mana: int, max_mana: int) -> void:
 		var panel: Panel = panels[i]
 		var style := StyleBoxFlat.new()
 		style.set_corner_radius_all(2)
-		style.set_border_width_all(1)
+		style.set_border_width_all(2)
 		if i < mana:
 			style.bg_color = Color("#7fd6ad")
 			style.border_color = Color("#d8ffe9")
@@ -437,8 +437,8 @@ func _build_zone_row(y: float) -> Array:
 		var style := StyleBoxFlat.new()
 		style.bg_color = Color(0.035, 0.085, 0.085, 0.88)
 		style.border_color = Color(0.55, 0.46, 0.28, 0.55) if i == 0 else Color(0.28, 0.42, 0.37, 0.55)
-		style.set_border_width_all(1)
-		style.set_corner_radius_all(3)
+		style.set_border_width_all(2)
+		style.set_corner_radius_all(7)
 		slot.add_theme_stylebox_override("panel", style)
 		var label := Label.new()
 		label.text = "秘境 · —" if i == 0 else "符阵 · —"
@@ -815,7 +815,7 @@ func _action_style(fill: Color, border: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = fill
 	style.border_color = border
-	style.set_border_width_all(1)
+	style.set_border_width_all(2)
 	style.set_corner_radius_all(6)
 	style.content_margin_left = 12
 	style.content_margin_right = 12
@@ -824,14 +824,14 @@ func _action_style(fill: Color, border: Color) -> StyleBoxFlat:
 func _bar_style(color: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = color
-	style.set_corner_radius_all(3)
+	style.set_corner_radius_all(7)
 	return style
 
 func _board_style(fill: Color, border: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = fill
 	style.border_color = border
-	style.set_border_width_all(1)
+	style.set_border_width_all(2)
 	style.set_corner_radius_all(8)
 	style.content_margin_left = 8
 	style.content_margin_right = 8
