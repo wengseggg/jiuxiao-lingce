@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="16px" height="16px" viewBox="0 0 16 16" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>filter_light</title>
+    <g id="filter_light" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <path d="M12.9324792,3 C13.2086216,3 13.4324792,3.22385763 13.4324792,3.5 C13.4324792,3.61696825 13.3914711,3.7302347 13.3165898,3.8200922 L9.2,8.76 L9.2,12.8 L6.8,14 L6.8,8.76 L2.68341017,3.8200922 C2.50662813,3.60795375 2.53529016,3.2926714 2.74742861,3.11588936 C2.83728611,3.04100811 2.95055255,3 3.06752081,3 L12.9324792,3 Z" id="Combined-Shape" fill="#696969"></path>
+    </g>
+</svg>

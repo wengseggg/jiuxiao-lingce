@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="18px" height="18px" viewBox="0 0 18 18" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>sortza_light</title>
+    <g id="sortza_light" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="Sort-A-to-Z" transform="translate(2.000000, 2.000000)">
+            <polygon id="Shape" fill="#666666" fill-rule="nonzero" points="11 14.9939004 14 12 12 12 12 -2.91315036e-15 10 -2.91315036e-15 10 12 8 12"></polygon>
+            <g id="Group">
+                <polygon id="Z" fill="#666666" points="0.805602716 0 6.25551783 0 6.25551783 0.781512605 2.05857385 5.15966387 6.5 5.15966387 6.5 6 0.5 6 0.5 5.22689076 4.70713073 0.840336134 0.805602716 0.840336134"></polygon>
+                <path d="M2.81443299,8 L4.18556701,8 L7,15 L5.71134021,15 L5.04123711,13.245098 L1.95876289,13.245098 L1.28865979,15 L0,15 L2.81443299,8 Z M2.31958763,12.3039216 L4.68041237,12.3039216 L3.5257732,9.23529412 L3.48453608,9.23529412 L2.31958763,12.3039216 Z" id="A" fill="#367FC9"></path>
+            </g>
+        </g>
+    </g>
+</svg>

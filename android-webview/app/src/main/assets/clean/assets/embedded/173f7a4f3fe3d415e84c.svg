@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="16px" height="16px" viewBox="0 0 16 16" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>series_light</title>
+    <g id="series_light" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <path d="M6,3 L6,13 L3,13 L3,3 L6,3 Z M8,3 L8,13 L7,13 L7,3 L8,3 Z M10,3 L10,13 L9,13 L9,3 L10,3 Z M12,3 L12,13 L11,13 L11,3 L12,3 Z" id="形状结合" fill="#696969"></path>
+    </g>
+</svg>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="45px" height="45px" viewBox="0 0 45 45" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>AI Icon</title>
+    <defs>
+        <linearGradient x1="27.6026726%" y1="0%" x2="74.003315%" y2="90.5817032%" id="linearGradient-1">
+            <stop stop-color="#B526FF" offset="0%"></stop>
+            <stop stop-color="#2223FF" offset="100%"></stop>
+        </linearGradient>
+        <linearGradient x1="59.9848808%" y1="36.9624264%" x2="150.680136%" y2="93.5977095%" id="linearGradient-2">
+            <stop stop-color="#B326FF" offset="0%"></stop>
+            <stop stop-color="#2723FF" offset="100%"></stop>
+        </linearGradient>
+        <linearGradient x1="42.876626%" y1="4.71694469%" x2="60.6792632%" y2="100%" id="linearGradient-3">
+            <stop stop-color="#B826FE" offset="0%"></stop>
+            <stop stop-color="#2522FE" offset="100%"></stop>
+            <stop stop-color="#1C22FE" offset="100%"></stop>
+        </linearGradient>
+        <linearGradient x1="50%" y1="0%" x2="50%" y2="100%" id="linearGradient-4">
+            <stop stop-color="#B726FF" offset="0%"></stop>
+            <stop stop-color="#1F23FF" offset="100%"></stop>
+        </linearGradient>
+        <linearGradient x1="43.2643833%" y1="12.9971981%" x2="66.2241703%" y2="100%" id="linearGradient-5">
+            <stop stop-color="#B626FF" offset="0%"></stop>
+            <stop stop-color="#2523FF" offset="100%"></stop>
+        </linearGradient>
+    </defs>
+    <g id="AI-Icon" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="编组" transform="translate(3.000000, 2.000000)">
+            <circle id="椭圆形" stroke="url(#linearGradient-1)" stroke-width="2" fill="#FFFFFF" cx="20" cy="20" r="19"></circle>
+            <g id="编组-9备份" transform="translate(6.000000, 13.000000)">
+                <polygon id="路径-5" fill="url(#linearGradient-2)" points="8.1509434 8.60377358 5.58490566 12.2264151 12.6792453 12.2264151 12.2264151 8.60377358"></polygon>
+                <polygon id="路径-4" fill="url(#linearGradient-3)" points="12.8301887 14.7924528 17.6603774 14.7924528 15.9238445 1.70166657 15.8685252 1.28464425 11.9538071 6.65462417 11.9857003 6.95077513"></polygon>
+                <polygon id="路径-2" fill="url(#linearGradient-4)" points="0 14.7924528 5.13207547 14.7924528 15.6981132 0 10.7169811 0"></polygon>
+            </g>
+            <polygon id="路径-3备份" fill="url(#linearGradient-5)" points="24.7924528 27.7924528 29.7735849 27.7924528 34 13 29.0188679 13"></polygon>
+        </g>
+    </g>
+</svg>

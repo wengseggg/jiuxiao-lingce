@@ -1,0 +1,13 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.jiuxiao.web'
+    compileSdk 34
+    defaultConfig {
+        applicationId "com.jiuxiao.web"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "5.0"
+    }
+    buildTypes { release { minifyEnabled false } }
+}

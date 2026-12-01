@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="16px" height="16px" viewBox="0 0 16 16" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>Add level</title>
+    <g id="Add-level" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <path d="M10,0 L10,6 L16,6 L16,9 L10,9 L10,15 L7,15 L7,9 L1,9 L1,6 L7,6 L7,0 L10,0 Z" id="形状结合" fill="#666666"></path>
+    </g>
+</svg>
