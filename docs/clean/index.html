@@ -29020,13 +29020,76 @@ html.jx-lite canvas { display: none !important; }
 html.jx-lite .start-art-bg, html.jx-lite .duel-sigil { animation: none !important; }
 </style>
 <script>
-try {
-  var q = location.search || '';
-  var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-  var small = Math.min(window.innerWidth || 9999, window.innerHeight || 9999) < 820;
-  if (q.indexOf('full') < 0 && (q.indexOf('lite') >= 0 || coarse || small)) {
-    document.documentElement.classList.add('jx-lite');
+(function(){
+  var KEY = 'jx_perf_mode';
+  function savedMode(){
+    try { return localStorage.getItem(KEY) || ''; } catch(e) { return ''; }
   }
-} catch (e) {}
+  function queryMode(){
+    var q = location.search || '';
+    if (q.indexOf('full') >= 0) return 'full';
+    if (q.indexOf('lite') >= 0) return 'lite';
+    return '';
+  }
+  function currentMode(){
+    return document.documentElement.classList.contains('jx-lite') ? 'lite' : 'full';
+  }
+  function applyMode(mode){
+    var q = queryMode();
+    if (q) mode = q;
+    try {
+      if (mode === 'lite') document.documentElement.classList.add('jx-lite');
+      else document.documentElement.classList.remove('jx-lite');
+    } catch(e) {}
+  }
+  function setMode(mode){
+    try { localStorage.setItem(KEY, mode); } catch(e) {}
+    var u = new URL(location.href);
+    u.searchParams.delete('lite');
+    u.searchParams.delete('full');
+    u.searchParams.set(mode === 'lite' ? 'lite' : 'full', '1');
+    location.href = u.toString();
+  }
+  function injectSettings(){
+    var panel = document.querySelector('.settings-panel');
+    if (!panel || panel.querySelector('.jx-perf-row')) return;
+    var section = panel.querySelector('.settings-section');
+    if (!section) return;
+    var row = document.createElement('div');
+    row.className = 'setting-row jx-perf-row';
+    var text = document.createElement('div');
+    var b = document.createElement('b'); b.textContent = '性能模式';
+    var small = document.createElement('small'); small.textContent = '精简：关毛玻璃/粒子/动画；满血：保留全部特效';
+    text.appendChild(b); text.appendChild(small);
+    var btn = document.createElement('button');
+    btn.className = 'setting-switch ' + (currentMode() === 'full' ? 'on' : '');
+    btn.textContent = currentMode() === 'full' ? '满血' : '精简';
+    btn.addEventListener('click', function(){
+      setMode(currentMode() === 'full' ? 'lite' : 'full');
+    });
+    row.appendChild(text); row.appendChild(btn);
+    section.appendChild(row);
+  }
+  var qm = queryMode();
+  var sm = savedMode();
+  if (qm) {
+    try { localStorage.setItem(KEY, qm); } catch(e) {}
+    applyMode(qm);
+  } else if (sm) {
+    applyMode(sm);
+  } else {
+    var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    var small = Math.min(window.innerWidth || 9999, window.innerHeight || 9999) < 820;
+    applyMode((coarse || small) ? 'lite' : 'full');
+    try { localStorage.setItem(KEY, (coarse || small) ? 'lite' : 'full'); } catch(e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(injectSettings, 300); });
+  else setTimeout(injectSettings, 300);
+  document.addEventListener('click', function(e){
+    if (e.target && e.target.closest && e.target.closest('[data-action="settings"]')) setTimeout(injectSettings, 120);
+  });
+  new MutationObserver(function(){ injectSettings(); }).observe(document.body, {childList:true, subtree:true});
+})();
+</script>
 </script>
 </body></html>
