@@ -95,6 +95,16 @@ func _build_ui() -> void:
 	scene_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(scene_bg)
 
+	if ResourceLoader.exists("res://assets/art/backgrounds/bg_underworld_photo.jpg"):
+		var photo := TextureRect.new()
+		photo.texture = load("res://assets/art/backgrounds/bg_underworld_photo.jpg")
+		photo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		photo.modulate = Color(0.75, 0.85, 0.84, 0.55)
+		photo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(photo)
+
 	if ResourceLoader.exists("res://assets/heroes/main-menu.webp"):
 		var hero_bg := TextureRect.new()
 		hero_bg.texture = load("res://assets/heroes/main-menu.webp")

@@ -15,6 +15,7 @@ signal settings_requested
 ## label can collide with another.
 
 const HERO_ART := "res://assets/heroes/main-menu.webp"
+const SCENE_PHOTO := "res://assets/art/backgrounds/bg_cloud_gate_photo.jpg"
 const CORNER_DECOR := "res://assets/ui/decor/home_corner_topleft.svg"
 const FACTION_BADGE := {
 	"玄门": "res://assets/ui/badges/badge_men.svg",
@@ -97,14 +98,24 @@ func _build_background() -> void:
 	base.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(base)
 
-	if ResourceLoader.exists(HERO_ART):
+	var bg_path := SCENE_PHOTO if ResourceLoader.exists(SCENE_PHOTO) else HERO_ART
+	if ResourceLoader.exists(bg_path):
 		var bg := TextureRect.new()
-		bg.texture = load(HERO_ART)
+		bg.texture = load(bg_path)
 		bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		bg.modulate = Color(0.96, 0.94, 1.0, 0.92)
 		add_child(bg)
+
+	if bg_path == SCENE_PHOTO and ResourceLoader.exists(HERO_ART):
+		var hero_overlay := TextureRect.new()
+		hero_overlay.texture = load(HERO_ART)
+		hero_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		hero_overlay.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		hero_overlay.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		hero_overlay.modulate = Color(0.75, 0.85, 0.9, 0.30)
+		add_child(hero_overlay)
 
 	# Soft scrims live inside their own layer, so the left menu zone stays the
 	# only narrow left-edge Control of the home screen.
