@@ -169,7 +169,10 @@ static func card_view_report(card: Button, data: Dictionary) -> Dictionary:
 		"name": false,
 		"cost": false,
 		"type": false,
+		"type_absent": false,
+		"race": false,
 		"stats": false,
+		"stats_sym": false,
 		"detail": false,
 		"badge": false,
 		"badge_clear": false,
@@ -182,19 +185,39 @@ static func card_view_report(card: Button, data: Dictionary) -> Dictionary:
 	}.get(String(data.get("type", "")), "卡牌"))
 	var name_label: Label = null
 	var cost_panel: Control = null
+	var type_label_found := false
+	var atk_label: Label = null
+	var hp_label: Label = null
+	var tribe_text := String(data.get("tribe", ""))
 	for label in labels(card):
 		var text := String(label.text)
 		if name_label == null and text == name_text:
 			name_label = label
 			report["name"] = true
 		if text == type_text:
-			report["type"] = true
+			type_label_found = true
+		if tribe_text != "" and text == tribe_text:
+			report["race"] = true
 		if text == cost_text and label.get_parent() is Panel:
 			cost_panel = label.get_parent() as Control
 			report["cost"] = true
-		if text.begins_with("攻 ") and text.contains("命 "):
-			report["stats"] = true
+		if text.begins_with("攻 "):
+			atk_label = label
+		if text.begins_with("命 "):
+			hp_label = label
+	report["stats"] = atk_label != null and hp_label != null
+	if atk_label != null and hp_label != null:
+		var ar := atk_label.get_global_rect()
+		var hr := hp_label.get_global_rect()
+		report["stats_sym"] = absf(ar.position.y - hr.position.y) <= 2.0 \
+			and ar.position.x < card.get_global_rect().get_center().x \
+			and hr.position.x > card.get_global_rect().get_center().x
 	report["detail"] = find_button(card, "详") != null
+	report["type_absent"] = not type_label_found
+	var frame_box := card.get_theme_stylebox("normal")
+	if frame_box is StyleBoxFlat:
+		var border: Color = (frame_box as StyleBoxFlat).border_color
+		report["type"] = border.a > 0.5 and border.s > 0.25
 
 	var badge_rect := Rect2()
 	var badge_found := false

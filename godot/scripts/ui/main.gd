@@ -22,6 +22,7 @@ func _ready() -> void:
 	# 桌面/测试保持 16:9 设计画布；手机改为 expand，铺满 20:9 屏幕不再留黑边。
 	if OS.has_feature("mobile"):
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
 		var win := get_window()
 		if win != null:
 			win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
@@ -93,6 +94,7 @@ func _ensure_screen(key: String) -> Control:
 			if gallery == null:
 				gallery = GalleryScreenScript.new()
 				gallery.name = "图鉴"
+				gallery.close_requested.connect(func(): _show(home))
 				add_child(gallery)
 			return gallery
 		"rules":

@@ -48,7 +48,7 @@ func _run() -> void:
 		var first_data := data.card(first_id)
 		var report: Dictionary = LayoutChecks.card_view_report(mulligan_cards[0], first_data)
 		var is_monster := String(first_data.get("type", "")) == "monster"
-		card_ok = bool(report["name"]) and bool(report["cost"]) and bool(report["type"]) \
+		card_ok = bool(report["name"]) and bool(report["cost"]) and bool(report["type"]) and bool(report["type_absent"]) and bool(report["race"]) and bool(report["stats_sym"]) \
 			and bool(report["detail"]) and bool(report["badge"]) and bool(report["badge_clear"]) \
 			and (bool(report["stats"]) if is_monster else true)
 

@@ -57,7 +57,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	var report: Dictionary = LayoutChecks.card_view_report(probe, data.card(monster_id))
-	var card_ok: bool = bool(report["name"]) and bool(report["cost"]) and bool(report["type"]) \
+	var card_ok: bool = bool(report["name"]) and bool(report["cost"]) and bool(report["type"]) and bool(report["type_absent"]) and bool(report["race"]) and bool(report["stats_sym"]) \
 		and bool(report["stats"]) and bool(report["detail"]) \
 		and bool(report["badge"]) and bool(report["badge_clear"])
 	var grid_card_ok: bool = screen.grid.get_child_count() > 0 \

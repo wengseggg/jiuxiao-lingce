@@ -17,6 +17,14 @@ const FACTION_BADGE := {
 
 # 统一视觉 token：深青底 + 金 + 青玉 + 灰绿文字（与主页 CTA / 全界面一致）
 const C_GOLD := Color(0.910, 0.773, 0.455)
+# 卡牌类型只靠外框颜色区分，不在卡面写类型文字。
+const TYPE_COLORS := {
+	"monster": Color("#5ec9a6"),   # 灵兽（后续改生灵）青玉
+	"spell": Color("#6fa8ff"),     # 术法（后续改法术）湛蓝
+	"trap": Color("#d77b8b"),      # 符阵 绯红
+	"field": Color("#b08bd6"),     # 异象 紫
+	"artifact": Color("#e2b25f"),  # 法宝 琥珀
+}
 const C_GOLD_DIM := Color(0.700, 0.550, 0.300)
 const C_ROSE := Color(1.000, 0.624, 0.624)
 const C_TEXT := Color(0.949, 0.875, 0.690)
@@ -24,6 +32,7 @@ const C_TEXT := Color(0.949, 0.875, 0.690)
 static var _badge_cache: Dictionary = {}
 
 var _selected := false
+var _type_color: Color = C_GOLD_DIM
 var _exhausted := false
 var _targetable := false
 var _card_id := ""
@@ -41,14 +50,16 @@ func setup(card_id: String, card_data: Dictionary, art: Texture2D, size: Vector2
 	tooltip_text = "%s\n%s" % [String(card_data.get("name", card_id)), String(card_data.get("text", ""))]
 	var s: float = clampf(size.x / 108.0, 0.66, 1.25)
 	var pad := roundf(4.0 * s)
-	_apply_style(Color(0.035, 0.065, 0.075, 0.97), C_GOLD_DIM, 2)
+	var faction := String(card_data.get("faction", "中立"))
+	var card_type := String(card_data.get("type", "monster"))
+	var type_color := type_color_for(card_type)
+	_type_color = type_color
+	var fac_color := _faction_color(faction)
+	_apply_style(Color(0.035, 0.065, 0.075, 0.97), type_color.darkened(0.18), 3)
 	mouse_entered.connect(_on_hover.bind(true))
 	mouse_exited.connect(_on_hover.bind(false))
 	gui_input.connect(_on_card_drag)
 	resized.connect(func(): pivot_offset = size * 0.5)
-	var faction := String(card_data.get("faction", "中立"))
-	var card_type := String(card_data.get("type", "monster"))
-	var fac_color := _faction_color(faction)
 
 	var bg := ColorRect.new()
 	bg.color = Color("#081317")
@@ -178,17 +189,18 @@ func setup(card_id: String, card_data: Dictionary, art: Texture2D, size: Vector2
 		fallback.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(fallback)
 
-	# 类型签（门派由角标表示，不再重复文字）。
-	var type_text: String = String({"monster": "灵兽", "spell": "术法", "trap": "符阵", "field": "异象", "artifact": "法宝"}.get(card_type, "卡牌"))
-	var meta := Label.new()
-	meta.text = type_text
-	meta.position = Vector2(pad, 27.0 * s)
-	meta.size = Vector2(56.0 * s, 12.0 * s)
-	meta.add_theme_font_size_override("font_size", int(8 * s))
-	meta.add_theme_color_override("font_color", fac_color.lightened(0.22))
-	meta.clip_text = true
-	meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(meta)
+	# 种族签：灵兽/修士等占这一格；不再写「灵兽」这种大类型。
+	var tribe := String(card_data.get("tribe", ""))
+	if tribe != "":
+		var race_label := Label.new()
+		race_label.text = tribe
+		race_label.position = Vector2(pad, 27.0 * s)
+		race_label.size = Vector2(46.0 * s, 12.0 * s)
+		race_label.add_theme_font_size_override("font_size", int(8.5 * s))
+		race_label.add_theme_color_override("font_color", fac_color.lightened(0.28))
+		race_label.clip_text = true
+		race_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(race_label)
 
 	# Keyword chips, top-right below the faction badge.
 	var keywords := HBoxContainer.new()
@@ -241,18 +253,33 @@ func setup(card_id: String, card_data: Dictionary, art: Texture2D, size: Vector2
 	add_child(name)
 
 	if show_stats and card_type == "monster":
-		var stats := Label.new()
-		stats.text = "攻 %d   命 %d" % [int(card_data.get("atk", 0)), int(card_data.get("hp", 0))]
-		stats.position = Vector2(pad, size.y - 40 * s)
-		stats.size = Vector2(size.x - pad * 2.0, 14 * s)
-		stats.z_index = 5
-		stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		stats.add_theme_font_size_override("font_size", int(9 * s))
-		stats.add_theme_color_override("font_color", Color("#e8f3ea"))
-		stats.add_theme_color_override("font_outline_color", Color("#080b0e"))
-		stats.add_theme_constant_override("outline_size", 3)
-		stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(stats)
+		# 攻击力在左下、命在右下，左右对称。
+		var corner_w := 34.0 * s
+		var corner_y := size.y - 41.0 * s
+		var atk := Label.new()
+		atk.text = "攻 %d" % int(card_data.get("atk", 0))
+		atk.position = Vector2(pad, corner_y)
+		atk.size = Vector2(corner_w, 14.0 * s)
+		atk.z_index = 5
+		atk.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		atk.add_theme_font_size_override("font_size", int(9.5 * s))
+		atk.add_theme_color_override("font_color", Color("#ffd9a0"))
+		atk.add_theme_color_override("font_outline_color", Color("#080b0e"))
+		atk.add_theme_constant_override("outline_size", 3)
+		atk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(atk)
+		var hp := Label.new()
+		hp.text = "命 %d" % int(card_data.get("hp", 0))
+		hp.position = Vector2(size.x - pad - corner_w, corner_y)
+		hp.size = Vector2(corner_w, 14.0 * s)
+		hp.z_index = 5
+		hp.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		hp.add_theme_font_size_override("font_size", int(9.5 * s))
+		hp.add_theme_color_override("font_color", Color("#bdf0d4"))
+		hp.add_theme_color_override("font_outline_color", Color("#080b0e"))
+		hp.add_theme_constant_override("outline_size", 3)
+		hp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(hp)
 
 	# 详情按钮（统一 9s 字号 / 3px 内边距）。
 	var detail := Button.new()
@@ -269,6 +296,9 @@ func setup(card_id: String, card_data: Dictionary, art: Texture2D, size: Vector2
 	detail.add_theme_stylebox_override("hover", _mini_style(Color(0.12, 0.18, 0.16, 0.95), C_TEXT))
 	detail.pressed.connect(func(): detail_requested.emit(_card_id))
 	add_child(detail)
+
+static func type_color_for(card_type: String) -> Color:
+	return Color(TYPE_COLORS.get(card_type, C_GOLD_DIM))
 
 func _on_card_drag(event: InputEvent) -> void:
 	# 卡面按钮会吃掉触摸拖动；把拖动转给最近的 ScrollContainer，
@@ -318,7 +348,7 @@ func _refresh_state() -> void:
 	elif _targetable:
 		_apply_style(Color(0.13, 0.075, 0.08, 0.98), C_ROSE, 3)
 	else:
-		_apply_style(Color(0.035, 0.065, 0.075, 0.97), C_GOLD_DIM, 2)
+		_apply_style(Color(0.035, 0.065, 0.075, 0.97), _type_color.darkened(0.18), 3)
 	if _exhausted:
 		modulate = Color(0.55, 0.57, 0.60, 1.0)
 	elif disabled:

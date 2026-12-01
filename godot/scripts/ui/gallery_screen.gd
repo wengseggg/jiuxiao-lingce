@@ -9,6 +9,8 @@ const UIThemeScript := preload("res://scripts/ui/ui_theme.gd")
 
 const CARD_SIZE := Vector2(175, 185)
 
+signal close_requested
+
 var game_data: GameData
 var grid: GridContainer
 var type_filter: OptionButton
@@ -31,6 +33,11 @@ func _build_ui() -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 12)
 	root.add_child(head)
+	var back := UIThemeScript.button("←", "ghost")
+	back.tooltip_text = "返回主页"
+	back.custom_minimum_size = Vector2(44, 40)
+	back.pressed.connect(func(): close_requested.emit())
+	head.add_child(back)
 	head.add_child(UIThemeScript.title_label("卡牌图鉴"))
 	count_label = UIThemeScript.subtitle_label("")
 	count_label.add_theme_font_size_override("font_size", 13)
@@ -183,70 +190,45 @@ func _show_detail(card_id: String) -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	detail_layer.add_child(center)
 	var panel := UIThemeScript.panel("raised")
-	panel.custom_minimum_size = Vector2(780, 440)
+	panel.custom_minimum_size = Vector2(900, 620)
 	center.add_child(panel)
 
 	var margin := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 6)
+		margin.add_theme_constant_override("margin_" + side, 18)
 	panel.add_child(margin)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
 	margin.add_child(row)
 
-	var art := _card_art(card_id)
+	# 左侧大卡：名字左上、修为右上、攻/命左右下角，和卡面同一套锚点。
+	var preview := _build_detail_card(card_id, Vector2(400, 560))
+	row.add_child(preview)
+
 	var data := game_data.card(card_id)
 	var faction := String(data.get("faction", "中立"))
-	if art != null:
-		var image_panel := UIThemeScript.panel("inset")
-		image_panel.custom_minimum_size = Vector2(252, 386)
-		row.add_child(image_panel)
-		var image := TextureRect.new()
-		image.texture = art
-		image.custom_minimum_size = Vector2(240, 374)
-		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		image_panel.add_child(image)
-
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_theme_constant_override("separation", 10)
 	row.add_child(info)
 
-	var title_row := HBoxContainer.new()
-	title_row.add_theme_constant_override("separation", 10)
-	info.add_child(title_row)
-	var emblem := UIThemeScript.faction_badge(faction, 30.0)
-	if emblem != null:
-		emblem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		title_row.add_child(emblem)
-	var title := Label.new()
-	title.text = String(data.get("name", card_id))
-	title.add_theme_font_size_override("font_size", 27)
-	title.add_theme_color_override("font_color", UIThemeScript.GOLD)
-	title_row.add_child(title)
-
+	info.add_child(UIThemeScript.muted_label("卡牌详情", 14))
 	var badges := HBoxContainer.new()
 	badges.add_theme_constant_override("separation", 8)
 	info.add_child(badges)
-	badges.add_child(UIThemeScript.badge("%d 费" % int(data.get("cost", 0)), "gold"))
 	badges.add_child(UIThemeScript.badge(type_label(String(data.get("type", ""))), "jade"))
 	badges.add_child(UIThemeScript.badge(faction if faction != "" else "中立", "muted"))
-	if String(data.get("type", "")) == "monster":
-		badges.add_child(UIThemeScript.badge("攻 %d" % int(data.get("atk", 0)), "muted"))
-		badges.add_child(UIThemeScript.badge("命 %d" % int(data.get("hp", 0)), "muted"))
 	if bool(data.get("extra", false)):
 		badges.add_child(UIThemeScript.badge("额外卡区", "spirit"))
-
 	info.add_child(UIThemeScript.divider())
 
 	var text := Label.new()
 	text.text = String(data.get("text", ""))
-	text.add_theme_font_size_override("font_size", 17)
+	text.add_theme_font_size_override("font_size", 18)
 	text.add_theme_color_override("font_color", UIThemeScript.TEXT)
-	text.add_theme_constant_override("line_spacing", 7)
+	text.add_theme_constant_override("line_spacing", 8)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.custom_minimum_size = Vector2(430, 190)
+	text.custom_minimum_size = Vector2(400, 300)
 	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	info.add_child(text)
 
@@ -279,6 +261,120 @@ func _show_detail(card_id: String) -> void:
 	top_close.z_index = 20
 	top_close.pressed.connect(func(): detail_layer.visible = false)
 	detail_layer.add_child(top_close)
+
+func _build_detail_card(card_id: String, size: Vector2) -> Control:
+	var data := game_data.card(card_id)
+	var card_type := String(data.get("type", "monster"))
+	var frame := CardViewScript.type_color_for(card_type)
+	var card := Panel.new()
+	card.custom_minimum_size = size
+	card.clip_contents = true
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#081317")
+	style.border_color = frame
+	style.set_border_width_all(4)
+	style.set_corner_radius_all(14)
+	card.add_theme_stylebox_override("panel", style)
+
+	var art := _card_art(card_id)
+	if art != null:
+		var image := TextureRect.new()
+		image.texture = art
+		image.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(image)
+	else:
+		var wash := ColorRect.new()
+		wash.color = Color(frame.r, frame.g, frame.b, 0.18)
+		wash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(wash)
+
+	var top_shade := ColorRect.new()
+	top_shade.color = Color(0.01, 0.03, 0.04, 0.62)
+	top_shade.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top_shade.offset_bottom = 110
+	top_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(top_shade)
+	var bottom_shade := ColorRect.new()
+	bottom_shade.color = Color(0.01, 0.03, 0.04, 0.70)
+	bottom_shade.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom_shade.offset_top = -96
+	bottom_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(bottom_shade)
+
+	var name := Label.new()
+	name.text = String(data.get("name", card_id))
+	name.position = Vector2(18, 12)
+	name.size = Vector2(size.x - 108, 36)
+	name.add_theme_font_size_override("font_size", 25)
+	name.add_theme_color_override("font_color", UIThemeScript.GOLD)
+	name.add_theme_color_override("font_outline_color", Color("#080b0e"))
+	name.add_theme_constant_override("outline_size", 4)
+	name.clip_text = true
+	name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(name)
+
+	var race := String(data.get("tribe", ""))
+	if race != "":
+		var race_label := Label.new()
+		race_label.text = race
+		race_label.position = Vector2(18, 48)
+		race_label.size = Vector2(180, 22)
+		race_label.add_theme_font_size_override("font_size", 14)
+		race_label.add_theme_color_override("font_color", UIThemeScript.JADE)
+		race_label.add_theme_color_override("font_outline_color", Color("#080b0e"))
+		race_label.add_theme_constant_override("outline_size", 3)
+		race_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(race_label)
+
+	var cost_panel := Panel.new()
+	cost_panel.position = Vector2(size.x - 62, 12)
+	cost_panel.size = Vector2(46, 46)
+	var cost_style := StyleBoxFlat.new()
+	cost_style.bg_color = Color(0.06, 0.11, 0.11, 0.96)
+	cost_style.border_color = UIThemeScript.GOLD
+	cost_style.set_border_width_all(3)
+	cost_style.set_corner_radius_all(23)
+	cost_panel.add_theme_stylebox_override("panel", cost_style)
+	cost_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(cost_panel)
+	var cost := Label.new()
+	cost.text = str(int(data.get("cost", 0)))
+	cost.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cost.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	cost.add_theme_font_size_override("font_size", 24)
+	cost.add_theme_color_override("font_color", Color("#ffe1a0"))
+	cost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cost_panel.add_child(cost)
+
+	if card_type == "monster":
+		var atk := Label.new()
+		atk.text = "攻 %d" % int(data.get("atk", 0))
+		atk.position = Vector2(20, size.y - 52)
+		atk.size = Vector2(130, 32)
+		atk.add_theme_font_size_override("font_size", 25)
+		atk.add_theme_color_override("font_color", Color("#ffd9a0"))
+		atk.add_theme_color_override("font_outline_color", Color("#080b0e"))
+		atk.add_theme_constant_override("outline_size", 4)
+		atk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(atk)
+		var hp := Label.new()
+		hp.text = "命 %d" % int(data.get("hp", 0))
+		hp.position = Vector2(size.x - 150, size.y - 52)
+		hp.size = Vector2(130, 32)
+		hp.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		hp.add_theme_font_size_override("font_size", 25)
+		hp.add_theme_color_override("font_color", Color("#bdf0d4"))
+		hp.add_theme_color_override("font_outline_color", Color("#080b0e"))
+		hp.add_theme_constant_override("outline_size", 4)
+		hp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(hp)
+	return card
 
 func close_overlay() -> bool:
 	if detail_layer != null and detail_layer.visible:
