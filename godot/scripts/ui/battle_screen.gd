@@ -152,20 +152,20 @@ func _build_ui() -> void:
 	var enemy_panel := _panel_at(null, Rect2(14, 64, 240, 184), Color(0.08, 0.13, 0.14, 0.90), Color(0.58, 0.30, 0.25, 0.62))
 	enemy_portrait = TextureRect.new()
 	enemy_portrait.position = Vector2(9, 9)
-	enemy_portrait.size = Vector2(82, 112)
+	enemy_portrait.size = Vector2(52, 72)
 	enemy_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	enemy_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	enemy_panel.add_child(enemy_portrait)
 	enemy_status = Label.new()
-	enemy_status.position = Vector2(98, 8)
-	enemy_status.size = Vector2(132, 58)
+	enemy_status.position = Vector2(68, 8)
+	enemy_status.size = Vector2(110, 58)
 	enemy_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	enemy_status.add_theme_font_size_override("font_size", 10)
 	enemy_status.add_theme_color_override("font_color", Color("#f0c8c0"))
 	enemy_panel.add_child(enemy_status)
 	enemy_hp_bar = ProgressBar.new()
-	enemy_hp_bar.position = Vector2(98, 72)
-	enemy_hp_bar.size = Vector2(132, 7)
+	enemy_hp_bar.position = Vector2(68, 72)
+	enemy_hp_bar.size = Vector2(110, 7)
 	enemy_hp_bar.max_value = 30
 	enemy_hp_bar.value = 30
 	enemy_hp_bar.show_percentage = false
@@ -173,20 +173,20 @@ func _build_ui() -> void:
 	enemy_hp_bar.add_theme_stylebox_override("fill", _bar_style(Color("#d9534f")))
 	enemy_panel.add_child(enemy_hp_bar)
 	enemy_mana_bar = ProgressBar.new()
-	enemy_mana_bar.position = Vector2(98, 84)
-	enemy_mana_bar.size = Vector2(132, 5)
+	enemy_mana_bar.position = Vector2(68, 84)
+	enemy_mana_bar.size = Vector2(110, 5)
 	enemy_mana_bar.max_value = 10
 	enemy_mana_bar.value = 0
 	enemy_mana_bar.show_percentage = false
 	enemy_mana_bar.add_theme_stylebox_override("background", _bar_style(Color("#1d241d")))
 	enemy_mana_bar.add_theme_stylebox_override("fill", _bar_style(Color("#c9a957")))
 	enemy_panel.add_child(enemy_mana_bar)
-	enemy_shields = _make_shield_row(Vector2(98, 92), 5)
-	enemy_mana_crystals = _make_mana_crystals(Vector2(98, 128), 10)
+	enemy_shields = _make_shield_row(Vector2(68, 92), 5)
+	enemy_mana_crystals = _make_mana_crystals(Vector2(68, 128), 10)
 	enemy_hero_button = Button.new()
 	enemy_hero_button.text = "攻击敌方命火"
-	enemy_hero_button.position = Vector2(98, 148)
-	enemy_hero_button.size = Vector2(132, 27)
+	enemy_hero_button.position = Vector2(68, 148)
+	enemy_hero_button.size = Vector2(110, 27)
 	enemy_hero_button.add_theme_font_size_override("font_size", 10)
 	enemy_hero_button.pressed.connect(_on_enemy_target.bind(-1))
 	enemy_panel.add_child(enemy_hero_button)
@@ -194,20 +194,20 @@ func _build_ui() -> void:
 	var player_panel := _panel_at(null, Rect2(880, 480, 180, 220), Color(0.06, 0.14, 0.12, 0.92), Color(0.28, 0.62, 0.42, 0.70))
 	player_portrait = TextureRect.new()
 	player_portrait.position = Vector2(9, 9)
-	player_portrait.size = Vector2(82, 112)
+	player_portrait.size = Vector2(52, 72)
 	player_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	player_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	player_panel.add_child(player_portrait)
 	player_status = Label.new()
-	player_status.position = Vector2(98, 8)
-	player_status.size = Vector2(132, 58)
+	player_status.position = Vector2(68, 8)
+	player_status.size = Vector2(110, 58)
 	player_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	player_status.add_theme_font_size_override("font_size", 10)
 	player_status.add_theme_color_override("font_color", Color("#c7f0d3"))
 	player_panel.add_child(player_status)
 	player_hp_bar = ProgressBar.new()
-	player_hp_bar.position = Vector2(98, 72)
-	player_hp_bar.size = Vector2(132, 7)
+	player_hp_bar.position = Vector2(68, 72)
+	player_hp_bar.size = Vector2(110, 7)
 	player_hp_bar.max_value = 30
 	player_hp_bar.value = 30
 	player_hp_bar.show_percentage = false
@@ -215,16 +215,16 @@ func _build_ui() -> void:
 	player_hp_bar.add_theme_stylebox_override("fill", _bar_style(Color("#4f9a72")))
 	player_panel.add_child(player_hp_bar)
 	player_mana_bar = ProgressBar.new()
-	player_mana_bar.position = Vector2(98, 84)
-	player_mana_bar.size = Vector2(132, 5)
+	player_mana_bar.position = Vector2(68, 84)
+	player_mana_bar.size = Vector2(110, 5)
 	player_mana_bar.max_value = 10
 	player_mana_bar.value = 0
 	player_mana_bar.show_percentage = false
 	player_mana_bar.add_theme_stylebox_override("background", _bar_style(Color("#1d241d")))
 	player_mana_bar.add_theme_stylebox_override("fill", _bar_style(Color("#7fd6ad")))
 	player_panel.add_child(player_mana_bar)
-	player_shields = _make_shield_row(Vector2(98, 92), 5)
-	player_mana_crystals = _make_mana_crystals(Vector2(98, 128), 10)
+	player_shields = _make_shield_row(Vector2(68, 92), 5)
+	player_mana_crystals = _make_mana_crystals(Vector2(68, 128), 10)
 
 	# Center: enemy hand backs, two boards, hand.
 	var enemy_hand_frame := _panel_at(null, Rect2(230, 56, 640, 44), Color(0.03, 0.08, 0.09, 0.66), Color(0.22, 0.36, 0.33, 0.46))
@@ -247,7 +247,7 @@ func _build_ui() -> void:
 	var divider := _small_text("—  战 场  —", Vector2(230, 294), Vector2(268, 18), Color(0.63, 0.61, 0.46))
 	divider.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var player_label := _small_text("你的场面  ·  点灵兽选中，再点敌方目标攻击", Vector2(238, 298), Vector2(660, 18), Color(0.56, 0.85, 0.64))
-	var player_frame := _panel_at(null, Rect2(230, 304, 640, 160), Color(0.035, 0.13, 0.10, 0.62), Color(0.34, 0.82, 0.55, 0.72))
+	var player_frame := _panel_at(null, Rect2(230, 320, 640, 160), Color(0.035, 0.13, 0.10, 0.62), Color(0.34, 0.82, 0.55, 0.72))
 	player_board = HBoxContainer.new()
 	player_board.position = Vector2(8, 7)
 	player_board.size = Vector2(624, 146)
@@ -255,14 +255,14 @@ func _build_ui() -> void:
 	player_board.add_theme_constant_override("separation", 5)
 	player_frame.add_child(player_board)
 
-	enemy_zone_labels = _build_zone_row(100)
-	player_zone_labels = _build_zone_row(470)
+	enemy_zone_labels = _build_zone_row(100, true)
+	player_zone_labels = _build_zone_row(486)
 
 	# Left under enemy: deck + grave.
 	var enemy_piles := _panel_at(null, Rect2(14, 250, 210, 150), Color(0.04, 0.09, 0.10, 0.86), Color(0.36, 0.42, 0.30, 0.52))
 	_pile_visual(enemy_piles, Vector2(14, 14), Color("#7a3d2e"))
-	_pile_visual(enemy_piles, Vector2(58, 14), Color("#315a6b"))
-	_pile_visual(enemy_piles, Vector2(14, 74), Color("#4b4232"))
+	_relic_icon(enemy_piles, Vector2(58, 14), "境", Color("#315a6b"), "circle")
+	_relic_icon(enemy_piles, Vector2(14, 74), "冥", Color("#4b4232"), "arch")
 	enemy_deck_label = _rail_label(Vector2(100, 14), "卡组 · 0", 10)
 	enemy_extra_label = _rail_label(Vector2(100, 48), "秘境 · 0", 10)
 	enemy_grave_label = _rail_label(Vector2(100, 82), "冥府 · 0", 10)
@@ -270,28 +270,28 @@ func _build_ui() -> void:
 	# Right rail: end turn and player piles.
 	var player_piles := _panel_at(null, Rect2(880, 250, 180, 170), Color(0.04, 0.09, 0.09, 0.84), Color(0.42, 0.44, 0.30, 0.52))
 	_pile_visual(player_piles, Vector2(14, 46), Color("#2f5a43"))
-	_pile_visual(player_piles, Vector2(58, 46), Color("#315a6b"))
-	_pile_visual(player_piles, Vector2(14, 106), Color("#4b4232"))
+	_relic_icon(player_piles, Vector2(58, 46), "境", Color("#315a6b"), "circle")
+	_relic_icon(player_piles, Vector2(14, 106), "冥", Color("#4b4232"), "arch")
 
 	player_deck_label = _rail_label(Vector2(100, 46), "卡组 · 0", 9)
 	player_extra_label = _rail_label(Vector2(100, 76), "秘境 · 0", 9)
 	player_grave_label = _rail_label(Vector2(100, 106), "冥府 · 0", 9)
 
 	ability_row = HBoxContainer.new()
-	ability_row.position = Vector2(230, 494)
+	ability_row.position = Vector2(230, 512)
 	ability_row.size = Vector2(640, 28)
 	ability_row.add_theme_constant_override("separation", 5)
 	add_child(ability_row)
 	message_label = Label.new()
-	message_label.position = Vector2(230, 522)
+	message_label.position = Vector2(230, 540)
 	message_label.size = Vector2(640, 16)
 	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	message_label.add_theme_font_size_override("font_size", 11)
 	message_label.add_theme_color_override("font_color", Color("#ffd28a"))
 	add_child(message_label)
-	var hand_label := _small_text("手 牌  ·  HAND", Vector2(236, 518), Vector2(300, 14), Color(0.63, 0.72, 0.65))
+	var hand_label := _small_text("手 牌  ·  HAND", Vector2(236, 536), Vector2(300, 14), Color(0.63, 0.72, 0.65))
 	hand_box = Control.new()
-	hand_box.position = Vector2(230, 530)
+	hand_box.position = Vector2(230, 546)
 	hand_box.size = Vector2(640, 180)
 	hand_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hand_box)
@@ -366,6 +366,28 @@ func _pile_visual(parent: Control, origin: Vector2, tint: Color) -> void:
 		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(mark)
 
+func _relic_icon(parent: Control, origin: Vector2, glyph: String, tint: Color, shape: String) -> void:
+	var panel := Panel.new()
+	panel.position = origin
+	panel.size = Vector2(40, 46)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(tint.r, tint.g, tint.b, 0.70)
+	style.border_color = Color(0.72, 0.60, 0.36, 0.85)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(22 if shape == "circle" else 12)
+	panel.add_theme_stylebox_override("panel", style)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(panel)
+	var label := Label.new()
+	label.text = glyph
+	label.add_theme_font_size_override("font_size", 16)
+	label.add_theme_color_override("font_color", Color("#ffe2a1"))
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(label)
+
 func _make_shield_row(origin: Vector2, count: int) -> Array:
 	var row := HBoxContainer.new()
 	row.position = origin
@@ -433,24 +455,25 @@ func _update_mana(panels: Array, mana: int, max_mana: int) -> void:
 			style.border_color = Color(0.14, 0.20, 0.18, 0.8)
 		panel.add_theme_stylebox_override("panel", style)
 
-func _build_zone_row(y: float) -> Array:
+func _build_zone_row(y: float, reverse: bool = false) -> Array:
 	var row := HBoxContainer.new()
 	row.position = Vector2(268, y)
 	row.size = Vector2(640, 28)
 	row.add_theme_constant_override("separation", 4)
 	add_child(row)
 	var labels: Array = []
-	for i in range(5):
+	for pos in range(5):
+		var idx := (4 - pos) if reverse else pos
 		var slot := Panel.new()
 		slot.custom_minimum_size = Vector2(121, 28)
 		var style := StyleBoxFlat.new()
 		style.bg_color = Color(0.035, 0.085, 0.085, 0.88)
-		style.border_color = Color(0.55, 0.46, 0.28, 0.55) if i == 0 else Color(0.28, 0.42, 0.37, 0.55)
+		style.border_color = Color(0.55, 0.46, 0.28, 0.55) if idx == 0 else Color(0.28, 0.42, 0.37, 0.55)
 		style.set_border_width_all(2)
 		style.set_corner_radius_all(7)
 		slot.add_theme_stylebox_override("panel", style)
 		var label := Label.new()
-		label.text = "异象 · —" if i == 0 else ("符阵 · —" if i <= 3 else "法宝 · —")
+		label.text = "异象 · —" if idx == 0 else ("符阵 · —" if idx <= 3 else "法宝 · —")
 		label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
