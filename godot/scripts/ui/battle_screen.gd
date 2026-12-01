@@ -191,23 +191,23 @@ func _build_ui() -> void:
 	enemy_hero_button.pressed.connect(_on_enemy_target.bind(-1))
 	enemy_panel.add_child(enemy_hero_button)
 
-	var player_panel := _panel_at(null, Rect2(880, 480, 180, 220), Color(0.06, 0.14, 0.12, 0.92), Color(0.28, 0.62, 0.42, 0.70))
+	var player_panel := _panel_at(null, Rect2(900, 440, 160, 240), Color(0, 0, 0, 0), Color(0, 0, 0, 0))
 	player_portrait = TextureRect.new()
-	player_portrait.position = Vector2(9, 9)
-	player_portrait.size = Vector2(52, 72)
+	player_portrait.position = Vector2(8, 8)
+	player_portrait.size = Vector2(70, 92)
 	player_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	player_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	player_panel.add_child(player_portrait)
 	player_status = Label.new()
-	player_status.position = Vector2(68, 8)
-	player_status.size = Vector2(110, 58)
+	player_status.position = Vector2(8, 104)
+	player_status.size = Vector2(144, 46)
 	player_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	player_status.add_theme_font_size_override("font_size", 10)
 	player_status.add_theme_color_override("font_color", Color("#c7f0d3"))
 	player_panel.add_child(player_status)
 	player_hp_bar = ProgressBar.new()
-	player_hp_bar.position = Vector2(68, 72)
-	player_hp_bar.size = Vector2(110, 7)
+	player_hp_bar.position = Vector2(8, 154)
+	player_hp_bar.size = Vector2(70, 7)
 	player_hp_bar.max_value = 30
 	player_hp_bar.value = 30
 	player_hp_bar.show_percentage = false
@@ -215,16 +215,16 @@ func _build_ui() -> void:
 	player_hp_bar.add_theme_stylebox_override("fill", _bar_style(Color("#4f9a72")))
 	player_panel.add_child(player_hp_bar)
 	player_mana_bar = ProgressBar.new()
-	player_mana_bar.position = Vector2(68, 84)
-	player_mana_bar.size = Vector2(110, 5)
+	player_mana_bar.position = Vector2(8, 166)
+	player_mana_bar.size = Vector2(70, 5)
 	player_mana_bar.max_value = 10
 	player_mana_bar.value = 0
 	player_mana_bar.show_percentage = false
 	player_mana_bar.add_theme_stylebox_override("background", _bar_style(Color("#1d241d")))
 	player_mana_bar.add_theme_stylebox_override("fill", _bar_style(Color("#7fd6ad")))
 	player_panel.add_child(player_mana_bar)
-	player_shields = _make_shield_row(Vector2(68, 92), 5)
-	player_mana_crystals = _make_mana_crystals(Vector2(68, 128), 10)
+	player_shields = _make_shield_row(Vector2(8, 178), 5)
+	player_mana_crystals = _make_mana_crystals(Vector2(8, 214), 10)
 
 	# Center: enemy hand backs, two boards, hand.
 	var enemy_hand_frame := _panel_at(null, Rect2(230, 56, 640, 44), Color(0.03, 0.08, 0.09, 0.66), Color(0.22, 0.36, 0.33, 0.46))
@@ -268,7 +268,7 @@ func _build_ui() -> void:
 	enemy_grave_label = _rail_label(Vector2(100, 82), "冥府 · 0", 10)
 
 	# Right rail: end turn and player piles.
-	var player_piles := _panel_at(null, Rect2(880, 250, 180, 170), Color(0.04, 0.09, 0.09, 0.84), Color(0.42, 0.44, 0.30, 0.52))
+	var player_piles := _panel_at(null, Rect2(900, 250, 160, 170), Color(0.04, 0.09, 0.09, 0.84), Color(0.42, 0.44, 0.30, 0.52))
 	_pile_visual(player_piles, Vector2(14, 46), Color("#2f5a43"))
 	_relic_icon(player_piles, Vector2(58, 46), "境", Color("#315a6b"), "circle")
 	_relic_icon(player_piles, Vector2(14, 106), "冥", Color("#4b4232"), "arch")

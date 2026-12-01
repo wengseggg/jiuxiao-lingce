@@ -49,13 +49,6 @@ func _build_ui() -> void:
 		bg.modulate = Color(0.96, 0.94, 1.0, 0.88)
 		add_child(bg)
 
-	var left_shade := ColorRect.new()
-	left_shade.color = Color(0.01, 0.025, 0.035, 0.74)
-	left_shade.anchor_left = 0
-	left_shade.anchor_right = 0.27
-	left_shade.anchor_top = 0
-	left_shade.anchor_bottom = 1
-	add_child(left_shade)
 	var top_shade := ColorRect.new()
 	top_shade.color = Color(0.01, 0.02, 0.03, 0.46)
 	top_shade.anchor_left = 0
@@ -296,7 +289,7 @@ func _hero_button(hero_id: String, title: String, sub: String, pos: Vector2, siz
 	var button := Button.new()
 	button.position = pos
 	button.size = size
-	button.add_theme_stylebox_override("normal", _glass_style(Color(0.01, 0.03, 0.04, 0.42), Color(0.35, 0.28, 0.17, 0.32)))
+	button.add_theme_stylebox_override("normal", _glass_style(Color(0, 0, 0, 0), Color(0, 0, 0, 0)))
 	button.add_theme_stylebox_override("hover", _glass_style(Color(0.06, 0.10, 0.09, 0.72), Color("#c9973d")))
 	button.add_theme_stylebox_override("pressed", _glass_style(Color(0.05, 0.09, 0.08, 0.82), Color("#e8c574")))
 	button.pressed.connect(func(): _select_hero(hero_id))
