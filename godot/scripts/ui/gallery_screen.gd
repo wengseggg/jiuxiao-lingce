@@ -64,14 +64,16 @@ func _build_ui() -> void:
 	UIThemeScript.style_option(faction_filter, 104.0, 40.0)
 	var faction_items := ["全部", "玄门", "四海", "山精", "九幽", "雷部", "中立"]
 	for i in range(faction_items.size()):
-		var faction_name := String(faction_items[i])
+		var faction_key := String(faction_items[i])
+		var faction_name := faction_key if i == 0 else game_data.faction_name(faction_key)
 		var faction_icon: Texture2D = null
 		if i > 0:
-			faction_icon = UIThemeScript.faction_icon(faction_name, 18)
+			faction_icon = UIThemeScript.faction_icon(faction_key, 18)
 		if faction_icon != null:
 			faction_filter.add_icon_item(faction_icon, faction_name)
 		else:
 			faction_filter.add_item(faction_name)
+		faction_filter.set_item_metadata(faction_filter.item_count - 1, faction_key)
 	faction_filter.get_popup().add_theme_constant_override("icon_max_width", 18)
 	faction_filter.item_selected.connect(func(_i): _refresh())
 	head.add_child(faction_filter)
@@ -120,7 +122,7 @@ func _refresh() -> void:
 	for child in grid.get_children():
 		child.queue_free()
 	var type_wanted := String(type_filter.get_item_metadata(type_filter.selected))
-	var faction_wanted := faction_filter.get_item_text(faction_filter.selected)
+	var faction_wanted := String(faction_filter.get_item_metadata(faction_filter.selected))
 	var cost_wanted := String(cost_filter.get_item_metadata(cost_filter.selected))
 	var query := search_edit.text.strip_edges().to_lower()
 	var shown := 0
@@ -217,7 +219,7 @@ func _show_detail(card_id: String) -> void:
 	badges.add_theme_constant_override("separation", 8)
 	info.add_child(badges)
 	badges.add_child(UIThemeScript.badge(type_label(String(data.get("type", ""))), "jade"))
-	badges.add_child(UIThemeScript.badge(faction if faction != "" else "中立", "muted"))
+	badges.add_child(UIThemeScript.badge(game_data.faction_name(faction) if faction != "" else "中立", "muted"))
 	if bool(data.get("extra", false)):
 		badges.add_child(UIThemeScript.badge("额外卡区", "spirit"))
 	info.add_child(UIThemeScript.divider())

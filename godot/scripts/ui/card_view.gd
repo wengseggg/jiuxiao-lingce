@@ -18,6 +18,7 @@ const FACTION_BADGE := {
 # 统一视觉 token：深青底 + 金 + 青玉 + 灰绿文字（与主页 CTA / 全界面一致）
 const C_GOLD := Color(0.910, 0.773, 0.455)
 # 卡牌类型只靠外框颜色区分，不在卡面写类型文字。
+const FACTION_LABEL := {"玄门": "玄门", "四海": "四海", "山精": "沧澜山", "九幽": "九幽谷", "雷部": "紫霄阁", "中立": "中立"}
 const TYPE_COLORS := {
 	"monster": Color("#5ec9a6"),   # 灵兽（后续改生灵）青玉
 	"spell": Color("#6fa8ff"),     # 术法（后续改法术）湛蓝
@@ -179,7 +180,7 @@ func setup(card_id: String, card_data: Dictionary, art: Texture2D, size: Vector2
 	add_child(badge)
 	if badge.texture == null:
 		var fallback := Label.new()
-		fallback.text = faction.substr(0, 1)
+		fallback.text = String(FACTION_LABEL.get(faction, faction)).substr(0, 1)
 		fallback.position = badge.position
 		fallback.size = badge.size
 		fallback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

@@ -105,7 +105,7 @@ func _build_background() -> void:
 		bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		bg.modulate = Color(0.96, 0.94, 1.0, 0.92)
+		bg.modulate = Color(1.0, 1.0, 1.0, 1.0)
 		add_child(bg)
 
 	if bg_path == SCENE_PHOTO and ResourceLoader.exists(HERO_ART):
@@ -114,7 +114,7 @@ func _build_background() -> void:
 		hero_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		hero_overlay.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		hero_overlay.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		hero_overlay.modulate = Color(0.75, 0.85, 0.9, 0.30)
+		hero_overlay.modulate = Color(0.90, 0.95, 1.0, 0.10)
 		add_child(hero_overlay)
 
 	# Soft scrims live inside their own layer, so the left menu zone stays the
@@ -125,7 +125,7 @@ func _build_background() -> void:
 	add_child(atmosphere)
 
 	var left_scrim := ColorRect.new()
-	left_scrim.color = Color(0.015, 0.035, 0.045, 0.44)
+	left_scrim.color = Color(0.015, 0.035, 0.045, 0.28)
 	left_scrim.anchor_left = 0.0
 	left_scrim.anchor_right = 0.255
 	left_scrim.anchor_top = 0.0
@@ -134,7 +134,7 @@ func _build_background() -> void:
 	atmosphere.add_child(left_scrim)
 
 	var bottom_scrim := ColorRect.new()
-	bottom_scrim.color = Color(0.015, 0.035, 0.045, 0.72)
+	bottom_scrim.color = Color(0.015, 0.035, 0.045, 0.46)
 	bottom_scrim.anchor_left = 0.0
 	bottom_scrim.anchor_right = 1.0
 	bottom_scrim.anchor_top = 0.71
@@ -143,7 +143,7 @@ func _build_background() -> void:
 	atmosphere.add_child(bottom_scrim)
 
 	var top_scrim := ColorRect.new()
-	top_scrim.color = Color(0.015, 0.035, 0.045, 0.40)
+	top_scrim.color = Color(0.015, 0.035, 0.045, 0.18)
 	top_scrim.anchor_left = 0.0
 	top_scrim.anchor_right = 1.0
 	top_scrim.anchor_top = 0.0
@@ -199,6 +199,7 @@ func _build_left_rail() -> VBoxContainer:
 	rail.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rail.add_theme_constant_override("separation", 4)
 	rail.add_child(_build_brand())
+	rail.add_child(_build_utility())
 
 	var divider := ColorRect.new()
 	divider.custom_minimum_size = Vector2(0, 1)
@@ -496,7 +497,6 @@ func _build_right_column() -> VBoxContainer:
 	col.custom_minimum_size = Vector2(RIGHT_RAIL_WIDTH, 0)
 	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 8)
-	col.add_child(_build_utility())
 
 	# Everything below the utility row is one bottom-anchored stack: the hero
 	# selector sits directly above the start CTA and shares its bottom edge.
@@ -508,20 +508,20 @@ func _build_right_column() -> VBoxContainer:
 	col.add_child(_build_action_panel())
 	return col
 
-func _build_utility() -> GridContainer:
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6)
-	grid.add_child(_utility_button("音乐", _on_music))
-	grid.add_child(_utility_button("全屏", _on_fullscreen))
-	grid.add_child(_utility_button("设置", func(): settings_requested.emit()))
-	return grid
+func _build_utility() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.custom_minimum_size = Vector2(0, UTILITY_HEIGHT)
+	row.add_theme_constant_override("separation", 4)
+	row.add_child(_utility_button("音乐", _on_music))
+	row.add_child(_utility_button("全屏", _on_fullscreen))
+	row.add_child(_utility_button("设置", func(): settings_requested.emit()))
+	return row
 
 func _utility_button(text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(150, UTILITY_HEIGHT)
+	button.custom_minimum_size = Vector2(0, UTILITY_HEIGHT)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_font_size_override("font_size", 12)
 	button.add_theme_color_override("font_color", Color(0.95, 0.89, 0.75))

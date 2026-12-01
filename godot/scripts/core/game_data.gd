@@ -11,6 +11,18 @@ var heroes: Array = []              # hero dictionaries
 var presets: Array = []             # legal single-faction presets
 var trials: Array = []              # trial definitions
 var factions: Dictionary = {}       # faction -> presentation info
+
+const FACTION_DISPLAY := {
+	"玄门": "玄门",
+	"四海": "四海",
+	"山精": "沧澜山",
+	"九幽": "九幽谷",
+	"雷部": "紫霄阁",
+	"中立": "中立",
+}
+
+func faction_name(faction_key: String) -> String:
+	return String(FACTION_DISPLAY.get(faction_key, faction_key))
 var art: Dictionary = {}            # card id -> res:// path
 
 static func load_default() -> GameData:

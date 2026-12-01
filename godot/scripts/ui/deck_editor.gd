@@ -126,8 +126,9 @@ func _build_header() -> HBoxContainer:
 	faction_option.custom_minimum_size = Vector2(120, 40)
 	faction_option.add_theme_constant_override("icon_max_width", 18)
 	for f in rules.available_factions():
-		var faction_name := String(f)
-		var faction_tex := _badge_texture(faction_name)
+		var faction_key := String(f)
+		var faction_name := game_data.faction_name(faction_key)
+		var faction_tex := _badge_texture(faction_key)
 		if faction_tex != null:
 			faction_option.add_icon_item(faction_tex, faction_name)
 		else:
