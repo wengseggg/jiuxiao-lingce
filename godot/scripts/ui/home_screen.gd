@@ -82,12 +82,12 @@ func _build_ui() -> void:
 func _brand_panel() -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.position = Vector2(18, 12)
-	panel.size = Vector2(286, 66)
+	panel.size = Vector2(224, 60)
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.02, 0.06, 0.07, 0.72)
-	style.border_color = Color(0.72, 0.52, 0.25, 0.34)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(8)
+	style.bg_color = Color(0.02, 0.06, 0.07, 0.0)
+	style.border_color = Color(0, 0, 0, 0)
+	style.set_border_width_all(0)
+	style.set_corner_radius_all(0)
 	style.content_margin_left = 12
 	style.content_margin_right = 10
 	style.content_margin_top = 7
@@ -189,14 +189,14 @@ func _build_title() -> void:
 func _build_menu() -> void:
 	var panel := PanelContainer.new()
 	panel.position = Vector2(18, 88)
-	panel.size = Vector2(296, 570)
+	panel.size = Vector2(220, 570)
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.015, 0.035, 0.04, 0.78)
-	style.border_color = Color(0.22, 0.34, 0.30, 0.48)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(9)
-	style.content_margin_left = 10
-	style.content_margin_right = 10
+	style.bg_color = Color(0, 0, 0, 0)
+	style.border_color = Color(0, 0, 0, 0)
+	style.set_border_width_all(0)
+	style.set_corner_radius_all(0)
+	style.content_margin_left = 4
+	style.content_margin_right = 4
 	style.content_margin_top = 8
 	style.content_margin_bottom = 8
 	panel.add_theme_stylebox_override("panel", style)
@@ -246,8 +246,8 @@ func _group_label(text: String) -> Label:
 
 func _menu_entry(glyph: String, title: String, sub: String, action: Callable) -> Button:
 	var button := Button.new()
-	button.custom_minimum_size = Vector2(0, 52)
-	button.add_theme_stylebox_override("normal", _glass_style(Color(0.035, 0.075, 0.075, 0.64), Color(0.15, 0.26, 0.22, 0.62)))
+	button.custom_minimum_size = Vector2(0, 48)
+	button.add_theme_stylebox_override("normal", _glass_style(Color(0, 0, 0, 0), Color(0, 0, 0, 0)))
 	button.add_theme_stylebox_override("hover", _glass_style(Color(0.09, 0.15, 0.12, 0.9), Color("#c9973d")))
 	button.add_theme_stylebox_override("pressed", _glass_style(Color(0.05, 0.11, 0.10, 0.92), Color("#e8c574")))
 	button.add_theme_stylebox_override("focus", _glass_style(Color(0.05, 0.11, 0.10, 0.92), Color("#e8c574")))
@@ -276,7 +276,7 @@ func _menu_entry(glyph: String, title: String, sub: String, action: Callable) ->
 	row.add_child(words)
 	var title_label := Label.new()
 	title_label.text = title
-	title_label.add_theme_font_size_override("font_size", 16)
+	title_label.add_theme_font_size_override("font_size", 15)
 	title_label.add_theme_color_override("font_color", Color("#f1e2ba"))
 	title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_child(title_label)
@@ -358,12 +358,12 @@ func _build_action_panel() -> void:
 	panel.position = Vector2(932, 532)
 	panel.size = Vector2(330, 158)
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.015, 0.035, 0.04, 0.78)
-	style.border_color = Color(0.22, 0.34, 0.30, 0.48)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(9)
-	style.content_margin_left = 10
-	style.content_margin_right = 10
+	style.bg_color = Color(0, 0, 0, 0)
+	style.border_color = Color(0, 0, 0, 0)
+	style.set_border_width_all(0)
+	style.set_corner_radius_all(0)
+	style.content_margin_left = 4
+	style.content_margin_right = 4
 	style.content_margin_top = 8
 	style.content_margin_bottom = 8
 	panel.add_theme_stylebox_override("panel", style)
@@ -405,8 +405,8 @@ func _build_action_panel() -> void:
 	box.add_child(status_label)
 	var footer := Label.new()
 	footer.text = "原创东方神话卡牌 · 249 张卡池 · 30 张牌组 · AI 对战"
-	footer.position = Vector2(320, 690)
-	footer.size = Vector2(800, 20)
+	footer.position = Vector2(250, 690)
+	footer.size = Vector2(700, 20)
 	footer.add_theme_font_size_override("font_size", 10)
 	footer.add_theme_color_override("font_color", Color("#6f847d"))
 	add_child(footer)
