@@ -67,6 +67,12 @@ var turn_label: Label
 var end_button: Button
 var message_label: Label
 var vfx: BattleVfx
+const ZONE_ART_PATHS := {
+	"deck": "res://assets/ui/battle/zone_deck_3d.svg",
+	"extra": "res://assets/ui/battle/zone_realm_3d.svg",
+	"grave": "res://assets/ui/battle/zone_grave_3d.svg",
+	"hero": "res://assets/ui/battle/zone_hero_frame_3d.svg",
+}
 var _last_game_over := false
 var _seen_burned := 0
 var _drag_uid: int = -1
@@ -327,18 +333,30 @@ func _tile_origin(local: Rect2, tile_size: Vector2, flipped: bool) -> Vector2:
 		return local.position
 	return Vector2(tile_size.x - local.position.x - local.size.x, tile_size.y - local.position.y - local.size.y)
 
+func _zone_art(kind: String) -> Texture2D:
+	var path := String(ZONE_ART_PATHS.get(kind, ""))
+	if path == "" or not ResourceLoader.exists(path):
+		return null
+	return load(path) as Texture2D
+
 func _build_pile_tile(rect: Rect2, text: String, tint: Color, kind: String, flipped: bool) -> Label:
 	var tile := _panel_at(null, rect, Color(0.035, 0.075, 0.082, 0.74), Color(0.32, 0.46, 0.40, 0.48))
 	var tile_size := rect.size
-	var stack_rect := Rect2(Vector2((tile_size.x - 96.0) * 0.5, 6), Vector2(96, 58))
-	var icon_rect := Rect2(Vector2((tile_size.x - 92.0) * 0.5, 10), Vector2(92, 48))
-	var label_rect := Rect2(Vector2(4, 66), Vector2(tile_size.x - 8.0, 26))
-	if kind == "deck":
-		_pile_visual(tile, _tile_origin(stack_rect, tile_size, flipped), tint, -1.0 if flipped else 1.0)
-	else:
-		var glyph := "境" if kind == "extra" else "冥"
-		var shape := "circle" if kind == "extra" else "arch"
-		_relic_icon(tile, _tile_origin(icon_rect, tile_size, flipped), glyph, tint, shape)
+	var tall := tile_size.y > 140.0
+	var art_rect := Rect2(Vector2(6, 2), Vector2(tile_size.x - 12.0, 146)) if tall else Rect2(Vector2(8, 0), Vector2(tile_size.x - 16.0, 70))
+	var label_rect := Rect2(Vector2(4, 150), Vector2(tile_size.x - 8.0, 32)) if tall else Rect2(Vector2(4, 68), Vector2(tile_size.x - 8.0, 28))
+	var art := _zone_art(kind)
+	if art != null:
+		var art_rect_ctrl := TextureRect.new()
+		art_rect_ctrl.position = _tile_origin(art_rect, tile_size, flipped)
+		art_rect_ctrl.size = art_rect.size
+		art_rect_ctrl.texture = art
+		art_rect_ctrl.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art_rect_ctrl.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art_rect_ctrl.flip_h = flipped
+		art_rect_ctrl.flip_v = flipped
+		art_rect_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tile.add_child(art_rect_ctrl)
 	var label := Label.new()
 	label.text = text
 	label.position = _tile_origin(label_rect, tile_size, flipped)
@@ -379,6 +397,18 @@ func _build_hero_tile(rect: Rect2, side: String) -> void:
 	portrait_frame.add_theme_stylebox_override("panel", frame_style)
 	portrait_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tile.add_child(portrait_frame)
+	var frame_art := _zone_art("hero")
+	if frame_art != null:
+		var frame_overlay := TextureRect.new()
+		frame_overlay.position = portrait.position
+		frame_overlay.size = portrait_rect.size
+		frame_overlay.texture = frame_art
+		frame_overlay.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		frame_overlay.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		frame_overlay.flip_h = flipped
+		frame_overlay.flip_v = flipped
+		frame_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tile.add_child(frame_overlay)
 	var hp_bar := ProgressBar.new()
 	hp_bar.position = _tile_origin(hp_rect, tile_size, flipped)
 	hp_bar.size = hp_rect.size

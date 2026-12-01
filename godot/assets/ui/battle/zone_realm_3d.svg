@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="104" viewBox="0 0 256 104">
+  <defs>
+    <radialGradient id="void" cx="0.5" cy="0.45" r="0.55">
+      <stop offset="0" stop-color="#061014"/><stop offset="0.55" stop-color="#0a2c31"/><stop offset="1" stop-color="#123f45"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff0bf"/><stop offset="0.45" stop-color="#e8c574"/><stop offset="1" stop-color="#6f5220"/>
+    </linearGradient>
+    <linearGradient id="jade" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#dbfff7"/><stop offset="1" stop-color="#4bbdab"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#78e7d2" stop-opacity="0.55"/><stop offset="1" stop-color="#78e7d2" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="128" cy="94" rx="78" ry="7" fill="#000" opacity="0.5"/>
+  <ellipse cx="128" cy="52" rx="96" ry="44" fill="url(#glow)"/>
+  <ellipse cx="128" cy="52" rx="88" ry="38" fill="url(#void)" stroke="url(#ring)" stroke-width="3"/>
+  <ellipse cx="128" cy="52" rx="74" ry="31" fill="none" stroke="#78e7d2" stroke-width="1.6" opacity="0.62" stroke-dasharray="7 6"/>
+  <ellipse cx="128" cy="52" rx="59" ry="24" fill="none" stroke="url(#jade)" stroke-width="2.4" opacity="0.9"/>
+  <ellipse cx="128" cy="52" rx="43" ry="17" fill="none" stroke="#e8c574" stroke-width="1.4" opacity="0.7"/>
+  <path d="M128 20 L154 52 L128 84 L102 52 Z" fill="#061014" stroke="#e8c574" stroke-width="2.2" opacity="0.95"/>
+  <path d="M128 31 L145 52 L128 73 L111 52 Z" fill="url(#jade)" opacity="0.55" stroke="#d9fff5" stroke-width="1.4"/>
+  <path d="M128 40 L137 52 L128 64 L119 52 Z" fill="#e8fff9" opacity="0.9"/>
+  <g fill="#fff1c0">
+    <circle cx="128" cy="14" r="3"/><circle cx="214" cy="52" r="2.5"/><circle cx="42" cy="52" r="2.5"/><circle cx="128" cy="90" r="2.5"/>
+  </g>
+  <g fill="#78e7d2" opacity="0.85">
+    <circle cx="196" cy="30" r="1.8"/><circle cx="60" cy="74" r="1.8"/><circle cx="188" cy="76" r="1.5"/><circle cx="68" cy="28" r="1.5"/>
+  </g>
+</svg>

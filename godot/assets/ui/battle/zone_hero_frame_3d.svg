@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="132" viewBox="0 0 256 132">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff3c5"/><stop offset="0.28" stop-color="#e8c574"/><stop offset="0.62" stop-color="#8e6b28"/><stop offset="1" stop-color="#4d3711"/>
+    </linearGradient>
+    <linearGradient id="dark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1514" stop-opacity="0.9"/><stop offset="1" stop-color="#071116" stop-opacity="0.55"/>
+    </linearGradient>
+    <radialGradient id="gem" cx="0.4" cy="0.35" r="0.6">
+      <stop offset="0" stop-color="#f4fffb"/><stop offset="0.45" stop-color="#78e7d2"/><stop offset="1" stop-color="#1d6d62"/>
+    </radialGradient>
+  </defs>
+  <rect x="0" y="0" width="256" height="132" rx="8" fill="none" stroke="#030908" stroke-width="8" opacity="0.9"/>
+  <rect x="2" y="2" width="252" height="128" rx="7" fill="none" stroke="url(#gold)" stroke-width="5"/>
+  <rect x="8" y="8" width="240" height="116" rx="4" fill="none" stroke="#f7e7b4" stroke-width="1.2" opacity="0.4"/>
+  <path d="M0 0 H256 V18 Q226 26 196 18 Q166 10 128 18 Q90 10 60 18 Q30 26 0 18 Z" fill="url(#dark)"/>
+  <path d="M0 132 H256 V116 Q224 108 192 116 Q160 124 128 116 Q96 124 64 116 Q32 108 0 116 Z" fill="url(#dark)"/>
+  <g fill="url(#gold)" stroke="#3b2a0e" stroke-width="1.2">
+    <path d="M8 16 L24 8 L40 16 L40 34 L24 42 L8 34 Z"/>
+    <path d="M248 16 L232 8 L216 16 L216 34 L232 42 L248 34 Z"/>
+    <path d="M8 116 L24 108 L40 116 L40 134 L24 142 L8 134 Z" opacity="0.9"/>
+    <path d="M248 116 L232 108 L216 116 L216 134 L232 142 L248 134 Z" opacity="0.9"/>
+  </g>
+  <path d="M112 8 L128 18 L144 8 L136 26 L128 34 L120 26 Z" fill="url(#gold)" stroke="#3b2a0e" stroke-width="1.2"/>
+  <circle cx="128" cy="22" r="5" fill="url(#gem)" stroke="#f4e5b8" stroke-width="1"/>
+  <g fill="#f7e2a6" opacity="0.9">
+    <circle cx="8" cy="66" r="2.4"/><circle cx="248" cy="66" r="2.4"/><circle cx="8" cy="82" r="1.6"/><circle cx="248" cy="82" r="1.6"/>
+  </g>
+  <path d="M20 132 H236" stroke="url(#gold)" stroke-width="4" opacity="0.9"/>
+</svg>
