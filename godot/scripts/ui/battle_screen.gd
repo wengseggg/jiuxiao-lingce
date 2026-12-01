@@ -69,6 +69,10 @@ var message_label: Label
 var vfx: BattleVfx
 var _last_game_over := false
 var _seen_burned := 0
+var _drag_uid: int = -1
+var _drag_start: Vector2 = Vector2.ZERO
+var _drag_active: bool = false
+var _suppress_own_click: bool = false
 
 func _ready() -> void:
 	if game_data == null:
@@ -138,7 +142,7 @@ func _build_ui() -> void:
 	brand.text = "九霄灵策"
 	brand.position = Vector2(20, 5)
 	brand.size = Vector2(230, 30)
-	brand.add_theme_font_size_override("font_size", 24)
+	brand.add_theme_font_size_override("font_size", _font_size(24))
 	brand.add_theme_color_override("font_color", Color("#f1d79a"))
 	brand.add_theme_color_override("font_outline_color", Color("#071014"))
 	brand.add_theme_constant_override("outline_size", 4)
@@ -147,7 +151,7 @@ func _build_ui() -> void:
 	brand_sub.text = "JIU XIAO LING CE  ·  灵策对局"
 	brand_sub.position = Vector2(20, 35)
 	brand_sub.size = Vector2(220, 14)
-	brand_sub.add_theme_font_size_override("font_size", 9)
+	brand_sub.add_theme_font_size_override("font_size", _font_size(9))
 	brand_sub.add_theme_color_override("font_color", Color(0.63, 0.72, 0.65, 0.85))
 	add_child(brand_sub)
 	var badge := _panel_at(null, Rect2(360, 9, 320, 36), Color(0.07, 0.18, 0.20, 0.92), Color(0.48, 0.66, 0.55, 0.55))
@@ -157,31 +161,9 @@ func _build_ui() -> void:
 	turn_label.size = Vector2(304, 24)
 	turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	turn_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	turn_label.add_theme_font_size_override("font_size", 15)
+	turn_label.add_theme_font_size_override("font_size", _font_size(15))
 	turn_label.add_theme_color_override("font_color", Color("#ffe2a1"))
 	add_child(turn_label)
-	log_toggle = _top_bar_button("战报", Rect2(700, 9, 70, 36), Color("#78e7d2"))
-	log_toggle.pressed.connect(_toggle_log)
-	add_child(log_toggle)
-	end_button = Button.new()
-	end_button.text = "结束回合"
-	end_button.position = Vector2(776, 9)
-	end_button.size = Vector2(96, 36)
-	end_button.add_theme_font_size_override("font_size", 11)
-	end_button.add_theme_color_override("font_color", Color(0.06, 0.09, 0.08))
-	end_button.add_theme_color_override("font_disabled_color", Color(0.55, 0.60, 0.57))
-	end_button.add_theme_stylebox_override("normal", _action_style(Color(0.79, 0.59, 0.24), Color(1.0, 0.89, 0.63)))
-	end_button.add_theme_stylebox_override("hover", _action_style(Color(0.88, 0.68, 0.32), Color(1.0, 0.96, 0.85)))
-	end_button.add_theme_stylebox_override("pressed", _action_style(Color(0.60, 0.42, 0.16), Color(0.95, 0.87, 0.69)))
-	end_button.add_theme_stylebox_override("disabled", _action_style(Color(0.10, 0.15, 0.14, 0.85), Color(0.28, 0.36, 0.32, 0.8)))
-	end_button.pressed.connect(_on_end_turn)
-	add_child(end_button)
-	var hero_attack_button := _top_bar_button("法宝攻击", Rect2(878, 9, 92, 36), Color("#78e7d2"))
-	hero_attack_button.pressed.connect(_on_hero_attack)
-	add_child(hero_attack_button)
-	enemy_hero_button = _top_bar_button("攻击命火", Rect2(976, 9, 120, 36), Color("#ff9f9f"))
-	enemy_hero_button.pressed.connect(_on_enemy_target.bind(-1))
-	add_child(enemy_hero_button)
 	var new_button := _top_bar_button("新开一局", Rect2(1102, 9, 88, 36), Color("#e8c574"))
 	new_button.pressed.connect(new_game)
 	add_child(new_button)
@@ -193,91 +175,100 @@ func _build_ui() -> void:
 	_build_side_blocks()
 
 	# Center: enemy hand backs, support row, enemy board, divider, player board, support row, hand.
-	var enemy_hand_frame := _panel_at(null, Rect2(180, 56, 920, 44), Color(0.03, 0.08, 0.09, 0.66), Color(0.22, 0.36, 0.33, 0.46))
+	var enemy_hand_frame := _panel_at(null, Rect2(410, 56, 660, 44), Color(0.03, 0.08, 0.09, 0.66), Color(0.22, 0.36, 0.33, 0.46))
 	enemy_hand_row = HBoxContainer.new()
 	enemy_hand_row.position = Vector2(8, 6)
-	enemy_hand_row.size = Vector2(904, 32)
+	enemy_hand_row.size = Vector2(644, 32)
 	enemy_hand_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	enemy_hand_row.add_theme_constant_override("separation", 4)
 	enemy_hand_frame.add_child(enemy_hand_row)
 
-	enemy_zone_labels = _build_zone_row(Rect2(180, 104, 920, 28), true, enemy_zone_slots)
-	var enemy_frame := _panel_at(null, Rect2(180, 136, 920, 132), Color(0.10, 0.055, 0.055, 0.62), Color(0.85, 0.42, 0.32, 0.72))
+	enemy_zone_labels = _build_zone_row(Rect2(410, 104, 660, 28), true, enemy_zone_slots)
+	var enemy_frame := _panel_at(null, Rect2(410, 136, 660, 132), Color(0.10, 0.055, 0.055, 0.62), Color(0.85, 0.42, 0.32, 0.72))
 	enemy_board = HBoxContainer.new()
 	enemy_board.position = Vector2(8, 4)
-	enemy_board.size = Vector2(904, 124)
+	enemy_board.size = Vector2(644, 124)
 	enemy_board.alignment = BoxContainer.ALIGNMENT_CENTER
 	enemy_board.add_theme_constant_override("separation", 4)
 	enemy_frame.add_child(enemy_board)
 
-	var divider := _small_text("—  战 场  —", Vector2(180, 284), Vector2(920, 18), Color(0.63, 0.61, 0.46))
+	var divider := _small_text("—  战 场  —", Vector2(410, 284), Vector2(660, 18), Color(0.63, 0.61, 0.46))
 	divider.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var player_label := _small_text("你的场面  ·  点灵兽选中，再点敌方目标攻击", Vector2(180, 306), Vector2(920, 18), Color(0.56, 0.85, 0.64))
+	var player_label := _small_text("你的场面  ·  点灵兽选中，再点敌方目标攻击", Vector2(410, 306), Vector2(660, 18), Color(0.56, 0.85, 0.64))
 	player_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var player_frame := _panel_at(null, Rect2(180, 336, 920, 132), Color(0.035, 0.13, 0.10, 0.62), Color(0.34, 0.82, 0.55, 0.72))
+	var player_frame := _panel_at(null, Rect2(410, 336, 660, 132), Color(0.035, 0.13, 0.10, 0.62), Color(0.34, 0.82, 0.55, 0.72))
 	player_board = HBoxContainer.new()
 	player_board.position = Vector2(8, 4)
-	player_board.size = Vector2(904, 124)
+	player_board.size = Vector2(644, 124)
 	player_board.alignment = BoxContainer.ALIGNMENT_CENTER
 	player_board.add_theme_constant_override("separation", 4)
 	player_frame.add_child(player_board)
 
-	player_zone_labels = _build_zone_row(Rect2(180, 472, 920, 28), false, player_zone_slots)
+	player_zone_labels = _build_zone_row(Rect2(410, 472, 660, 28), false, player_zone_slots)
 
 	# 侧堆（卡组/秘境/冥府）与角色已在 _build_side_blocks 中作为独立块创建。
 
 	ability_row = HBoxContainer.new()
-	ability_row.position = Vector2(180, 504)
-	ability_row.size = Vector2(920, 30)
+	ability_row.position = Vector2(410, 504)
+	ability_row.size = Vector2(660, 30)
 	ability_row.add_theme_constant_override("separation", 5)
 	add_child(ability_row)
 	message_label = Label.new()
-	message_label.position = Vector2(180, 532)
-	message_label.size = Vector2(920, 18)
+	message_label.position = Vector2(410, 532)
+	message_label.size = Vector2(660, 18)
 	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	message_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	message_label.add_theme_font_size_override("font_size", 11)
+	message_label.add_theme_font_size_override("font_size", _font_size(11))
 	message_label.add_theme_color_override("font_color", Color("#ffd28a"))
 	add_child(message_label)
 	hand_box = Control.new()
-	hand_box.position = Vector2(180, 548)
-	hand_box.size = Vector2(920, 166)
+	hand_box.position = Vector2(410, 548)
+	hand_box.size = Vector2(660, 166)
 	hand_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hand_box)
 
-	# Right drawer: duel log, hidden until the top-bar "战报" button opens it.
-	log_panel = _panel_at(null, Rect2(880, 54, 384, 660), Color(0.018, 0.055, 0.062, 0.94), Color(0.30, 0.44, 0.38, 0.70))
-	log_panel.z_index = 1200
-	log_panel.visible = false
+	# Left: permanent duel log (old full log, restored on the left).
+	log_panel = _panel_at(null, Rect2(14, 54, 180, 660), Color(0.018, 0.055, 0.062, 0.92), Color(0.30, 0.44, 0.38, 0.58))
+	log_panel.z_index = 30
 	var log_label := Label.new()
 	log_label.text = "灵策记录"
-	log_label.position = Vector2(14, 10)
-	log_label.size = Vector2(356, 28)
-	log_label.add_theme_font_size_override("font_size", 17)
+	log_label.position = Vector2(12, 10)
+	log_label.size = Vector2(156, 28)
+	log_label.add_theme_font_size_override("font_size", _font_size(16))
 	log_label.add_theme_color_override("font_color", Color("#f1d79a"))
 	log_panel.add_child(log_label)
 	var log_sub := Label.new()
-	log_sub.text = "DUEL LOG  ·  对局记录"
-	log_sub.position = Vector2(15, 36)
-	log_sub.size = Vector2(356, 16)
-	log_sub.add_theme_font_size_override("font_size", 9)
+	log_sub.text = "DUEL LOG"
+	log_sub.position = Vector2(13, 36)
+	log_sub.size = Vector2(156, 16)
+	log_sub.add_theme_font_size_override("font_size", _font_size(9))
 	log_sub.add_theme_color_override("font_color", Color(0.55, 0.65, 0.60))
 	log_panel.add_child(log_sub)
 	log_view = RichTextLabel.new()
-	log_view.position = Vector2(12, 58)
-	log_view.size = Vector2(360, 560)
+	log_view.position = Vector2(10, 58)
+	log_view.size = Vector2(160, 588)
 	log_view.scroll_following = true
 	log_view.clip_contents = true
-	log_view.add_theme_font_size_override("normal_font_size", 11)
+	log_view.add_theme_font_size_override("normal_font_size", _font_size(10))
 	log_view.add_theme_color_override("default_color", Color(0.78, 0.84, 0.78))
 	log_panel.add_child(log_view)
-	var log_hint := Label.new()
-	log_hint.text = "点顶栏「战报」收起"
-	log_hint.position = Vector2(12, 626)
-	log_hint.size = Vector2(360, 20)
-	log_hint.add_theme_font_size_override("font_size", 9)
-	log_hint.add_theme_color_override("font_color", Color(0.55, 0.65, 0.60))
-	log_panel.add_child(log_hint)
+
+	# 结束回合固定在战场中央右侧。
+	end_button = Button.new()
+	end_button.text = "结束回合"
+	end_button.position = Vector2(950, 278)
+	end_button.size = Vector2(120, 40)
+	end_button.z_index = 60
+	end_button.add_theme_font_size_override("font_size", _font_size(12))
+	end_button.add_theme_color_override("font_color", Color(0.06, 0.09, 0.08))
+	end_button.add_theme_color_override("font_disabled_color", Color(0.55, 0.60, 0.57))
+	end_button.add_theme_stylebox_override("normal", _action_style(Color(0.79, 0.59, 0.24), Color(1.0, 0.89, 0.63)))
+	end_button.add_theme_stylebox_override("hover", _action_style(Color(0.88, 0.68, 0.32), Color(1.0, 0.96, 0.85)))
+	end_button.add_theme_stylebox_override("pressed", _action_style(Color(0.60, 0.42, 0.16), Color(0.95, 0.87, 0.69)))
+	end_button.add_theme_stylebox_override("disabled", _action_style(Color(0.10, 0.15, 0.14, 0.85), Color(0.28, 0.36, 0.32, 0.8)))
+	end_button.pressed.connect(_on_end_turn)
+	add_child(end_button)
+
 	vfx = BattleVfx.new()
 	add_child(vfx)
 	_build_mulligan_layer()
@@ -294,10 +285,10 @@ func _build_side_blocks() -> void:
 	# 我方左列：秘境（上）/ 冥府（下）；右列：卡组（上）/ 角色（下）。
 	# 敌方镜像后：左列上方为其角色/卡组，右列上方为其冥府/秘境。
 	var design := Vector2(1280, 720)
-	var cell := 112.0
+	var cell := 180.0
 	var pile_h := 100.0
 	var hero_h := 188.0
-	var left_x := 14.0
+	var left_x := 210.0
 	var right_x := design.x - 14.0 - cell
 	var mid_y := 368.0
 	var low_y := 474.0
@@ -333,8 +324,8 @@ func _tile_origin(local: Rect2, tile_size: Vector2, flipped: bool) -> Vector2:
 func _build_pile_tile(rect: Rect2, text: String, tint: Color, kind: String, flipped: bool) -> Label:
 	var tile := _panel_at(null, rect, Color(0.035, 0.075, 0.082, 0.74), Color(0.32, 0.46, 0.40, 0.48))
 	var tile_size := rect.size
-	var stack_rect := Rect2(Vector2(32, 6), Vector2(48, 58))
-	var icon_rect := Rect2(Vector2(33, 10), Vector2(46, 48))
+	var stack_rect := Rect2(Vector2((tile_size.x - 96.0) * 0.5, 6), Vector2(96, 58))
+	var icon_rect := Rect2(Vector2((tile_size.x - 92.0) * 0.5, 10), Vector2(92, 48))
 	var label_rect := Rect2(Vector2(4, 66), Vector2(tile_size.x - 8.0, 26))
 	if kind == "deck":
 		_pile_visual(tile, _tile_origin(stack_rect, tile_size, flipped), tint, -1.0 if flipped else 1.0)
@@ -348,7 +339,7 @@ func _build_pile_tile(rect: Rect2, text: String, tint: Color, kind: String, flip
 	label.size = label_rect.size
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 9)
+	label.add_theme_font_size_override("font_size", _font_size(9))
 	label.add_theme_color_override("font_color", Color("#e3d3a0"))
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tile.add_child(label)
@@ -358,12 +349,12 @@ func _build_hero_tile(rect: Rect2, side: String) -> void:
 	var flipped: bool = side == "enemy"
 	var tile_size := rect.size
 	var tile := _panel_at(null, rect, Color(0.045, 0.09, 0.095, 0.80), Color(0.42, 0.52, 0.42, 0.55))
-	var portrait_rect := Rect2(Vector2(10, 4), Vector2(92, 80))
-	var hp_rect := Rect2(Vector2(10, 86), Vector2(92, 7))
-	var mana_rect := Rect2(Vector2(10, 95), Vector2(92, 5))
-	var status_rect := Rect2(Vector2(4, 102), Vector2(tile_size.x - 8.0, 44))
-	var shield_rect := Rect2(Vector2(14, 150), Vector2(84, 14))
-	var crystal_rect := Rect2(Vector2(8, 168), Vector2(96, 9))
+	var portrait_rect := Rect2(Vector2(4, 4), Vector2(tile_size.x - 8.0, 88))
+	var hp_rect := Rect2(Vector2(4, 96), Vector2(tile_size.x - 8.0, 7))
+	var mana_rect := Rect2(Vector2(4, 105), Vector2(tile_size.x - 8.0, 5))
+	var status_rect := Rect2(Vector2(4, 116), Vector2(tile_size.x - 8.0, 34))
+	var shield_rect := Rect2(Vector2((tile_size.x - 150.0) * 0.5, 154), Vector2(150, 14))
+	var crystal_rect := Rect2(Vector2((tile_size.x - 164.0) * 0.5, 172), Vector2(164, 9))
 	var portrait := TextureRect.new()
 	portrait.position = _tile_origin(portrait_rect, tile_size, flipped)
 	portrait.size = portrait_rect.size
@@ -404,7 +395,7 @@ func _build_hero_tile(rect: Rect2, side: String) -> void:
 	status.position = _tile_origin(status_rect, tile_size, flipped)
 	status.size = status_rect.size
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	status.add_theme_font_size_override("font_size", 8)
+	status.add_theme_font_size_override("font_size", _font_size(8))
 	status.add_theme_color_override("font_color", Color("#f0c8c0") if flipped else Color("#c7f0d3"))
 	tile.add_child(status)
 	var shields := _make_shield_row(_tile_origin(shield_rect, tile_size, flipped), 5, tile, Vector2(10, 14), 3)
@@ -439,7 +430,7 @@ func _pile_visual(parent: Control, origin: Vector2, tint: Color, dir: float = 1.
 		parent.add_child(card)
 		var mark := Label.new()
 		mark.text = "策"
-		mark.add_theme_font_size_override("font_size", 16)
+		mark.add_theme_font_size_override("font_size", _font_size(16))
 		mark.add_theme_color_override("font_color", Color(1, 0.88, 0.58, 0.55))
 		mark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -461,7 +452,7 @@ func _relic_icon(parent: Control, origin: Vector2, glyph: String, tint: Color, s
 	parent.add_child(panel)
 	var label := Label.new()
 	label.text = glyph
-	label.add_theme_font_size_override("font_size", 16)
+	label.add_theme_font_size_override("font_size", _font_size(16))
 	label.add_theme_color_override("font_color", Color("#ffe2a1"))
 	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -481,7 +472,7 @@ func _make_shield_row(origin: Vector2, count: int, parent: Control, pip_size: Ve
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var mark := Label.new()
 		mark.text = "◇"
-		mark.add_theme_font_size_override("font_size", 9)
+		mark.add_theme_font_size_override("font_size", _font_size(9))
 		mark.add_theme_color_override("font_color", Color("#ffe2a1"))
 		mark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -563,7 +554,7 @@ func _build_zone_row(rect: Rect2, reverse: bool = false, slots_out: Array = []) 
 		label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		label.add_theme_font_size_override("font_size", 9)
+		label.add_theme_font_size_override("font_size", _font_size(9))
 		label.add_theme_color_override("font_color", Color(0.62, 0.68, 0.62))
 		label.clip_text = true
 		slot.add_child(label)
@@ -628,7 +619,7 @@ func _small_text(text: String, pos: Vector2, size: Vector2, color: Color) -> Lab
 	label.text = text
 	label.position = pos
 	label.size = size
-	label.add_theme_font_size_override("font_size", 10)
+	label.add_theme_font_size_override("font_size", _font_size(10))
 	label.add_theme_color_override("font_color", color)
 	add_child(label)
 	return label
@@ -803,7 +794,7 @@ func _show_settlement() -> void:
 	if engine != null:
 		turn_no = int(engine.state.get("turn_no", engine.state.get("round", 0)))
 	info.text = "结果：投降 · 失败\n回合：%d\n本局已结束，返回主界面后可重新开始。" % turn_no
-	info.add_theme_font_size_override("font_size", 16)
+	info.add_theme_font_size_override("font_size", _font_size(16))
 	info.add_theme_color_override("font_color", Color("#e8f3ea"))
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(info)
@@ -832,7 +823,7 @@ func _apply_wide_layout() -> void:
 		var c := child as Control
 		var base: Rect2 = c.get_meta("jx_base_rect")
 		if c == log_panel:
-			c.position.x = vw - 400.0
+			c.position.x = 14.0
 		elif base.size.x >= 1200.0 and base.position.y < 70.0 and base.size.y <= 80.0:
 			c.size.x = 1280.0 + dx
 		elif base.size.x >= 1200.0:
@@ -846,12 +837,16 @@ func _apply_wide_layout() -> void:
 		else:
 			c.position.x = base.position.x + dx * 0.5
 
+func _font_size(base: int) -> int:
+	# 战场文字整体放大；所有显式字号都从这里换算。
+	return int(round(float(base) * 1.22))
+
 func _top_bar_button(label_text: String, rect: Rect2, accent: Color) -> Button:
 	var button := Button.new()
 	button.text = label_text
 	button.position = rect.position
 	button.size = rect.size
-	button.add_theme_font_size_override("font_size", 11)
+	button.add_theme_font_size_override("font_size", _font_size(11))
 	button.add_theme_color_override("font_color", accent)
 	button.add_theme_color_override("font_disabled_color", Color(0.55, 0.60, 0.57))
 	button.add_theme_stylebox_override("normal", _action_style(Color(0.035, 0.075, 0.077, 0.90), Color(accent.r, accent.g, accent.b, 0.55)))
@@ -921,12 +916,12 @@ func _modal_root(layer: Control, panel_size: Vector2) -> VBoxContainer:
 func _modal_heading(box: VBoxContainer, kicker: String, title_text: String, hint_text: String) -> void:
 	var kicker_label := Label.new()
 	kicker_label.text = kicker
-	kicker_label.add_theme_font_size_override("font_size", 10)
+	kicker_label.add_theme_font_size_override("font_size", _font_size(10))
 	kicker_label.add_theme_color_override("font_color", Color("#78e7d2"))
 	box.add_child(kicker_label)
 	var title := Label.new()
 	title.text = title_text
-	title.add_theme_font_size_override("font_size", 26)
+	title.add_theme_font_size_override("font_size", _font_size(26))
 	title.add_theme_color_override("font_color", Color("#e8c574"))
 	box.add_child(title)
 	var rule := ColorRect.new()
@@ -937,7 +932,7 @@ func _modal_heading(box: VBoxContainer, kicker: String, title_text: String, hint
 	if hint_text != "":
 		var hint := Label.new()
 		hint.text = hint_text
-		hint.add_theme_font_size_override("font_size", 12)
+		hint.add_theme_font_size_override("font_size", _font_size(12))
 		hint.add_theme_color_override("font_color", Color("#9fb1ad"))
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(hint)
@@ -984,12 +979,12 @@ func _show_card_detail(card_id: String) -> void:
 		int(card_data.get("cost", 0)), String(card_data.get("type", "")),
 		int(card_data.get("atk", 0)), int(card_data.get("hp", 0)),
 	]
-	meta.add_theme_font_size_override("font_size", 16)
+	meta.add_theme_font_size_override("font_size", _font_size(16))
 	meta.add_theme_color_override("font_color", Color("#e8c574"))
 	info.add_child(meta)
 	var text := Label.new()
 	text.text = String(card_data.get("text", ""))
-	text.add_theme_font_size_override("font_size", 18)
+	text.add_theme_font_size_override("font_size", _font_size(18))
 	text.add_theme_color_override("font_color", Color("#e8f3ea"))
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1179,7 +1174,7 @@ func _fill_slots(box: HBoxContainer, board: Array, own: bool) -> void:
 		else:
 			var empty := Label.new()
 			empty.text = ["Ⅰ", "Ⅱ", "Ⅲ", "Ⅳ", "Ⅴ"][i]
-			empty.add_theme_font_size_override("font_size", 20)
+			empty.add_theme_font_size_override("font_size", _font_size(20))
 			empty.add_theme_color_override("font_color", Color(0.24, 0.34, 0.31, 0.75))
 			empty.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 			empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1233,7 +1228,7 @@ func _play_burn_effect(card_id: String) -> void:
 	burn_label.position = hand_center + Vector2(-70, -84)
 	burn_label.size = Vector2(140, 28)
 	burn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	burn_label.add_theme_font_size_override("font_size", 16)
+	burn_label.add_theme_font_size_override("font_size", _font_size(16))
 	burn_label.add_theme_color_override("font_color", Color("#ff9b7a"))
 	burn_label.add_theme_color_override("font_outline_color", Color("#0a0f12"))
 	burn_label.add_theme_constant_override("outline_size", 4)
@@ -1265,7 +1260,7 @@ func _spawn_float(text: String, color: Color) -> void:
 		return
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", 26)
+	label.add_theme_font_size_override("font_size", _font_size(26))
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_outline_color", Color("#0a0f12"))
 	label.add_theme_constant_override("outline_size", 5)
@@ -1404,7 +1399,7 @@ func _refresh() -> void:
 		mark.text = "灵"
 		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		mark.add_theme_font_size_override("font_size", 12)
+		mark.add_theme_font_size_override("font_size", _font_size(12))
 		mark.add_theme_color_override("font_color", Color("#d6c17b"))
 		back.add_child(mark)
 		enemy_hand_row.add_child(back)
@@ -1416,7 +1411,7 @@ func _refresh() -> void:
 			var ability := Button.new()
 			ability.text = ACTIVE_ABILITY_LABELS[active_id]
 			ability.custom_minimum_size = Vector2(96, 30)
-			ability.add_theme_font_size_override("font_size", 11)
+			ability.add_theme_font_size_override("font_size", _font_size(11))
 			ability.add_theme_color_override("font_color", Color("#78e7d2"))
 			ability.add_theme_stylebox_override("normal", _action_style(Color(0.035, 0.12, 0.10, 0.95), Color(0.47, 0.91, 0.82)))
 			ability.add_theme_stylebox_override("hover", _action_style(Color(0.06, 0.18, 0.15, 0.98), Color(0.62, 0.96, 0.88)))
@@ -1430,7 +1425,7 @@ func _refresh() -> void:
 			var field_name := String(game_data.card(field_id).get("name", field_id))
 			field_button.text = "领域 · %s" % field_name
 			field_button.custom_minimum_size = Vector2(150, 30)
-			field_button.add_theme_font_size_override("font_size", 11)
+			field_button.add_theme_font_size_override("font_size", _font_size(11))
 			field_button.add_theme_color_override("font_color", Color("#e8c574"))
 			field_button.add_theme_stylebox_override("normal", _action_style(Color(0.10, 0.085, 0.045, 0.95), Color(0.72, 0.60, 0.32)))
 			field_button.add_theme_stylebox_override("hover", _action_style(Color(0.18, 0.14, 0.06, 0.98), Color(0.91, 0.77, 0.45)))
@@ -1453,7 +1448,7 @@ func _refresh() -> void:
 			var special := Button.new()
 			special.text = "特殊召唤"
 			special.custom_minimum_size = Vector2(84, 22)
-			special.add_theme_font_size_override("font_size", 10)
+			special.add_theme_font_size_override("font_size", _font_size(10))
 			special.add_theme_color_override("font_color", Color("#e8c574"))
 			special.add_theme_stylebox_override("normal", _action_style(Color(0.10, 0.085, 0.045, 0.95), Color(0.72, 0.60, 0.32)))
 			special.add_theme_stylebox_override("hover", _action_style(Color(0.18, 0.14, 0.06, 0.98), Color(0.91, 0.77, 0.45)))
@@ -1512,6 +1507,63 @@ func _clear(node: Node) -> void:
 	for child in node.get_children():
 		child.queue_free()
 
+func _input(event: InputEvent) -> void:
+	if engine == null or bool(engine.state.get("game_over", false)):
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_begin_unit_drag(event.position)
+		else:
+			_end_unit_drag(event.position)
+	elif event is InputEventScreenTouch:
+		if event.pressed:
+			_begin_unit_drag(event.position)
+		else:
+			_end_unit_drag(event.position)
+
+func _unit_uid_at(box: HBoxContainer, pos: Vector2) -> int:
+	if box == null or engine == null:
+		return -1
+	var board: Array = Array(engine.state["player"]["board"]) if box == player_board else Array(engine.state["enemy"]["board"])
+	for i in range(mini(board.size(), box.get_child_count())):
+		var slot := box.get_child(i) as Control
+		if slot == null or slot.get_child_count() == 0:
+			continue
+		var card := slot.get_child(0) as Control
+		if card is Button and card.get_global_rect().has_point(pos):
+			return int(board[i].get("uid", -1))
+	return -1
+
+func _begin_unit_drag(pos: Vector2) -> void:
+	var uid := _unit_uid_at(player_board, pos)
+	if uid < 0:
+		return
+	_drag_uid = uid
+	_drag_start = pos
+	_drag_active = true
+
+func _end_unit_drag(pos: Vector2) -> void:
+	if not _drag_active:
+		return
+	var uid := _drag_uid
+	var start := _drag_start
+	_drag_active = false
+	_drag_uid = -1
+	if pos.distance_to(start) < 16.0:
+		return
+	_suppress_own_click = true
+	selected_unit = uid
+	var target := _unit_uid_at(enemy_board, pos)
+	if target < 0:
+		if Array(engine.state["enemy"]["board"]).is_empty():
+			_on_enemy_target(-1)
+		else:
+			selected_unit = -1
+			message_label.text = "拖到敌方灵兽上再松手。"
+			_refresh()
+		return
+	_on_enemy_target(target)
+
 func _on_hand_card(index: int) -> void:
 	if engine == null:
 		return
@@ -1545,8 +1597,22 @@ func _animate_play(card_id: String, from: Vector2) -> void:
 
 
 func _on_own_unit(uid: int) -> void:
-	selected_unit = -1 if selected_unit == uid else uid
-	message_label.text = "已选中灵兽，点敌方灵兽或命火攻击。" if selected_unit >= 0 else "已取消选中。"
+	if _suppress_own_click:
+		_suppress_own_click = false
+		return
+	if engine == null:
+		return
+	if selected_unit == uid:
+		selected_unit = -1
+		message_label.text = "已取消选中。"
+		_refresh()
+		return
+	selected_unit = uid
+	# 对面空场：点一下己方灵兽，默认直接攻击对方玩家。
+	if Array(engine.state["enemy"]["board"]).is_empty():
+		_on_enemy_target(-1)
+		return
+	message_label.text = "已选中灵兽，点敌方灵兽攻击。"
 	_refresh()
 
 func _on_enemy_target(uid: int) -> void:
