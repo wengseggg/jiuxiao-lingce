@@ -42,7 +42,7 @@ func _run() -> void:
 		and LayoutChecks.find_label(screen, "卡牌图鉴") != null \
 		and screen.search_edit != null and screen.type_filter != null \
 		and screen.faction_filter != null and screen.cost_filter != null \
-		and screen.grid.columns == 6 \
+		and screen.grid.columns == 4 \
 		and LayoutChecks.has_scroll(screen)
 
 	# 卡面字段：费用 / 名称 / 类型 / 攻命 / 「详」/ 门派徽记不遮字。

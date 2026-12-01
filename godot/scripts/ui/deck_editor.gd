@@ -20,8 +20,8 @@ const FACTION_BADGE := {
 	"雷部": "res://assets/ui/badges/badge_thunder.svg",
 	"中立": "res://assets/ui/badges/badge_neutral.svg",
 }
-const POOL_COLUMNS := 5
-const POOL_CARD_SIZE := Vector2(150, 112)
+const POOL_COLUMNS := 4
+const POOL_CARD_SIZE := Vector2(188, 250)
 const DECK_PANEL_WIDTH := 384.0
 const LIST_ROW_HEIGHT := 34
 

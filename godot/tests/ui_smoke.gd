@@ -37,7 +37,7 @@ func _run() -> void:
 	var layout_ok: bool = LayoutChecks.has_full_backdrop(editor, VIEW) \
 		and bounds.is_empty() and blacks.is_empty() \
 		and LayoutChecks.find_label(editor, "卡组编成") != null \
-		and editor.pool_box is GridContainer and editor.pool_box.columns == 5 \
+		and editor.pool_box is GridContainer and editor.pool_box.columns == 4 \
 		and editor.deck_box != null and editor.extra_box != null \
 		and LayoutChecks.find_button(editor.pool_box, "详") != null \
 		and LayoutChecks.has_scroll(editor)

@@ -969,7 +969,7 @@ func _show_card_detail(card_id: String) -> void:
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(row)
 	var face := CardViewScript.new()
-	face.setup(card_id, card_data, _card_art(card_id), Vector2(280, 210), true)
+	face.setup(card_id, card_data, _card_art(card_id), Vector2(232, 300), true)
 	row.add_child(face)
 	var info := VBoxContainer.new()
 	info.add_theme_constant_override("separation", 8)
@@ -1028,7 +1028,7 @@ func _show_choice() -> void:
 		var card_id := String(entries[i])
 		var card_data := game_data.card(card_id)
 		var card := CardViewScript.new()
-		card.setup(card_id, card_data, _card_art(card_id), Vector2(132, 99), true)
+		card.setup(card_id, card_data, _card_art(card_id), Vector2(112, 148), true)
 		card.pressed.connect(_on_choice_pick.bind(i))
 		card.connect("detail_requested", Callable(self, "_show_card_detail"))
 		cards.add_child(card)
@@ -1059,7 +1059,7 @@ func _show_mulligan() -> void:
 		var card_id := String(p["hand"][i])
 		var card_data := game_data.card(card_id)
 		var card := CardViewScript.new()
-		card.setup(card_id, card_data, _card_art(card_id), Vector2(132, 99), true)
+		card.setup(card_id, card_data, _card_art(card_id), Vector2(112, 148), true)
 		card.pressed.connect(_toggle_mulligan.bind(i, card))
 		card.connect("detail_requested", Callable(self, "_show_card_detail"))
 		cards.add_child(card)
@@ -1166,7 +1166,7 @@ func _fill_slots(box: HBoxContainer, board: Array, own: bool) -> void:
 			var unit: Dictionary = board[i]
 			var card: Button = _unit_card(unit, own, targetable_ids.has(int(unit.get("uid", -1))))
 			card.position = Vector2(1, 1)
-			card.size = Vector2(104, 78)
+			card.size = Vector2(88, 116)
 			if own:
 				card.pressed.connect(_on_own_unit.bind(int(unit["uid"])))
 			else:
@@ -1193,7 +1193,7 @@ func _unit_card(unit: Dictionary, own: bool, targetable: bool = false) -> Button
 	if String(card_data.get("tribe", "")).contains("龙"):
 		keywords.append("dragon")
 	var card := CardViewScript.new()
-	card.setup(card_id, card_data, _card_art(card_id), Vector2(104, 78), true, keywords)
+	card.setup(card_id, card_data, _card_art(card_id), Vector2(88, 116), true, keywords)
 	card.set_selected(own and selected_unit == int(unit.get("uid", -1)))
 	card.set_targetable(not own and targetable)
 	card.set_exhausted(bool(unit.get("exhausted", false)))
@@ -1212,7 +1212,7 @@ func _play_burn_effect(card_id: String) -> void:
 		return
 	var card_data: Dictionary = game_data.card(card_id)
 	var face := CardViewScript.new()
-	face.setup(card_id, card_data, _card_art(card_id), Vector2(96, 72), true)
+	face.setup(card_id, card_data, _card_art(card_id), Vector2(86, 112), true)
 	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	face.z_index = 2500
 	var deck_center: Vector2 = player_deck_label.get_global_rect().get_center()
@@ -1439,12 +1439,12 @@ func _refresh() -> void:
 		var wrap := VBoxContainer.new()
 		wrap.add_theme_constant_override("separation", 2)
 		var button := CardViewScript.new()
-		button.setup(card_id, card_data, _card_art(card_id), Vector2(128, 96), true)
+		button.setup(card_id, card_data, _card_art(card_id), Vector2(110, 146), true)
 		button.set_unplayable(s["turn"] != "player" or engine.cost_of("player", card_id) > int(p["mana"]) or bool(s["game_over"]))
 		button.pressed.connect(_on_hand_card.bind(i))
 		button.connect("detail_requested", Callable(self, "_show_card_detail"))
-		wrap.custom_minimum_size = Vector2(128, 96)
-		wrap.size = Vector2(128, 96)
+		wrap.custom_minimum_size = Vector2(110, 146)
+		wrap.size = Vector2(110, 146)
 		wrap.add_child(button)
 		if engine.can_special_summon("player", i):
 			var special := Button.new()
@@ -1529,8 +1529,8 @@ func _animate_play(card_id: String, from: Vector2) -> void:
 		vfx.play("card_play", Vector2(640, 402), {"from": from})
 	AudioManager.sfx("summon")
 	var overlay := CardViewScript.new()
-	overlay.setup(card_id, game_data.card(card_id), _card_art(card_id), Vector2(120, 90), true)
-	overlay.size = Vector2(120, 90)
+	overlay.setup(card_id, game_data.card(card_id), _card_art(card_id), Vector2(108, 126), true)
+	overlay.size = Vector2(108, 126)
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.z_index = 800
 	overlay.global_position = from - Vector2(54, 63)

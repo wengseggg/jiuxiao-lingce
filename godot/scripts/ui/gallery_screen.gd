@@ -7,7 +7,7 @@ extends Control
 const CardViewScript := preload("res://scripts/ui/card_view.gd")
 const UIThemeScript := preload("res://scripts/ui/ui_theme.gd")
 
-const CARD_SIZE := Vector2(184, 138)
+const CARD_SIZE := Vector2(220, 293)
 
 signal close_requested
 
@@ -91,7 +91,7 @@ func _build_ui() -> void:
 	grid_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(grid_pad)
 	grid = GridContainer.new()
-	grid.columns = 6
+	grid.columns = 4
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 12)
@@ -187,7 +187,7 @@ func _show_detail(card_id: String) -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	detail_layer.add_child(center)
 	var panel := UIThemeScript.panel("raised")
-	panel.custom_minimum_size = Vector2(980, 560)
+	panel.custom_minimum_size = Vector2(900, 620)
 	center.add_child(panel)
 
 	var margin := MarginContainer.new()
@@ -199,7 +199,7 @@ func _show_detail(card_id: String) -> void:
 	margin.add_child(row)
 
 	# 左侧大卡：名字左上、修为右上、攻/命左右下角，和卡面同一套锚点。
-	var preview := _build_detail_card(card_id, Vector2(600, 450))
+	var preview := _build_detail_card(card_id, Vector2(400, 540))
 	row.add_child(preview)
 
 	var data := game_data.card(card_id)
