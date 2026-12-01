@@ -844,8 +844,6 @@ func _capture_base_layout() -> void:
 			c.set_meta("jx_base_rect", Rect2(c.position, c.size))
 
 func _apply_wide_layout() -> void:
-	if engine == null:
-		return
 	var vw := get_viewport_rect().size.x
 	var dx := maxf(0.0, vw - 1280.0)
 	for child in get_children():

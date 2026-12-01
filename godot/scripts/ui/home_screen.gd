@@ -45,6 +45,12 @@ var preset_caption: Label
 var preset_tagline: Label
 var status_label: Label
 var start_button: Button
+var account_layer: Control
+var account_user: String = ""
+var account_message: Label
+var account_mode: String = "login"
+var accounts: Dictionary = {}
+const ACCOUNT_PATH := "user://accounts.json"
 var badge_cache: Dictionary = {}
 
 func _ready() -> void:
@@ -52,6 +58,7 @@ func _ready() -> void:
 		game_data = GameData.load_default()
 	selected_hero_id = "qinglan"
 	_build_ui()
+	_load_accounts()
 	_sync_selected_preset()
 	_apply_preset_highlight()
 	_refresh_hero_state()
@@ -92,30 +99,34 @@ func _build_ui() -> void:
 	rail.offset_bottom = -14
 	add_child(rail)
 
+	# 音乐 / 全屏 / 设置：右上角同一水平线。
+	var utility := _build_utility()
+	utility.anchor_left = 1.0
+	utility.anchor_right = 1.0
+	utility.anchor_top = 0.0
+	utility.anchor_bottom = 0.0
+	utility.offset_left = -240
+	utility.offset_right = -14
+	utility.offset_top = 14
+	utility.offset_bottom = 44
+	add_child(utility)
+	_build_account_layer()
+
 func _build_background() -> void:
 	var base := ColorRect.new()
 	base.color = Color(0.02, 0.04, 0.05)
 	base.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(base)
 
-	var bg_path := SCENE_PHOTO if ResourceLoader.exists(SCENE_PHOTO) else HERO_ART
-	if ResourceLoader.exists(bg_path):
+	# 主界面只用「女法师 + 龙」原画；不再叠 AI 山门/云海图。
+	if ResourceLoader.exists(HERO_ART):
 		var bg := TextureRect.new()
-		bg.texture = load(bg_path)
+		bg.texture = load(HERO_ART)
 		bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		bg.modulate = Color(1.0, 1.0, 1.0, 1.0)
 		add_child(bg)
-
-	if bg_path == SCENE_PHOTO and ResourceLoader.exists(HERO_ART):
-		var hero_overlay := TextureRect.new()
-		hero_overlay.texture = load(HERO_ART)
-		hero_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		hero_overlay.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		hero_overlay.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		hero_overlay.modulate = Color(0.90, 0.95, 1.0, 0.10)
-		add_child(hero_overlay)
 
 	# Soft scrims live inside their own layer, so the left menu zone stays the
 	# only narrow left-edge Control of the home screen.
@@ -125,7 +136,7 @@ func _build_background() -> void:
 	add_child(atmosphere)
 
 	var left_scrim := ColorRect.new()
-	left_scrim.color = Color(0.015, 0.035, 0.045, 0.28)
+	left_scrim.color = Color(0.015, 0.035, 0.045, 0.24)
 	left_scrim.anchor_left = 0.0
 	left_scrim.anchor_right = 0.255
 	left_scrim.anchor_top = 0.0
@@ -134,7 +145,7 @@ func _build_background() -> void:
 	atmosphere.add_child(left_scrim)
 
 	var bottom_scrim := ColorRect.new()
-	bottom_scrim.color = Color(0.015, 0.035, 0.045, 0.46)
+	bottom_scrim.color = Color(0.015, 0.035, 0.045, 0.40)
 	bottom_scrim.anchor_left = 0.0
 	bottom_scrim.anchor_right = 1.0
 	bottom_scrim.anchor_top = 0.71
@@ -143,7 +154,7 @@ func _build_background() -> void:
 	atmosphere.add_child(bottom_scrim)
 
 	var top_scrim := ColorRect.new()
-	top_scrim.color = Color(0.015, 0.035, 0.045, 0.18)
+	top_scrim.color = Color(0.015, 0.035, 0.045, 0.16)
 	top_scrim.anchor_left = 0.0
 	top_scrim.anchor_right = 1.0
 	top_scrim.anchor_top = 0.0
@@ -153,9 +164,6 @@ func _build_background() -> void:
 
 	_add_corner_decor(atmosphere)
 
-## Gold L-shaped corner ornaments (top-left + flipped bottom-left). They stay in
-## the atmosphere layer at low alpha, so they dress the art without adding a
-## black backdrop and never intercept clicks.
 func _add_corner_decor(atmosphere: Control) -> void:
 	if not ResourceLoader.exists(CORNER_DECOR):
 		return
@@ -199,7 +207,6 @@ func _build_left_rail() -> VBoxContainer:
 	rail.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rail.add_theme_constant_override("separation", 4)
 	rail.add_child(_build_brand())
-	rail.add_child(_build_utility())
 
 	var divider := ColorRect.new()
 	divider.custom_minimum_size = Vector2(0, 1)
@@ -207,7 +214,7 @@ func _build_left_rail() -> VBoxContainer:
 	rail.add_child(divider)
 
 	rail.add_child(_group_label("对局功能"))
-	rail.add_child(_menu_entry("身", "以身入局", "账号 · 6 个卡组槽", _start_battle))
+	rail.add_child(_menu_entry("身", "以身入局", "注册 · 登录 · 本机档案", _on_account))
 	rail.add_child(_menu_entry("卷", "灵策编辑", "30 张 · 本命 / 门派", func(): deck_editor_requested.emit()))
 	rail.add_child(_menu_entry("鉴", "卡牌图鉴", "249 张 · 全卡收录", func(): gallery_requested.emit()))
 	rail.add_child(_menu_entry("门", "门派系列", "六大门派 · 自由编成", _on_factions))
@@ -491,6 +498,202 @@ func _apply_preset_highlight() -> void:
 # ---------------------------------------------------------------------------
 # Right column: utility row, hero selector, start CTA
 # ---------------------------------------------------------------------------
+
+func _load_accounts() -> void:
+	accounts = {}
+	if not FileAccess.file_exists(ACCOUNT_PATH):
+		return
+	var file := FileAccess.open(ACCOUNT_PATH, FileAccess.READ)
+	if file == null:
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if parsed is Dictionary:
+		accounts = Dictionary(parsed.get("accounts", {}))
+		var last := String(parsed.get("last", ""))
+		if last != "" and accounts.has(last):
+			account_user = last
+
+func _save_accounts() -> void:
+	var file := FileAccess.open(ACCOUNT_PATH, FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify({"accounts": accounts, "last": account_user}))
+
+func _hash_password(password: String, salt: String) -> String:
+	return ("jx:" + salt + ":" + password).sha256_text()
+
+func _on_account() -> void:
+	account_mode = "profile" if account_user != "" else "login"
+	_rebuild_account_layer()
+	account_layer.visible = true
+
+func _build_account_layer() -> void:
+	account_layer = Control.new()
+	account_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	account_layer.z_index = 2000
+	account_layer.visible = false
+	add_child(account_layer)
+
+func _rebuild_account_layer() -> void:
+	if account_layer == null:
+		return
+	for child in account_layer.get_children():
+		account_layer.remove_child(child)
+		child.queue_free()
+	var scrim := ColorRect.new()
+	scrim.color = Color(0.01, 0.03, 0.04, 0.82)
+	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
+	account_layer.add_child(scrim)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	account_layer.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(520, 360)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.03, 0.075, 0.08, 0.98)
+	style.border_color = Color(0.72, 0.60, 0.32, 0.95)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(12)
+	style.shadow_color = Color(0, 0, 0, 0.5)
+	style.shadow_size = 18
+	panel.add_theme_stylebox_override("panel", style)
+	center.add_child(panel)
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 22)
+	panel.add_child(margin)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	margin.add_child(box)
+
+	var title := Label.new()
+	title.text = "以身入局 · 账号"
+	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_color_override("font_color", Color("#e8c574"))
+	box.add_child(title)
+	var hint := Label.new()
+	hint.text = "本机账号：注册 / 登录后保存 6 个卡组槽与对局记录。"
+	hint.add_theme_font_size_override("font_size", 12)
+	hint.add_theme_color_override("font_color", Color("#9fb1ad"))
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(hint)
+
+	if account_user != "":
+		var who := Label.new()
+		who.text = "当前账号：%s" % account_user
+		who.add_theme_font_size_override("font_size", 18)
+		who.add_theme_color_override("font_color", Color("#78e7d2"))
+		box.add_child(who)
+		var spacer := Control.new()
+		spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		box.add_child(spacer)
+		var actions := HBoxContainer.new()
+		actions.alignment = BoxContainer.ALIGNMENT_END
+		actions.add_theme_constant_override("separation", 10)
+		box.add_child(actions)
+		var logout := _account_button("退出登录", false)
+		logout.pressed.connect(func():
+			account_user = ""
+			account_mode = "login"
+			_save_accounts()
+			_rebuild_account_layer()
+		)
+		actions.add_child(logout)
+		var back := _account_button("返回", true)
+		back.pressed.connect(func(): account_layer.visible = false)
+		actions.add_child(back)
+		return
+
+	var user_edit := LineEdit.new()
+	user_edit.placeholder_text = "账号名（2–16 字）"
+	user_edit.custom_minimum_size = Vector2(0, 42)
+	user_edit.add_theme_font_size_override("font_size", 16)
+	box.add_child(user_edit)
+	var pass_edit := LineEdit.new()
+	pass_edit.placeholder_text = "密码（至少 4 位）"
+	pass_edit.secret = true
+	pass_edit.custom_minimum_size = Vector2(0, 42)
+	pass_edit.add_theme_font_size_override("font_size", 16)
+	box.add_child(pass_edit)
+
+	account_message = Label.new()
+	account_message.text = "第一次使用请先注册；没有账号可游客进入。"
+	account_message.add_theme_font_size_override("font_size", 12)
+	account_message.add_theme_color_override("font_color", Color("#9fb1ad"))
+	account_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(account_message)
+
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_END
+	actions.add_theme_constant_override("separation", 8)
+	box.add_child(actions)
+	var guest := _account_button("游客进入", false)
+	guest.pressed.connect(func():
+		account_user = "游客"
+		account_layer.visible = false
+	)
+	actions.add_child(guest)
+	var register := _account_button("注册", false)
+	register.pressed.connect(func():
+		var name := user_edit.text.strip_edges()
+		var password := pass_edit.text
+		if name.length() < 2 or name.length() > 16:
+			account_message.text = "账号名需 2–16 字。"
+			return
+		if password.length() < 4:
+			account_message.text = "密码至少 4 位。"
+			return
+		if accounts.has(name):
+			account_message.text = "账号已存在，请直接登录。"
+			return
+		var salt := str(Time.get_unix_time_from_system()) + str(randi())
+		accounts[name] = {"salt": salt, "hash": _hash_password(password, salt)}
+		account_user = name
+		_save_accounts()
+		account_layer.visible = false
+		_set_status("账号已注册并登录：%s" % name)
+	)
+	actions.add_child(register)
+	var login := _account_button("登录", true)
+	login.pressed.connect(func():
+		var name := user_edit.text.strip_edges()
+		var password := pass_edit.text
+		var record: Variant = accounts.get(name, null)
+		if not (record is Dictionary):
+			account_message.text = "账号不存在，请先注册。"
+			return
+		var rec := Dictionary(record)
+		if _hash_password(password, String(rec.get("salt", ""))) != String(rec.get("hash", "")):
+			account_message.text = "密码不正确。"
+			return
+		account_user = name
+		_save_accounts()
+		account_layer.visible = false
+		_set_status("已登录：%s" % name)
+	)
+	actions.add_child(login)
+	var close := _account_button("关闭", false)
+	close.pressed.connect(func(): account_layer.visible = false)
+	actions.add_child(close)
+
+func _account_button(text: String, primary: bool) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(100, 40)
+	button.add_theme_font_size_override("font_size", 14)
+	button.add_theme_color_override("font_color", Color("#0a0f12") if primary else Color("#e8c574"))
+	var fill := Color(0.79, 0.59, 0.24) if primary else Color(0.035, 0.075, 0.077, 0.95)
+	var border := Color(1.0, 0.89, 0.63) if primary else Color(0.34, 0.46, 0.40, 0.9)
+	button.add_theme_stylebox_override("normal", _action_style(fill, border))
+	button.add_theme_stylebox_override("hover", _action_style(fill.lightened(0.12), border.lightened(0.15)))
+	button.add_theme_stylebox_override("pressed", _action_style(fill.darkened(0.10), border))
+	return button
+
+func close_overlay() -> bool:
+	if account_layer != null and account_layer.visible:
+		account_layer.visible = false
+		return true
+	return false
 
 func _build_right_column() -> VBoxContainer:
 	var col := VBoxContainer.new()
