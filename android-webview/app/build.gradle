@@ -6,8 +6,8 @@ android {
         applicationId "com.jiuxiao.web"
         minSdk 24
         targetSdk 34
-        versionCode 1
-        versionName "5.0"
+        versionCode 2
+        versionName "5.1"
     }
     buildTypes { release { minifyEnabled false } }
 }

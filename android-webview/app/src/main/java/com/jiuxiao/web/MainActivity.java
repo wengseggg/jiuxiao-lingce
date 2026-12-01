@@ -49,7 +49,7 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new WebChromeClient());
         setContentView(web);
-        web.loadUrl("file:///android_asset/index.html?lite=1");
+        web.loadUrl("file:///android_asset/index.html");
     }
 
     @Override
