@@ -78,6 +78,7 @@ func _ensure_screen(key: String) -> Control:
 			if battle == null:
 				battle = BattleScreenScript.new()
 				battle.name = "战斗"
+				battle.return_home_requested.connect(func(): _show(home))
 				add_child(battle)
 			return battle
 		"trials":

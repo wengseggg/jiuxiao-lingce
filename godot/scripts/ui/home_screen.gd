@@ -513,15 +513,14 @@ func _build_utility() -> GridContainer:
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
-	grid.add_child(_utility_button("阵", "传送阵", _on_portal))
-	grid.add_child(_utility_button("乐", "音乐", _on_music))
-	grid.add_child(_utility_button("全", "全屏", _on_fullscreen))
-	grid.add_child(_utility_button("设", "设置", func(): settings_requested.emit()))
+	grid.add_child(_utility_button("音乐", _on_music))
+	grid.add_child(_utility_button("全屏", _on_fullscreen))
+	grid.add_child(_utility_button("设置", func(): settings_requested.emit()))
 	return grid
 
-func _utility_button(glyph: String, text: String, action: Callable) -> Button:
+func _utility_button(text: String, action: Callable) -> Button:
 	var button := Button.new()
-	button.text = "%s  %s" % [glyph, text]
+	button.text = text
 	button.custom_minimum_size = Vector2(150, UTILITY_HEIGHT)
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_font_size_override("font_size", 12)
@@ -739,9 +738,6 @@ func _start_battle() -> void:
 # ---------------------------------------------------------------------------
 # Misc actions
 # ---------------------------------------------------------------------------
-
-func _on_portal() -> void:
-	_set_status("传送阵：联机入口后置，当前使用单机对局。")
 
 func _on_music() -> void:
 	var audio: Variant = AudioManager.instance()

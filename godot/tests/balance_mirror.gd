@@ -22,5 +22,5 @@ func _run() -> void:
 			var r := _play(data, preset, int(s))
 			if String(r["winner"]) == "player": wins += 1
 			turns += int(r["turns"])
-		print("%s 镜像: 先手%d/8胜 平均回合=%.1f" % [String(preset.get("name", "?")), wins, float(turns)/8.0])
+		print("%s 镜像: 先手%d/%d胜 平均回合=%.1f" % [String(preset.get("name", "?")), wins, seeds.size(), float(turns)/float(seeds.size())])
 	quit(0)

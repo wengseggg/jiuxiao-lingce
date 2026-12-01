@@ -1,6 +1,8 @@
 class_name BattleScreen
 extends Control
 
+signal return_home_requested
+
 ## Thin UI over BattleEngine V0. It intentionally shows only what the engine
 ## supports today: draw, mana, summon, attack, guard, fatigue, simple AI.
 
@@ -26,6 +28,7 @@ var mulligan_selected: Array = []
 var mulligan_confirm: Button
 var choice_layer: Control
 var detail_layer: Control
+var surrender_layer: Control
 var art_cache: Dictionary = {}
 var last_banner_key: String = ""
 var enemy_hp_bar: ProgressBar
@@ -165,6 +168,17 @@ func _build_ui() -> void:
 	new_button.add_theme_stylebox_override("pressed", _action_style(Color(0.05, 0.10, 0.09, 0.95), Color(0.91, 0.77, 0.45)))
 	new_button.pressed.connect(new_game)
 	add_child(new_button)
+	var surrender_button := Button.new()
+	surrender_button.text = "投降"
+	surrender_button.position = Vector2(1120, 9)
+	surrender_button.size = Vector2(116, 36)
+	surrender_button.add_theme_font_size_override("font_size", 12)
+	surrender_button.add_theme_color_override("font_color", Color("#ffb0a6"))
+	surrender_button.add_theme_stylebox_override("normal", _action_style(Color(0.12, 0.05, 0.05, 0.9), Color(0.62, 0.30, 0.28, 0.9)))
+	surrender_button.add_theme_stylebox_override("hover", _action_style(Color(0.22, 0.08, 0.08, 0.95), Color(1.0, 0.55, 0.50)))
+	surrender_button.add_theme_stylebox_override("pressed", _action_style(Color(0.16, 0.06, 0.06, 0.95), Color(0.95, 0.45, 0.40)))
+	surrender_button.pressed.connect(_show_surrender_confirm)
+	add_child(surrender_button)
 
 	# 双侧 2x2 资源区：四个独立块，不共用外框。
 	_build_side_blocks()
@@ -291,6 +305,11 @@ func _build_ui() -> void:
 	_build_mulligan_layer()
 	_build_choice_layer()
 	_build_detail_layer()
+	_build_surrender_layer()
+	_capture_base_layout()
+	_apply_wide_layout()
+	if not get_viewport().size_changed.is_connected(_apply_wide_layout):
+		get_viewport().size_changed.connect(_apply_wide_layout)
 
 func _build_side_blocks() -> void:
 	# 我方 2x2：左上秘境（额外卡组） / 左下冥府（弃牌堆） / 右上卡组堆 / 右下角色。
@@ -722,6 +741,102 @@ func new_game() -> void:
 	]
 	_show_mulligan()
 
+func _build_surrender_layer() -> void:
+	surrender_layer = Control.new()
+	surrender_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	surrender_layer.z_index = 1400
+	surrender_layer.visible = false
+	add_child(surrender_layer)
+
+func _clear_modal(layer: Control) -> void:
+	for child in layer.get_children():
+		layer.remove_child(child)
+		child.queue_free()
+
+func _show_surrender_confirm() -> void:
+	if surrender_layer == null or (engine != null and bool(engine.state.get("game_over", false))):
+		return
+	_clear_modal(surrender_layer)
+	surrender_layer.visible = true
+	var box := _modal_root(surrender_layer, Vector2(520, 300))
+	_modal_heading(box, "SURRENDER  ·  投降", "确认投降？", "本局将按失败结算，之后返回主界面。")
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_END
+	actions.add_theme_constant_override("separation", 10)
+	box.add_child(actions)
+	var cancel := _modal_button("继续对局", false, Vector2(130, 44))
+	cancel.pressed.connect(func(): surrender_layer.visible = false)
+	actions.add_child(cancel)
+	var confirm := _modal_button("确认投降", true, Vector2(150, 44))
+	confirm.pressed.connect(_confirm_surrender)
+	actions.add_child(confirm)
+
+func _confirm_surrender() -> void:
+	if engine == null:
+		return
+	if not bool(engine.state.get("game_over", false)):
+		engine.state["game_over"] = true
+		engine.state["winner"] = "enemy"
+		engine.state["surrender"] = true
+		_last_game_over = false
+		_refresh()
+	_show_settlement()
+
+func _show_settlement() -> void:
+	if surrender_layer == null:
+		return
+	_clear_modal(surrender_layer)
+	surrender_layer.visible = true
+	var box := _modal_root(surrender_layer, Vector2(520, 340))
+	_modal_heading(box, "RESULT  ·  对局结算", "本局结算", "")
+	var info := Label.new()
+	var turn_no := 0
+	if engine != null:
+		turn_no = int(engine.state.get("turn_no", engine.state.get("round", 0)))
+	info.text = "结果：投降 · 失败\n回合：%d\n本局已结束，返回主界面后可重新开始。" % turn_no
+	info.add_theme_font_size_override("font_size", 16)
+	info.add_theme_color_override("font_color", Color("#e8f3ea"))
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(info)
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_END
+	box.add_child(actions)
+	var back := _modal_button("返回主界面", true, Vector2(190, 46))
+	back.pressed.connect(func():
+		surrender_layer.visible = false
+		return_home_requested.emit()
+	)
+	actions.add_child(back)
+
+func _capture_base_layout() -> void:
+	for child in get_children():
+		if child is Control and not child.has_meta("jx_base_rect"):
+			var c := child as Control
+			c.set_meta("jx_base_rect", Rect2(c.position, c.size))
+
+func _apply_wide_layout() -> void:
+	if engine == null:
+		return
+	var vw := get_viewport_rect().size.x
+	var dx := maxf(0.0, vw - 1280.0)
+	for child in get_children():
+		if not (child is Control) or not child.has_meta("jx_base_rect"):
+			continue
+		var c := child as Control
+		var base: Rect2 = c.get_meta("jx_base_rect")
+		# 顶栏横跨全屏；全屏底图 / 弹层保持满屏。
+		if base.size.x >= 1200.0 and base.position.y < 70.0 and base.size.y <= 80.0:
+			c.size.x = 1280.0 + dx
+		elif base.size.x >= 1200.0:
+			continue
+		# 右侧资源区 / 日志贴右，中央牌桌居中，左侧敌方资源保持贴左。
+		elif base.position.x >= 880.0:
+			c.position.x = base.position.x + dx
+		elif base.position.x >= 380.0:
+			c.position.x = base.position.x + dx * 0.5
+		else:
+			c.position.x = base.position.x
+
 func _build_mulligan_layer() -> void:
 	mulligan_layer = Control.new()
 	mulligan_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1089,6 +1204,9 @@ func _spawn_float(text: String, color: Color) -> void:
 	tween.tween_callback(label.queue_free)
 
 func close_overlay() -> bool:
+	if surrender_layer != null and surrender_layer.visible:
+		surrender_layer.visible = false
+		return true
 	if detail_layer != null and detail_layer.visible:
 		detail_layer.visible = false
 		return true
@@ -1098,6 +1216,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if engine == null or not (event is InputEventKey) or not event.pressed or event.echo:
 		return
 	if mulligan_layer != null and mulligan_layer.visible:
+		return
+	if surrender_layer != null and surrender_layer.visible:
+		if event.keycode == KEY_ESCAPE:
+			surrender_layer.visible = false
+			get_viewport().set_input_as_handled()
 		return
 	if detail_layer != null and detail_layer.visible:
 		if event.keycode == KEY_ESCAPE:

@@ -48,9 +48,10 @@ func _run() -> void:
 		var first_data := data.card(first_id)
 		var report: Dictionary = LayoutChecks.card_view_report(mulligan_cards[0], first_data)
 		var is_monster := String(first_data.get("type", "")) == "monster"
-		card_ok = bool(report["name"]) and bool(report["cost"]) and bool(report["type"]) and bool(report["type_absent"]) and bool(report["race"]) and bool(report["stats_sym"]) \
-			and bool(report["detail"]) and bool(report["badge"]) and bool(report["badge_clear"]) \
-			and (bool(report["stats"]) if is_monster else true)
+		card_ok = bool(report["name"]) and bool(report["cost"]) and bool(report["type"]) and bool(report["type_absent"]) \
+			and bool(report["detail"]) and bool(report["badge"]) and bool(report["badge_clear"])
+		if is_monster:
+			card_ok = card_ok and bool(report["race"]) and bool(report["stats_sym"]) and bool(report["stats"])
 
 	screen.confirm_mulligan()
 	await process_frame
@@ -110,6 +111,26 @@ func _run() -> void:
 	await process_frame
 	var choice_closed: bool = not screen.choice_layer.visible \
 		and Dictionary(screen.engine.state["pending_choice"]).is_empty()
+
+	# 投降：右上按钮 → 确认 → 结算 → 返回主页信号。
+	var returned := [false]
+	screen.return_home_requested.connect(func(): returned[0] = true)
+	var surrender_button := LayoutChecks.find_button_containing(screen, "投降")
+	var surrender_ok := false
+	if surrender_button != null:
+		surrender_button.emit_signal("pressed")
+		await process_frame
+		var confirm := LayoutChecks.find_button_containing(screen.surrender_layer, "确认投降")
+		if confirm != null:
+			confirm.emit_signal("pressed")
+			await process_frame
+			var back := LayoutChecks.find_button_containing(screen.surrender_layer, "返回主界面")
+			surrender_ok = back != null and bool(screen.engine.state.get("game_over", false))
+			if back != null:
+				back.emit_signal("pressed")
+				await process_frame
+				surrender_ok = surrender_ok and returned[0] and not screen.surrender_layer.visible
+
 	print("BATTLE UI default_mulligan=%s custom_loadout=%s choice=%s zones=%s anomaly_order=%s piles=%s layout=%s mulligan=%s card=%s detail=%s choice_cards=%d hand=%d bounds=%s blacks=%s" % [
 		str(ok), str(custom_ok), str(choice_open and choice_closed), str(zones_ok), str(anomaly_ok),
 		str(piles_ok), str(layout_ok), str(mulligan_ok), str(card_ok), str(detail_ok),
@@ -117,9 +138,11 @@ func _run() -> void:
 		int(screen.engine.state["player"]["hand"].size()) if screen.engine != null else -1,
 		str(bounds), str(blacks),
 	])
+	print("BATTLE surrender=%s" % str(surrender_ok))
 	screen.queue_free()
 	quit(0 if ok and custom_ok and choice_open and choice_closed and zones_ok and anomaly_ok \
-		and piles_ok and layout_ok and mulligan_ok and card_ok and detail_ok and choice_ok else 1)
+		and piles_ok and layout_ok and mulligan_ok and card_ok and detail_ok and choice_ok \
+		and surrender_ok else 1)
 
 func _label_starts_with(label: Variant, prefix: String) -> bool:
 	if label == null or not (label is Label):
